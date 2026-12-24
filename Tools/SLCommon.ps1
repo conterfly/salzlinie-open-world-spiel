@@ -1,0 +1,165 @@
+﻿# Gemeinsame Funktionen für Build.ps1, Test.ps1 und Package.ps1.
+# Läuft in Windows PowerShell 5.1 und PowerShell 7. Datei als UTF-8 mit BOM speichern,
+# sonst liest PowerShell 5.1 die Umlaute falsch.
+
+# Fehler- und Warnzeilen von MSVC, Linker, UnrealHeaderTool, UnrealBuildTool und AutomationTool
+$script:SLErrorPattern = '(?i)(:\s*(fatal\s+)?error\b|^\s*error\b)'
+$script:SLWarningPattern = '(?i)(:\s*warning\b|^\s*warning\b)'
+
+function Initialize-SLConsole {
+    # Unreal-Werkzeuge schreiben UTF-8. Ohne Konsole (z. B. aus einem Test) schlägt das Setzen fehl.
+    try { [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false) } catch { }
+}
+
+function Resolve-SLEngine {
+    # Liefert den Engine-Hauptordner, z. B. C:\Program Files\Epic Games\UE_5.9
+    param([string]$Path)
+
+    if ([string]::IsNullOrWhiteSpace($Path)) {
+        throw 'Engine-Pfad fehlt. Einmalig setzen: setx SL_ENGINE "C:\Program Files\Epic Games\UE_5.9", danach ein neues Terminal öffnen.'
+    }
+
+    $Root = $Path.Trim().Trim('"').TrimEnd('\', '/')
+    # Auch der Unterordner „Engine“ wird akzeptiert.
+    if (-not (Test-Path -LiteralPath (Join-Path $Root 'Engine/Build/BatchFiles/Build.bat')) -and
+        (Test-Path -LiteralPath (Join-Path $Root 'Build/BatchFiles/Build.bat'))) {
+        $Root = Split-Path -Parent $Root
+    }
+    if (-not (Test-Path -LiteralPath (Join-Path $Root 'Engine/Build/BatchFiles/Build.bat'))) {
+        throw "Keine Unreal Engine gefunden unter: $Root"
+    }
+    if (-not (Test-Path -LiteralPath (Join-Path $Root 'Engine/Source/Runtime/Core/Public/CoreMinimal.h'))) {
+        throw 'Der Engine fehlt der Quellcode. Im Epic Games Launcher bei Version 5.9 unter Optionen „Engine Source“ nachinstallieren.'
+    }
+
+    $VersionFile = Join-Path $Root 'Engine/Build/Build.version'
+    if (Test-Path -LiteralPath $VersionFile) {
+        $Version = Get-Content -LiteralPath $VersionFile -Raw -Encoding UTF8 | ConvertFrom-Json
+        $Text = '{0}.{1}.{2}' -f $Version.MajorVersion, $Version.MinorVersion, $Version.PatchVersion
+        Write-Host "Engine: $Text ($Root)"
+        if ($Version.MajorVersion -ne 5 -or $Version.MinorVersion -ne 9) {
+            Write-Warning "Das Projekt ist für Unreal Engine 5.9 festgelegt, gefunden wurde $Text."
+        }
+    }
+    return $Root
+}
+
+function Resolve-SLProject {
+    # Ohne Angabe gilt die .uproject-Datei im Hauptordner des Repositorys.
+    param([string]$Path)
+
+    if ([string]::IsNullOrWhiteSpace($Path)) {
+        $Path = Join-Path (Split-Path -Parent $PSScriptRoot) 'Salzlinie.uproject'
+    }
+    if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) {
+        throw "Projektdatei nicht gefunden: $Path"
+    }
+    $File = Get-Item -LiteralPath $Path
+    if ($File.FullName -match '[^\x21-\x7E]') {
+        Write-Warning "Der Projektpfad enthält Leerzeichen oder Umlaute. Das stört manche Werkzeuge: $($File.FullName)"
+    }
+    return $File
+}
+
+function Assert-SLConfiguration {
+    # Die Launcher-Engine enthält keine Bibliotheken für Debug und Test.
+    param([string]$EngineRoot, [string]$Configuration)
+
+    $IsInstalled = Test-Path -LiteralPath (Join-Path $EngineRoot 'Engine/Build/InstalledBuild.txt')
+    if ($IsInstalled -and $Configuration -in @('Debug', 'Test')) {
+        throw "Die Konfiguration $Configuration braucht eine Engine aus dem Quellcode. Mit der Launcher-Engine Development oder Shipping verwenden."
+    }
+}
+
+function New-SLLogPath {
+    param([string]$Path, [string]$ProjectDir, [string]$Name)
+
+    if ([string]::IsNullOrWhiteSpace($Path)) {
+        $Path = Join-Path $ProjectDir ('Saved/Logs/Build/{0}_{1}.log' -f $Name, (Get-Date -Format 'yyyyMMdd_HHmmss'))
+    }
+    $Path = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Path)
+    New-Item -ItemType Directory -Path (Split-Path -Parent $Path) -Force | Out-Null
+    return $Path
+}
+
+function Invoke-SLTool {
+    # Startet ein Engine-Skript, zeigt die Ausgabe an und schreibt sie zeilenweise ins Protokoll.
+    param([string]$FilePath, [string[]]$Arguments, [string]$LogFile)
+
+    # Mit „Stop“ bricht PowerShell 5.1 ab, sobald das Werkzeug etwas nach stderr schreibt.
+    $ErrorActionPreference = 'Continue'
+    $Errors = New-Object 'System.Collections.Generic.List[string]'
+    $Warnings = New-Object 'System.Collections.Generic.List[string]'
+    $Watch = [System.Diagnostics.Stopwatch]::StartNew()
+    $Writer = New-Object System.IO.StreamWriter($LogFile, $false, (New-Object System.Text.UTF8Encoding($true)))
+    $Writer.AutoFlush = $true
+    try {
+        $Writer.WriteLine("Befehl: $FilePath $($Arguments -join ' ')")
+        $Writer.WriteLine("Beginn: $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')")
+        & $FilePath @Arguments 2>&1 | ForEach-Object {
+            $Line = "$_"
+            $Writer.WriteLine($Line)
+            if ($Line -match $script:SLErrorPattern) {
+                if (-not $Errors.Contains($Line)) { $Errors.Add($Line) }
+                Write-Host $Line -ForegroundColor Red
+            }
+            elseif ($Line -match $script:SLWarningPattern) {
+                if (-not $Warnings.Contains($Line)) { $Warnings.Add($Line) }
+                Write-Host $Line -ForegroundColor Yellow
+            }
+            else {
+                Write-Host $Line
+            }
+        }
+        $ExitCode = $LASTEXITCODE
+        $Watch.Stop()
+        $Writer.WriteLine("Ende: Exitcode $ExitCode nach $([math]::Round($Watch.Elapsed.TotalSeconds, 1)) s, $($Errors.Count) Fehlerzeilen, $($Warnings.Count) Warnungen")
+    }
+    finally {
+        $Writer.Dispose()
+    }
+
+    return [pscustomobject]@{
+        ExitCode = $ExitCode
+        Seconds  = $Watch.Elapsed.TotalSeconds
+        Errors   = $Errors.ToArray()
+        Warnings = $Warnings.ToArray()
+    }
+}
+
+function Test-SLLfs {
+    # Prüft, ob Git LFS alle .uasset- und .umap-Dateien erfasst und die Dateisperre gesetzt ist.
+    param([string]$ProjectDir)
+
+    if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
+        Write-Warning 'git nicht gefunden, LFS-Prüfung entfällt.'
+        return $true
+    }
+
+    $ErrorActionPreference = 'Continue'
+    $Ok = $true
+    foreach ($Sample in @('Content/Probe.uasset', 'Content/Probe.umap')) {
+        $Attributes = @(git -C $ProjectDir check-attr filter lockable -- $Sample 2>$null) -join "`n"
+        if ($Attributes -notmatch 'filter: lfs' -or $Attributes -notmatch 'lockable: set') {
+            Write-Host "FEHLER: .gitattributes erfasst $Sample nicht mit LFS und Dateisperre." -ForegroundColor Red
+            $Ok = $false
+        }
+    }
+
+    git -C $ProjectDir lfs version 2>$null | Out-Null
+    if ($LASTEXITCODE -ne 0) {
+        Write-Host 'FEHLER: Git LFS ist nicht installiert. Installieren und einmal „git lfs install“ ausführen.' -ForegroundColor Red
+        return $false
+    }
+
+    # core.quotepath=false, damit Umlaute in beiden Listen gleich geschrieben sind
+    $Assets = @(git -C $ProjectDir -c core.quotepath=false ls-files -- '*.uasset' '*.umap' 2>$null)
+    $Tracked = @(git -C $ProjectDir -c core.quotepath=false lfs ls-files --name-only 2>$null)
+    $Missing = @($Assets | Where-Object { $_ -notin $Tracked })
+    Write-Host "Git LFS: $($Assets.Count - $Missing.Count) von $($Assets.Count) .uasset- und .umap-Dateien erfasst"
+    foreach ($File in $Missing) {
+        Write-Host "FEHLER: ohne LFS eingecheckt: $File" -ForegroundColor Red
+        $Ok = $false
+    }
+    return $Ok
+}

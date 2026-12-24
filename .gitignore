@@ -1,0 +1,31 @@
+# Unreal: Erzeugtes
+Binaries/
+Intermediate/
+Saved/
+DerivedDataCache/
+*.VC.db
+*.opensdf
+*.sdf
+*.suo
+*.sln
+*.slnx
+*.vcxproj*
+*.xcworkspace/
+
+# Entwicklungsumgebungen
+.vs/
+.vscode/
+.idea/
+*.code-workspace
+.vsconfig
+
+# Geheimnisse
+.env
+.env.*
+*.pfx
+*.pem
+*.key
+
+# Gekaufte Assets: Dieses Repository ist öffentlich, die Lizenzen erlauben meist keine
+# Weitergabe. Zeile erst entfernen, wenn das Repository privat ist (STATUS.md, offene Punkte).
+Content/External/
