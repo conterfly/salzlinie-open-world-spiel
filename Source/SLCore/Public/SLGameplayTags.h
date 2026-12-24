@@ -1,0 +1,53 @@
+// Native Gameplay Tags. Spätere Module ergänzen hier nur Tags, die mehrere Module kennen müssen.
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "NativeGameplayTags.h"
+
+namespace SLTags
+{
+	// Ereignisse aus Master 4.3
+
+	/** Volle Spielstunde. Payload: FSLHourPayload */
+	SLCORE_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Event_Time_HourChanged);
+
+	/** Neues Wetter. Payload: FSLWeatherState */
+	SLCORE_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Event_Weather_Changed);
+
+	/** Figurenwechsel. Payload: FSLCharacterPayload */
+	SLCORE_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Event_Character_Switched);
+
+	/** Spieler ist eingestiegen. Payload: FSLVehiclePayload */
+	SLCORE_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Event_Vehicle_Entered);
+
+	/** Spieler ist ausgestiegen. Payload: FSLVehiclePayload */
+	SLCORE_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Event_Vehicle_Exited);
+
+	/** Aufprall eines Fahrzeugs. Payload: FSLHitInfo */
+	SLCORE_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Event_Vehicle_Impact);
+
+	/** Schaden angewendet. Payload: FSLHitInfo */
+	SLCORE_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Event_Damage_Applied);
+
+	/** Tat begangen. Payload: FSLCrimeEvent */
+	SLCORE_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Event_Crime_Committed);
+
+	/** Tat beobachtet. Payload: FSLCrimeEvent */
+	SLCORE_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Event_Crime_Witnessed);
+
+	/** Neue Fahndungsstufe. Payload: FSLWantedPayload */
+	SLCORE_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Event_Wanted_LevelChanged);
+
+	/** Spieler festgenommen. Payload: FSLCrimeEvent */
+	SLCORE_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Event_Law_Arrested);
+
+	/** Kontobewegung. Payload: FSLMoneyPayload */
+	SLCORE_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Event_Money_Changed);
+
+	/** Mission hat einen neuen Zustand. Payload: FSLMissionPayload */
+	SLCORE_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Event_Mission_StateChanged);
+
+	/** Speichern beendet. Payload: FSLSavePayload */
+	SLCORE_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Event_Save_Completed);
+}

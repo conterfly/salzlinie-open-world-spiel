@@ -1,7 +1,10 @@
 #include "SLCoreModule.h"
 
 #include "Modules/ModuleManager.h"
+#include "SLCoreCsv.h"
 #include "SLLog.h"
+
+CSV_DEFINE_CATEGORY(SLCore, true);
 
 void FSLCoreModule::StartupModule()
 {

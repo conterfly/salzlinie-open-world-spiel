@@ -1,0 +1,85 @@
+// Dienst-Verzeichnis: verbindet Module über Schnittstellen, ohne dass sie sich kennen (Master 2.3).
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Subsystems/GameInstanceSubsystem.h"
+#include "UObject/WeakObjectPtrTemplates.h"
+
+#include "SLServices.generated.h"
+
+/**
+ * Ordnet jeder Schnittstelle aus Master 4.1 höchstens einen Anbieter zu.
+ * Fehlt er oder wurde er zerstört, liefert Find die Null-Implementierung, nie nullptr.
+ * Nur im Game Thread benutzen. Ergebnis nicht über Frames hinweg speichern.
+ *
+ * Beispiel: const float Hour = USLServices::Find<ISLWorldClock>(this)->GetGameHour();
+ */
+UCLASS()
+class SLCORE_API USLServices final : public UGameInstanceSubsystem
+{
+	GENERATED_BODY()
+
+public:
+	virtual void Deinitialize() override;
+
+	/** Verzeichnis zum Kontext, z. B. einem Actor. Ohne laufendes Spiel nullptr. */
+	static USLServices* Get(const UObject* WorldContext);
+
+	/** Dienst zum Kontext. Liefert auch ohne laufendes Spiel die Null-Implementierung. */
+	template <typename InterfaceType>
+	static InterfaceType* Find(const UObject* WorldContext)
+	{
+		const USLServices* const Services = Get(WorldContext);
+		return Services ? Services->Find<InterfaceType>() : static_cast<InterfaceType*>(FindNull(InterfaceType::UClassType::StaticClass()));
+	}
+
+	/** Angemeldeter Dienst oder Null-Implementierung. */
+	template <typename InterfaceType>
+	InterfaceType* Find() const
+	{
+		return static_cast<InterfaceType*>(FindAddress(InterfaceType::UClassType::StaticClass()));
+	}
+
+	/** Ist ein echter, lebender Anbieter angemeldet? */
+	template <typename InterfaceType>
+	bool HasProvider() const
+	{
+		return FindProviderAddress(InterfaceType::UClassType::StaticClass()) != nullptr;
+	}
+
+	/**
+	 * Meldet einen Anbieter an. Ein zweiter Anbieter wird gemeldet und abgelehnt, der erste bleibt.
+	 * Denselben Anbieter erneut anzumelden ist erlaubt.
+	 */
+	template <typename InterfaceType>
+	bool Register(UObject* Provider)
+	{
+		return RegisterProvider(InterfaceType::UClassType::StaticClass(), Provider);
+	}
+
+	/** Meldet den Anbieter ab. Ist inzwischen ein anderer angemeldet, passiert nichts. */
+	template <typename InterfaceType>
+	void Unregister(const UObject* Provider)
+	{
+		UnregisterProvider(InterfaceType::UClassType::StaticClass(), Provider);
+	}
+
+private:
+	struct FProvider
+	{
+		TWeakObjectPtr<UObject> Object;
+
+		/** Adresse der I-Klasse innerhalb von Object. */
+		void* Address = nullptr;
+	};
+
+	static void* FindNull(const UClass* InterfaceClass);
+	void* FindAddress(const UClass* InterfaceClass) const;
+	void* FindProviderAddress(const UClass* InterfaceClass) const;
+	bool RegisterProvider(UClass* InterfaceClass, UObject* Provider);
+	void UnregisterProvider(const UClass* InterfaceClass, const UObject* Provider);
+
+	/** Schlüssel ist die UInterface-Klasse. Native Klassen leben bis zum Programmende. */
+	TMap<const UClass*, FProvider> Providers;
+};

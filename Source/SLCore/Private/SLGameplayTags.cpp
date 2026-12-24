@@ -1,0 +1,19 @@
+#include "SLGameplayTags.h"
+
+namespace SLTags
+{
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Event_Time_HourChanged, "SL.Event.Time.HourChanged", "Volle Spielstunde. Payload: FSLHourPayload");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Event_Weather_Changed, "SL.Event.Weather.Changed", "Neues Wetter. Payload: FSLWeatherState");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Event_Character_Switched, "SL.Event.Character.Switched", "Figurenwechsel. Payload: FSLCharacterPayload");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Event_Vehicle_Entered, "SL.Event.Vehicle.Entered", "Spieler ist eingestiegen. Payload: FSLVehiclePayload");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Event_Vehicle_Exited, "SL.Event.Vehicle.Exited", "Spieler ist ausgestiegen. Payload: FSLVehiclePayload");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Event_Vehicle_Impact, "SL.Event.Vehicle.Impact", "Aufprall eines Fahrzeugs. Payload: FSLHitInfo");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Event_Damage_Applied, "SL.Event.Damage.Applied", "Schaden angewendet. Payload: FSLHitInfo");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Event_Crime_Committed, "SL.Event.Crime.Committed", "Tat begangen. Payload: FSLCrimeEvent");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Event_Crime_Witnessed, "SL.Event.Crime.Witnessed", "Tat beobachtet. Payload: FSLCrimeEvent");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Event_Wanted_LevelChanged, "SL.Event.Wanted.LevelChanged", "Neue Fahndungsstufe. Payload: FSLWantedPayload");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Event_Law_Arrested, "SL.Event.Law.Arrested", "Spieler festgenommen. Payload: FSLCrimeEvent");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Event_Money_Changed, "SL.Event.Money.Changed", "Kontobewegung. Payload: FSLMoneyPayload");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Event_Mission_StateChanged, "SL.Event.Mission.StateChanged", "Mission hat einen neuen Zustand. Payload: FSLMissionPayload");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Event_Save_Completed, "SL.Event.Save.Completed", "Speichern beendet. Payload: FSLSavePayload");
+}

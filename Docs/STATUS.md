@@ -7,7 +7,7 @@ Zeilen in Baureihenfolge.
 Nr | Status | Tests bestanden | GPU ms | CPU ms | VRAM MB | RAM MB | Datum
 --- | --- | --- | --- | --- | --- | --- | ---
 001 | ungeprüft | 0/5 | – | – | – | – | 2026-12-24
-002 | offen | 0/6 | – | – | – | – | –
+002 | ungeprüft | 0/6 | – | – | – | – | 2026-12-24
 003 | offen | 0/6 | – | – | – | – | –
 006 | offen | 0/6 | – | – | – | – | –
 009 | offen | 0/5 | – | – | – | – | –
@@ -133,6 +133,9 @@ RAM | 16 GB | – | –
 ## Schnittstellen-Änderungen
 Datum | Modul | Änderung | betroffene Module
 --- | --- | --- | ---
+2026-12-24 | 002 | Alle 20 Schnittstellen aus Master 4.1 angelegt. Reine Abfragen sind zusätzlich `const` | alle Anbieter
+2026-12-24 | 002 | Payloads für Einzelwerte: FSLHourPayload, FSLCharacterPayload, FSLVehiclePayload, FSLWantedPayload, FSLMissionPayload, FSLSavePayload | Sender und Empfänger aus Master 4.3
+2026-12-24 | 002 | Zugriff mit Kontext: `USLServices::Find<T>(this)`, funktioniert auch ohne laufendes Spiel | alle
 
 ## Handarbeit offen
 Modul | Schritt | Stand
@@ -142,6 +145,8 @@ Modul | Schritt | Stand
 001 | Karte /Game/SL/World/L_M1 anlegen (File > New Level > Open World) | offen
 001 | Project Settings prüfen: Maps & Modes auf L_M1, Rendering mit Lumen, Virtual Shadow Maps und Substrate | offen
 001 | Tools/Test.ps1 und Tools/Package.ps1 ausführen, Protokolle schicken | offen
+002 | DA_ClockSettings anlegen: /Game/SL/Core/002_Architektur > Rechtsklick > Miscellaneous > Data Asset > SLClockSettings, Werte 8 und 48 | offen
+002 | Project Settings > Maps & Modes prüfen: SLGameInstance und SLGameMode (stehen schon in DefaultEngine.ini) | offen
 
 ## Offene Punkte
 Nr | [PRÜFEN] oder Fehler | Modul | Entscheidung
@@ -163,6 +168,13 @@ Nr | [PRÜFEN] oder Fehler | Modul | Entscheidung
 15 | Tag v0.0.1 und Merge nach main fehlen | 001 | erst nach grünem Build und grünen Tests (Regel 6.5)
 16 | Das Repository ist öffentlich. Gekaufte Assets darin wären eine Weitergabe und verletzen meist die Lizenz | 013 | Content/External/ steht in .gitignore. Vor dem ersten Kauf-Asset das Repository privat stellen, dann die Zeile entfernen
 17 | Git LFS ist bei GitHub nur bis zu einer Freigrenze kostenlos | 013 | Freigrenze vor den ersten großen Assets prüfen
+18 | „48 min mit Zeitfaktor 60 simulieren“ und „24 Ereignisse“ passen nur zusammen, wenn 48 s echte Zeit gemeint sind | 002 | Annahme: Zeitfaktor 1 = 48 min je Spieltag, Zeitfaktor 60 = 48 s. Der erste Spieltag ist Tag 0
+19 | Abmelden während des Sendens wirkt „ab dem nächsten Ereignis“ | 002 | Annahme, wörtlich umgesetzt: Das laufende Ereignis erreicht den Empfänger noch, ein darin gesendetes schon nicht mehr
+20 | Empfänger des Ereignisbusses müssen an ein UObject gebunden sein, sonst wird die Anmeldung abgelehnt | 002 | Folge aus „Empfänger als schwache Referenz halten“
+21 | GameplayTags ist öffentliche Abhängigkeit von SLCore, Modul 001 nannte nur Core, CoreUObject und Engine | 002 | nötig, weil Master 4 FGameplayTag in Schnittstellen verlangt. Es ist ein Engine-Modul, Regel 2.3 bleibt erfüllt
+22 | Die Uhr gehört zur Welt und beginnt nach einem Kartenwechsel wieder bei der Startstunde | 004 | Modul 004 speichert und lädt den Uhrstand
+23 | [PRÜFEN] Kopfzeile StructUtils/InstancedStruct.h (in CoreUObject) und Testaufbau mit UGameInstance::InitializeStandalone in 5.9 | 002 | Der erste Build zeigt es
+24 | Logik von Modul 002 lief nur mit nachgebauten Unreal-Grundtypen, nicht mit der Engine | 002 | zählt nicht als bestandener Test
 
 ## Nächster Schritt
-Modul 002 (Architektur) umsetzen, Modul 001 bleibt bis zum ersten Protokoll ungeprüft.
+Modul 003 (Eingabe) umsetzen, die Module 001 und 002 bleiben bis zum ersten Protokoll ungeprüft.

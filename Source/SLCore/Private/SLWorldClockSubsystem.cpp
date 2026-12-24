@@ -1,0 +1,128 @@
+#include "SLWorldClockSubsystem.h"
+
+#include "Engine/World.h"
+#include "Misc/PackageName.h"
+#include "SLClockSettings.h"
+#include "SLCoreCsv.h"
+#include "SLEventBus.h"
+#include "SLEventPayloads.h"
+#include "SLGameplayTags.h"
+#include "SLLog.h"
+#include "SLServices.h"
+#include "Stats/Stats.h"
+
+namespace
+{
+	constexpr double HoursPerDay = 24.0;
+}
+
+void USLWorldClockSubsystem::Initialize(FSubsystemCollectionBase& Collection)
+{
+	Super::Initialize(Collection);
+
+	const USLClockSettings* Settings = nullptr;
+	if (!SettingsAsset.IsNull() && FPackageName::DoesPackageExist(SettingsAsset.GetLongPackageName()))
+	{
+		// Synchron ist hier richtig: winziges Asset, wird vor dem ersten Frame gebraucht.
+		Settings = SettingsAsset.LoadSynchronous();
+	}
+	if (Settings == nullptr)
+	{
+		UE_LOG(LogSLCore, Warning, TEXT("DA_ClockSettings fehlt (%s), es gelten die Standardwerte"), *SettingsAsset.ToString());
+		Settings = GetDefault<USLClockSettings>();
+	}
+	ApplySettings(*Settings);
+
+	RegisterService();
+}
+
+void USLWorldClockSubsystem::OnWorldBeginPlay(UWorld& InWorld)
+{
+	Super::OnWorldBeginPlay(InWorld);
+
+	// Je nach Startweg (z. B. PIE) kennt die Welt ihre Spielinstanz in Initialize noch nicht.
+	RegisterService();
+}
+
+void USLWorldClockSubsystem::Deinitialize()
+{
+	if (USLServices* const Services = USLServices::Get(this))
+	{
+		Services->Unregister<ISLWorldClock>(this);
+	}
+	Super::Deinitialize();
+}
+
+bool USLWorldClockSubsystem::DoesSupportWorldType(const EWorldType::Type WorldType) const
+{
+	return WorldType == EWorldType::Game || WorldType == EWorldType::PIE;
+}
+
+void USLWorldClockSubsystem::RegisterService()
+{
+	if (USLServices* const Services = USLServices::Get(this))
+	{
+		Services->Register<ISLWorldClock>(this);
+	}
+}
+
+void USLWorldClockSubsystem::ApplySettings(const USLClockSettings& Settings)
+{
+	TotalGameHours = Settings.StartHour;
+	RealSecondsPerDay = FMath::Max(1.0, static_cast<double>(Settings.MinutesPerDay) * 60.0);
+}
+
+void USLWorldClockSubsystem::Tick(float DeltaTime)
+{
+	Super::Tick(DeltaTime);
+	CSV_SCOPED_TIMING_STAT(SLCore, WorldClock);
+
+	const int64 OldHour = FMath::FloorToInt64(TotalGameHours);
+
+	// Erst malnehmen, dann teilen: So entsteht je Frame nur ein einziger Rundungsfehler.
+	TotalGameHours += static_cast<double>(DeltaTime) * CurrentTimeScale * HoursPerDay / RealSecondsPerDay;
+
+	const int64 NewHour = FMath::FloorToInt64(TotalGameHours);
+	if (NewHour == OldHour)
+	{
+		return;
+	}
+
+	USLEventBus* const EventBus = USLEventBus::Get(this);
+	if (EventBus == nullptr)
+	{
+		return;
+	}
+
+	// Bei hohem Zeitfaktor oder einem Ruckler können mehrere Stunden in einen Frame fallen. Keine auslassen.
+	for (int64 Hour = OldHour + 1; Hour <= NewHour; ++Hour)
+	{
+		FSLHourPayload Payload;
+		Payload.Hour = static_cast<int32>(Hour % 24);
+		EventBus->BroadcastStruct(SLTags::Event_Time_HourChanged, Payload);
+	}
+}
+
+TStatId USLWorldClockSubsystem::GetStatId() const
+{
+	RETURN_QUICK_DECLARE_CYCLE_STAT(USLWorldClockSubsystem, STATGROUP_Tickables);
+}
+
+float USLWorldClockSubsystem::GetGameHour() const
+{
+	// Kurz vor Mitternacht kann die Umwandlung in float auf 24 aufrunden.
+	const float Hour = static_cast<float>(FMath::Fmod(TotalGameHours, HoursPerDay));
+	return Hour < 24.0f ? Hour : 0.0f;
+}
+
+int32 USLWorldClockSubsystem::GetGameDay() const
+{
+	return static_cast<int32>(FMath::FloorToInt64(TotalGameHours / HoursPerDay));
+}
+
+void USLWorldClockSubsystem::SetTimeScale(float TimeScale)
+{
+	const float Clamped = FMath::IsFinite(TimeScale) ? FMath::Clamp(TimeScale, 0.0f, MaxTimeScale) : 1.0f;
+	ensureMsgf(Clamped == TimeScale, TEXT("Zeitfaktor %f liegt nicht zwischen 0 und %f"), TimeScale, MaxTimeScale);
+	CurrentTimeScale = Clamped;
+}
