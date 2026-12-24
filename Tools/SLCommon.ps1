@@ -137,6 +137,12 @@ function Test-SLLfs {
     }
 
     $ErrorActionPreference = 'Continue'
+    git -C $ProjectDir rev-parse --is-inside-work-tree 2>$null | Out-Null
+    if ($LASTEXITCODE -ne 0) {
+        Write-Warning 'Kein Git-Repository (z. B. aus einem ZIP entpackt), LFS-Prüfung entfällt.'
+        return $true
+    }
+
     $Ok = $true
     foreach ($Sample in @('Content/Probe.uasset', 'Content/Probe.umap')) {
         $Attributes = @(git -C $ProjectDir check-attr filter lockable -- $Sample 2>$null) -join "`n"
