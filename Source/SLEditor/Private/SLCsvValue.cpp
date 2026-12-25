@@ -43,6 +43,36 @@ namespace
 		return Field.GetSignedIntPropertyValue(Value) == Integer ? FString() : FString::Printf(TEXT("%s passt nicht in das Feld"), *Cell);
 	}
 
+	/** Ungültiger Tag, wenn es den Namen nicht gibt. */
+	FGameplayTag FindTag(const FString& Name)
+	{
+		// Zu lange Namen würden FName abstürzen lassen.
+		return Name.Len() < NAME_SIZE ? FGameplayTag::RequestGameplayTag(FName(*Name), /*ErrorIfNotFound*/ false) : FGameplayTag();
+	}
+
+	FString SetTag(FGameplayTag& Tag, const FString& Cell)
+	{
+		Tag = FindTag(Cell);
+		return Tag.IsValid() ? FString() : FString::Printf(TEXT("Den Tag %s gibt es nicht"), *Cell);
+	}
+
+	/** Schreibweise wie in Bildprogrammen: #RRGGBB */
+	FString SetColor(FLinearColor& Color, const FString& Cell)
+	{
+		const FString Hex = Cell.StartsWith(TEXT("#")) ? Cell.RightChop(1) : FString();
+		bool bIsHex = Hex.Len() == 6;
+		for (const TCHAR Character : Hex)
+		{
+			bIsHex &= FChar::IsHexDigit(Character);
+		}
+		if (!bIsHex)
+		{
+			return FString::Printf(TEXT("%s ist keine Farbe. Schreibweise: #RRGGBB, z. B. #8C8577"), *Cell);
+		}
+		Color = FLinearColor::FromSRGBColor(FColor::FromHex(Hex));
+		return FString();
+	}
+
 	FString SetTags(FGameplayTagContainer& Tags, const FString& Cell)
 	{
 		Tags.Reset();
@@ -50,7 +80,7 @@ namespace
 		Cell.ParseIntoArray(Names, ListDelimiter);
 		for (const FString& Name : Names)
 		{
-			const FGameplayTag Tag = Name.Len() < NAME_SIZE ? FGameplayTag::RequestGameplayTag(FName(*Name.TrimStartAndEnd()), /*ErrorIfNotFound*/ false) : FGameplayTag();
+			const FGameplayTag Tag = FindTag(Name.TrimStartAndEnd());
 			if (!Tag.IsValid())
 			{
 				return FString::Printf(TEXT("Den Tag %s gibt es nicht"), *Name);
@@ -108,6 +138,14 @@ FString FSLCsvValue::Set(const FProperty& Field, void* Value, const FString& Cel
 	if (Struct != nullptr && Struct->Struct == FGameplayTagContainer::StaticStruct())
 	{
 		return SetTags(*static_cast<FGameplayTagContainer*>(Value), Cell);
+	}
+	if (Struct != nullptr && Struct->Struct == FGameplayTag::StaticStruct())
+	{
+		return SetTag(*static_cast<FGameplayTag*>(Value), Cell);
+	}
+	if (Struct != nullptr && Struct->Struct == TBaseStructure<FLinearColor>::Get())
+	{
+		return SetColor(*static_cast<FLinearColor*>(Value), Cell);
 	}
 	if (const FArrayProperty* const Array = CastField<FArrayProperty>(&Field))
 	{

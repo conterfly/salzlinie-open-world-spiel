@@ -17,6 +17,7 @@
 #include "SLClockSettings.h"
 #include "SLCsvImporter.h"
 #include "SLLog.h"
+#include "SLTerrainAssets.h"
 #include "UObject/Package.h"
 
 USLCreateAssetsCommandlet::USLCreateAssetsCommandlet()
@@ -33,7 +34,7 @@ int32 USLCreateAssetsCommandlet::Main(const FString& Params)
 	ImportedCount = 0;
 	ExistingCount = 0;
 
-	const bool bBuilt = CreateClockSettings() && CreateInput() && CreateDefinitions();
+	const bool bBuilt = CreateClockSettings() && CreateInput() && CreateDefinitions() && CreateTerrain();
 	if (!bBuilt || !SaveCreated())
 	{
 		UE_LOG(LogSLEditor, Error, TEXT("Assets nicht vollstaendig angelegt"));
@@ -87,6 +88,14 @@ bool USLCreateAssetsCommandlet::CreateDefinitions()
 		bOk &= Result.Errors.IsEmpty();
 	}
 	return bOk;
+}
+
+bool USLCreateAssetsCommandlet::CreateTerrain()
+{
+	return FSLTerrainAssets::Build([this](UClass* Class, const FString& Name, bool& bOutFill)
+	{
+		return FindOrCreate(FSLTerrainAssets::GetFolder(), Class, Name, bOutFill);
+	});
 }
 
 bool USLCreateAssetsCommandlet::CreateKeyIcons(USLInputConfig& Config, const FString& Folder)

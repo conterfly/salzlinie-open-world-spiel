@@ -7,11 +7,9 @@
 #include "Misc/PackageName.h"
 #include "SLAssetWriter.h"
 #include "SLCsvTable.h"
-#include "SLCsvValue.h"
 #include "SLDefinitionIdMap.h"
 #include "SLLog.h"
 #include "UObject/Package.h"
-#include "UObject/UnrealType.h"
 
 FSLCsvResult USLCsvImporter::ImportFile(const FString& FileName, UClass& DefinitionClass, const FString& Folder, ESLCsvMode Mode)
 {
@@ -48,29 +46,9 @@ FSLCsvResult USLCsvImporter::ImportText(const FString& Text, UClass& DefinitionC
 		Result.Errors.Add({ 0, Problem });
 		return Result;
 	}
-	bDecimalComma = Table.UsesDecimalComma();
 
-	Columns.Reset();
-	IdColumn = INDEX_NONE;
-	for (const FString& FieldName : Table.GetHeader())
-	{
-		const FProperty* Field = FieldName.Len() < NAME_SIZE ? FindFProperty<FProperty>(&DefinitionClass, *FieldName) : nullptr;
-		if (Field == nullptr || !Field->HasAnyPropertyFlags(CPF_Edit))
-		{
-			Result.Errors.Add({ 1, FString::Printf(TEXT("Spalte %s gibt es in %s nicht, sie wird ignoriert"), *FieldName, *DefinitionClass.GetName()) });
-			Field = nullptr;
-		}
-		else if (Columns.Contains(Field))
-		{
-			Result.Errors.Add({ 1, FString::Printf(TEXT("Spalte %s ist doppelt, die zweite wird ignoriert"), *FieldName) });
-			Field = nullptr;
-		}
-		else if (Field->GetFName() == GET_MEMBER_NAME_CHECKED(USLDefinition, Id))
-		{
-			IdColumn = Columns.Num();
-		}
-		Columns.Add(Field);
-	}
+	Columns.Map(DefinitionClass, Table, Result.Errors);
+	IdColumn = Columns.Find(GET_MEMBER_NAME_CHECKED(USLDefinition, Id));
 	if (IdColumn == INDEX_NONE)
 	{
 		Result.Errors.Add({ 1, TEXT("Die Spalte Id fehlt") });
@@ -150,7 +128,7 @@ TArray<FString> USLCsvImporter::ImportRow(const TArray<FString>& Cells, UClass& 
 	UObject* const Probe = Asset != nullptr
 		? DuplicateObject<UObject>(Asset, GetTransientPackage())
 		: NewObject<UObject>(GetTransientPackage(), &DefinitionClass);
-	TArray<FString> Problems = FillObject(*Probe, Cells);
+	TArray<FString> Problems = Columns.Fill(Probe, Cells, IdText);
 	if (Problems.IsEmpty())
 	{
 		FDataValidationContext Context;
@@ -174,32 +152,11 @@ TArray<FString> USLCsvImporter::ImportRow(const TArray<FString>& Cells, UClass& 
 	{
 		Asset = FSLAssetWriter::Create(PackageName, &DefinitionClass);
 	}
-	FillObject(*Asset, Cells);
+	Columns.Fill(Asset, Cells, IdText);
 	if (!FSLAssetWriter::Save(*Asset))
 	{
 		return { FString::Printf(TEXT("%s ist nicht speicherbar"), *PackageName) };
 	}
 	++(bExists ? Result.UpdatedCount : Result.CreatedCount);
 	return {};
-}
-
-TArray<FString> USLCsvImporter::FillObject(UObject& Object, const TArray<FString>& Cells) const
-{
-	TArray<FString> Problems;
-	for (int32 Column = 0; Column < Columns.Num(); ++Column)
-	{
-		const FProperty* const Field = Columns[Column];
-		if (Field == nullptr || Cells[Column].IsEmpty())
-		{
-			continue;
-		}
-		// Fester Schlüssel, damit Übersetzungen einen erneuten Import überstehen.
-		const FString TextKey = Cells[IdColumn] + TEXT(".") + Field->GetName();
-		const FString Problem = FSLCsvValue::Set(*Field, Field->ContainerPtrToValuePtr<void>(&Object), Cells[Column], TextKey, bDecimalComma);
-		if (!Problem.IsEmpty())
-		{
-			Problems.Add(FString::Printf(TEXT("Spalte %s: %s"), *Field->GetName(), *Problem));
-		}
-	}
-	return Problems;
 }

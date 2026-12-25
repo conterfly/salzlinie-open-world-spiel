@@ -16,5 +16,8 @@ public class SLEditor : ModuleRules
 
 		// Asset-Erzeuger und CSV-Import: Pakete speichern, Asset Registry, PNG-Dateien lesen, Tags setzen
 		PrivateDependencyModuleNames.AddRange(new string[] { "AssetRegistry", "GameplayTags", "ImageCore", "UnrealEd" });
+
+		// Gelände: Physical Materials, Layer Infos, M_Landscape und Import der Höhenkarte
+		PrivateDependencyModuleNames.AddRange(new string[] { "Landscape", "MaterialEditor", "PhysicsCore", "SLWorld" });
 	}
 }

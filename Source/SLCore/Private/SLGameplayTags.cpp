@@ -16,4 +16,13 @@ namespace SLTags
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Event_Money_Changed, "SL.Event.Money.Changed", "Kontobewegung. Payload: FSLMoneyPayload");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Event_Mission_StateChanged, "SL.Event.Mission.StateChanged", "Mission hat einen neuen Zustand. Payload: FSLMissionPayload");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Event_Save_Completed, "SL.Event.Save.Completed", "Speichern beendet. Payload: FSLSavePayload");
+
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Surface_Asphalt, "SL.Surface.Asphalt", "Asphalt");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Surface_Concrete, "SL.Surface.Concrete", "Beton");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Surface_Cobble, "SL.Surface.Cobble", "Pflaster");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Surface_Gravel, "SL.Surface.Gravel", "Kies");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Surface_Grass, "SL.Surface.Grass", "Gras");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Surface_Dirt, "SL.Surface.Dirt", "Erde");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Surface_Sand, "SL.Surface.Sand", "Sand");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Surface_Mud, "SL.Surface.Mud", "Schlamm");
 }

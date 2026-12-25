@@ -2,6 +2,9 @@
 
 #include "Modules/ModuleManager.h"
 #include "SLLog.h"
+#include "SLWorldCsv.h"
+
+CSV_DEFINE_CATEGORY(SLWorld, true);
 
 void FSLWorldModule::StartupModule()
 {

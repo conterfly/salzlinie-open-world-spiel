@@ -32,6 +32,9 @@ private:
 	/** Modul 006: je Klasse ein Beispiel aus SourceData/006_Datenmodell und die Tabelle der Weiterleitungen. */
 	bool CreateDefinitions();
 
+	/** Modul 009: Physical Materials, Layer Infos, Oberflächentabelle und Geländematerial. */
+	bool CreateTerrain();
+
 	/** Weist jeder Gamepad- und Maustaste ihr Symbol zu. */
 	bool CreateKeyIcons(USLInputConfig& Config, const FString& Folder);
 

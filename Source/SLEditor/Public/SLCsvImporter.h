@@ -3,12 +3,11 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "SLCsvColumns.h"
 #include "SLCsvResult.h"
 #include "UObject/Object.h"
 
 #include "SLCsvImporter.generated.h"
-
-class FSLCsvTable;
 
 /**
  * Kopfzeile = Feldnamen der Klasse, die Spalte Id ist Pflicht. Je Zeile entsteht ein Asset DA_Bereich_Name.
@@ -30,13 +29,8 @@ private:
 	/** Leer bei Erfolg, sonst alle Fehler der Zeile. */
 	TArray<FString> ImportRow(const TArray<FString>& Cells, UClass& DefinitionClass, const FString& Folder, ESLCsvMode Mode, FSLCsvResult& Result);
 
-	/** Überträgt alle Zellen einer Zeile in das Objekt. */
-	TArray<FString> FillObject(UObject& Object, const TArray<FString>& Cells) const;
-
-	/** Je Spalte das Feld der Klasse, nullptr bei unbekannter Spalte. */
-	TArray<const FProperty*> Columns;
+	FSLCsvColumns Columns;
 	int32 IdColumn = INDEX_NONE;
-	bool bDecimalComma = false;
 
 	/** IDs aus dieser Datei, für die es schon ein Asset gibt, mit dessen Paket. */
 	TMap<FName, FString> PackagesById;

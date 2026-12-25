@@ -10,7 +10,7 @@ Nr | Status | Tests bestanden | GPU ms | CPU ms | VRAM MB | RAM MB | Datum
 002 | ungeprüft | 0/6 | – | – | – | – | 2026-12-24
 003 | ungeprüft | 0/6 | – | – | – | – | 2026-12-25
 006 | ungeprüft | 0/6 | – | – | – | – | 2026-12-25
-009 | offen | 0/5 | – | – | – | – | –
+009 | ungeprüft | 0/5 | – | – | – | – | 2026-12-25
 013 | offen | 0/5 | – | – | – | – | –
 021 | offen | 0/5 | – | – | – | – | –
 025 | offen | 0/5 | – | – | – | – | –
@@ -145,6 +145,10 @@ Datum | Modul | Änderung | betroffene Module
 2026-12-25 | 006 | Regeln für Designer-Felder in SL-Data-Assets: jede Zahl mit ClampMin, ClampMax und Einheit im Namen, Pflichtfelder mit `SLRequired`, Verweise auf IDs mit `SLDefinitionId = "Bereich"`. Verstöße meldet Validate Assets | alle mit Daten
 2026-12-25 | 006 | Umbenannt in FSLInputTuning wegen der Einheiten-Regel: StickDeadZone01, HoldTimeSec, BufferTimeSec | 003, 098
 2026-12-25 | 006 | SLEditor hängt öffentlich vom Plugin DataValidation ab, es steht jetzt in Salzlinie.uproject. SLTests hängt im Editor von SLEditor ab | 098 und alle mit Validatoren
+2026-12-25 | 009 | ISLSurfaceQuery hat einen Anbieter: USLSurfaceSubsystem. Zugriff: `USLServices::Find<ISLSurfaceQuery>(this)->QuerySurface(Ort)`. Ohne Boden: leerer Typ, Reibwert 1,0. Nässe und Wassertiefe sind 0, bis 026 sie ergänzt | 026, 029, 041, 092
+2026-12-25 | 009 | Tags `SL.Surface.<Name>` in SLGameplayTags.h: Asphalt, Concrete, Cobble, Gravel, Grass, Dirt, Sand, Mud. Physical Surfaces 1 bis 8 in dieser Reihenfolge, nur anhängen, nie umsortieren | 013, 028, 041, 092
+2026-12-25 | 009 | USLSurfaceTable (DA_SurfaceTable) liegt in SLCore: Reibwert, Rollwiderstand, Staubfarbe, Schrittklang. Alle Meshes mit Boden brauchen ein PM_* aus /Game/SL/World/009_Terrain | 013, 028, 041, 092
+2026-12-25 | 009 | CSV-Import kann auch einzelne Tags und Farben (`#RRGGBB`) sowie Struct-Listen in einem Asset (FSLCsvStructList) | alle mit Daten
 
 ## Handarbeit offen
 Modul | Schritt | Stand
@@ -166,6 +170,15 @@ Modul | Schritt | Stand
 006 | Project Settings > Engine > General Settings > Asset Manager Class prüfen: SLAssetManager (steht schon in DefaultEngine.ini) | offen
 006 | Content Browser > Rechtsklick auf /Game/SL > Validate Assets in Folder, Ergebnis muss 0 Fehler sein | offen
 006 | Tools/Test.ps1 -Filter SL.Core.006 ausführen, Protokoll schicken | offen
+009 | Tools/Build.ps1, Editor schließen, dann Tools/CreateAssets.ps1. Legt 8 PM_*, 8 LI_*, DA_SurfaceTable und M_Landscape in /Game/SL/World/009_Terrain an | offen
+009 | L_M1 öffnen. Outliner > Suche „Landscape“ > alle Treffer löschen (die Vorlage „Open World“ bringt ein eigenes Gelände mit) | offen
+009 | Unten in der Konsole (Cmd) `sl.Heightmap.Import` eingeben, dann Build > Build Nanite Data, dann File > Save All | offen
+009 | PlayerStart in L_M1 auf X 0, Y 0, Z 100 setzen, speichern | offen
+009 | In der Konsole `sl.Heightmap.Check` eingeben, Ergebnis muss „Gelaende in Ordnung“ sein | offen
+009 | Play drücken, `sl.Surface.Debug 1` eingeben, die 8 Testfelder abfliegen (X -80 bis 80 m, Y 115 bis 135 m, je 20 m von Asphalt bis Schlamm) | offen
+009 | Tools/Test.ps1 -Filter SL.World.009 ausführen, Protokoll schicken | offen
+009 | 8 Megascans-Böden über Fab laden (2K, je BaseColor, Normal, ORM), Lizenz in Docs/LICENSES.csv eintragen, in M_Landscape bei `<Name>_BaseColor`, `_Normal`, `_ORM` zuweisen, `_Tint` auf Weiß. Vorher Punkt 16 lesen (öffentliches Repository) | offen, bis dahin einfarbige Flächen
+009 | Figur und Auto erreichen jeden Punkt der Bauzone | offen, sinnvoll ab Modul 029 und 041
 
 ## Offene Punkte
 Nr | [PRÜFEN] oder Fehler | Modul | Entscheidung
@@ -221,6 +234,19 @@ Nr | [PRÜFEN] oder Fehler | Modul | Entscheidung
 49 | [PRÜFEN] Entfernt FSLTestContent die Test-Assets unter Windows vollständig (Ordner Saved/SLTestContent)? | 006 | nach dem ersten Testlauf nachsehen, der Ordner muss fehlen
 50 | [PRÜFEN] Dauer von „Validate Assets in Folder“ (max. 60 s), CSV-Import (max. 10 s für 1.000 Zeilen), Index beim Start (max. 300 ms) und Speicher (max. 100 MB) | 006 | mit dem ersten Protokoll messen
 51 | Logik von Modul 006 lief nur mit nachgebauten Unreal-Typen, nicht mit der Engine | 006 | zählt nicht als bestandener Test
+52 | Das Gelände entsteht aus zwei PNG-Karten und einem Konsolenbefehl statt von Hand mit Sculpt und Paint | 009 | Annahme. Ergebnis und Maße sind gleich, der Weg ist wiederholbar. Nachbearbeiten von Hand geht danach wie im Modul beschrieben. Der Befehl überschreibt nie ein vorhandenes Gelände
+53 | Bauzone: Betonfläche 120 x 90 m in der Mitte (für 013), Rundstrecke aus Asphalt 8 m breit, 8 Testfelder im Süden, sonst Gras. Hügel bis 20 m, steile Stellen Erde | 009 | Annahme, änderbar in SourceArt/009_Terrain/make_terrain.py
+54 | Reibwert und Rollwiderstand je Untergrund sind geschätzte Startwerte aus üblichen Größenordnungen | 009 | Annahme, Feinabstimmung in 041. Werte in SourceData/009_Terrain/SLSurfaceTable.csv und DA_SurfaceTable
+55 | Der Reibwert steht nur in DA_SurfaceTable, nicht zusätzlich in den Physical Materials | 009 | Annahme, eine einzige Quelle. Die Physik der Engine rechnet lose Gegenstände weiter mit ihren Standardwerten
+56 | Suche nach dem Boden: 50 cm über bis 200 cm unter dem abgefragten Ort. Ein Ergebnis gilt je 25-cm-Zelle 0,5 s | 009 | Annahme, einstellbar in DA_SurfaceTable. An einer Grenze kann der Typ bis 25 cm daneben liegen
+57 | Boden sind nur WorldStatic und WorldDynamic. Personen, Fahrzeuge und lose Gegenstände zählen nicht | 009 | Annahme
+58 | Das Gelände ist ein einziger Landscape-Actor ohne Streaming | 009 | Annahme, 500 x 500 m passen in den Speicher. Streaming kommt mit World Partition (010)
+59 | [PRÜFEN] In 5.9: ALandscape::Import, AddTargetLayer, ForceLayersFullUpdate, Feld bEnableNanite, IsNaniteMeshUpToDate, SetLayerName, SetPhysicalMaterial und SetBlendMethod an der Layer Info | 009 | Namen stammen aus öffentlichem Code bis 5.8, der erste Build zeigt es. Ausweichlösung: Handarbeit wie im Modul beschrieben
+60 | [PRÜFEN] Entspricht ELandscapeTargetLayerBlendMethod::FinalWeightBlending der „Weight-Blended Layer Info“ aus dem Modul? | 009 | im Editor in LI_Asphalt nachsehen
+61 | [PRÜFEN] Gibt es /Engine/EngineResources/WhiteSquareTexture und /Engine/EngineMaterials/DefaultNormal in 5.9? | 009 | CreateAssets.ps1 bricht sonst mit genau dieser Meldung ab
+62 | [PRÜFEN] Schaltet Nanite beim Landscape sichtbare Sprünge ab 10 m aus, und reicht die Kollision mit einfacher Abfrage überall? | 009 | in PIE ansehen
+63 | Import max. 30 s, Abfrage max. 3 µs, GPU 0,40 ms, CPU 0,10 ms, VRAM 300 MB und RAM 400 MB sind nicht gemessen | 009 | QueryCost misst die Abfrage, `sl.Heightmap.Import` die Importdauer. CSV-Messpunkt „SLWorld/SurfaceQuery“ ist eingebaut
+64 | Logik von Modul 009 lief nur mit nachgebauten Unreal-Typen, nicht mit der Engine. Strahl, Landscape und Material-Editor waren stark vereinfacht | 009 | zählt nicht als bestandener Test
 
 ## Nächster Schritt
-Modul 009 (Terrain) umsetzen, die Module 001, 002, 003 und 006 bleiben bis zum ersten Protokoll ungeprüft.
+Modul 013 (Gebäude) umsetzen, die Module 001, 002, 003, 006 und 009 bleiben bis zum ersten Protokoll ungeprüft.
