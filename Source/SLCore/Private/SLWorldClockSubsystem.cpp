@@ -77,10 +77,18 @@ void USLWorldClockSubsystem::Tick(float DeltaTime)
 	Super::Tick(DeltaTime);
 	CSV_SCOPED_TIMING_STAT(SLCore, WorldClock);
 
-	const int64 OldHour = FMath::FloorToInt64(TotalGameHours);
-
 	// Erst malnehmen, dann teilen: So entsteht je Frame nur ein einziger Rundungsfehler.
-	TotalGameHours += static_cast<double>(DeltaTime) * CurrentTimeScale * HoursPerDay / RealSecondsPerDay;
+	AdvanceHours(static_cast<double>(DeltaTime) * CurrentTimeScale * HoursPerDay / RealSecondsPerDay);
+}
+
+void USLWorldClockSubsystem::AdvanceHours(double Hours)
+{
+	if (!ensureMsgf(FMath::IsFinite(Hours) && Hours >= 0.0, TEXT("Die Uhr laeuft nur vorwaerts, nicht um %f Stunden"), Hours))
+	{
+		return;
+	}
+	const int64 OldHour = FMath::FloorToInt64(TotalGameHours);
+	TotalGameHours += Hours;
 
 	const int64 NewHour = FMath::FloorToInt64(TotalGameHours);
 	if (NewHour == OldHour)
@@ -101,6 +109,11 @@ void USLWorldClockSubsystem::Tick(float DeltaTime)
 		Payload.Hour = static_cast<int32>(Hour % 24);
 		EventBus->BroadcastStruct(SLTags::Event_Time_HourChanged, Payload);
 	}
+}
+
+void USLWorldClockSubsystem::AdvanceToHour(double Hour)
+{
+	AdvanceHours(FMath::Fmod(Hour - FMath::Fmod(TotalGameHours, HoursPerDay) + HoursPerDay, HoursPerDay));
 }
 
 TStatId USLWorldClockSubsystem::GetStatId() const

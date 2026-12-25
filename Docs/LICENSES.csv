@@ -2,3 +2,4 @@ Datei;Quelle;Lizenz;Link;Datum
 SourceArt/003_Eingabe/T_Key_*.svg und .png (29 Symbole);eigene Zeichnung, per Skript erzeugt;Projekteigentum;–;2026-12-25
 SourceArt/009_Terrain/T_Height_M1.png und T_Surface_M1.png;eigene Erstellung, per Skript erzeugt (make_terrain.py);Projekteigentum;–;2026-12-25
 Bauteile, Schilder und Namen aus SourceData/013_Gebaeude (62 Meshes, 12 Gebäude);eigene Erstellung, per Code erzeugt (FSLPartShapes);Projekteigentum;–;2026-12-25
+SourceData/021_Beleuchtung/SLLightCurve.csv;eigene Erstellung, per Skript erzeugt (make_light_curve.py);Projekteigentum;–;2026-12-25

@@ -40,6 +40,12 @@ public:
 	/** Spielstunden seit Tag 0, 0 Uhr. */
 	double GetTotalGameHours() const { return TotalGameHours; }
 
+	/** Spult die Uhr vor, z. B. beim Schlafen. Meldet jede volle Stunde dazwischen. */
+	void AdvanceHours(double Hours);
+
+	/** Spult zur nächsten passenden Uhrzeit vor. Nie zurück, damit kein Spieltag doppelt vorkommt. */
+	void AdvanceToHour(double Hour);
+
 	/** Übernimmt die Einstellungen und stellt die Uhr auf den Spielbeginn. */
 	void ApplySettings(const USLClockSettings& Settings);
 

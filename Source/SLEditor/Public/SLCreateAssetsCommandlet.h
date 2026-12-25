@@ -38,6 +38,9 @@ private:
 	/** Modul 013: 12 Gebäude, Materialien, Bauteile und DA_BuildingKit. */
 	bool CreateBuildings();
 
+	/** Modul 021: DA_LightSettings und BP_SkyRig. */
+	bool CreateLight();
+
 	/** Legt fehlende Definitionen aus <SourceFolder>/<Klasse>.csv an. */
 	bool ImportDefinitions(const FString& SourceFolder, UClass& Class, const FString& Folder);
 
@@ -49,6 +52,12 @@ private:
 
 	/** Lädt das Asset oder legt es neu an. bOutIsNew sagt, ob es noch befüllt werden muss. */
 	UObject* FindOrCreate(const FString& Folder, UClass* Class, const FString& Name, bool& bOutIsNew);
+
+	/** Dasselbe für einen Blueprint. */
+	UObject* FindOrCreateBlueprint(const FString& Folder, UClass* ParentClass, const FString& Name);
+
+	/** Lädt ein vorhandenes Asset und zählt es mit. */
+	UObject* LoadExisting(const FString& PackageName, UClass* Class);
 
 	bool SaveCreated();
 

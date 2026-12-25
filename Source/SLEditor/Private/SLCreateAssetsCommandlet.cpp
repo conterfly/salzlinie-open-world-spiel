@@ -7,6 +7,7 @@
 #include "Data/SLRegionDef.h"
 #include "Data/SLShopDef.h"
 #include "Data/SLVehicleDef.h"
+#include "Engine/Blueprint.h"
 #include "Engine/Texture2D.h"
 #include "ImageCore.h"
 #include "ImageUtils.h"
@@ -18,6 +19,7 @@
 #include "SLBuildingDef.h"
 #include "SLClockSettings.h"
 #include "SLCsvImporter.h"
+#include "SLLightAssets.h"
 #include "SLLog.h"
 #include "SLTerrainAssets.h"
 #include "UObject/Package.h"
@@ -36,7 +38,7 @@ int32 USLCreateAssetsCommandlet::Main(const FString& Params)
 	ImportedCount = 0;
 	ExistingCount = 0;
 
-	const bool bBuilt = CreateClockSettings() && CreateInput() && CreateDefinitions() && CreateTerrain() && CreateBuildings();
+	const bool bBuilt = CreateClockSettings() && CreateInput() && CreateDefinitions() && CreateTerrain() && CreateBuildings() && CreateLight();
 	if (!bBuilt || !SaveCreated())
 	{
 		UE_LOG(LogSLEditor, Error, TEXT("Assets nicht vollstaendig angelegt"));
@@ -114,6 +116,14 @@ bool USLCreateAssetsCommandlet::CreateBuildings()
 		});
 }
 
+bool USLCreateAssetsCommandlet::CreateLight()
+{
+	const FString Folder = FSLLightAssets::GetFolder();
+	return FSLLightAssets::Build(
+		[this, &Folder](UClass* Class, const FString& Name, bool& bOutFill) { return FindOrCreate(Folder, Class, Name, bOutFill); },
+		[this, &Folder](UClass* ParentClass, const FString& Name) { return FindOrCreateBlueprint(Folder, ParentClass, Name); });
+}
+
 bool USLCreateAssetsCommandlet::CreateKeyIcons(USLInputConfig& Config, const FString& Folder)
 {
 	Config.KeyCapIcon = FindOrCreateIcon(Folder, TEXT("T_Key_Cap"));
@@ -169,18 +179,39 @@ UObject* USLCreateAssetsCommandlet::FindOrCreate(const FString& Folder, UClass* 
 	const FString PackageName = Folder / Name;
 	if (FSLAssetWriter::Exists(PackageName))
 	{
-		UObject* const Existing = FSLAssetWriter::Load(PackageName, Class);
-		if (Existing != nullptr)
-		{
-			++ExistingCount;
-		}
-		return Existing;
+		return LoadExisting(PackageName, Class);
 	}
 
 	UObject* const Asset = FSLAssetWriter::Create(PackageName, Class);
 	Created.Add(Asset);
 	bOutIsNew = true;
 	return Asset;
+}
+
+UObject* USLCreateAssetsCommandlet::FindOrCreateBlueprint(const FString& Folder, UClass* ParentClass, const FString& Name)
+{
+	const FString PackageName = Folder / Name;
+	if (FSLAssetWriter::Exists(PackageName))
+	{
+		return LoadExisting(PackageName, UBlueprint::StaticClass());
+	}
+
+	UObject* const Asset = FSLAssetWriter::CreateBlueprint(PackageName, ParentClass);
+	if (Asset != nullptr)
+	{
+		Created.Add(Asset);
+	}
+	return Asset;
+}
+
+UObject* USLCreateAssetsCommandlet::LoadExisting(const FString& PackageName, UClass* Class)
+{
+	UObject* const Existing = FSLAssetWriter::Load(PackageName, Class);
+	if (Existing != nullptr)
+	{
+		++ExistingCount;
+	}
+	return Existing;
 }
 
 bool USLCreateAssetsCommandlet::SaveCreated()

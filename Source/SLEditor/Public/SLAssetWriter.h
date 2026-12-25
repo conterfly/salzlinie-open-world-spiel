@@ -15,6 +15,9 @@ struct SLEDITOR_API FSLAssetWriter
 	/** Neues Asset, noch nicht gespeichert. Der Name ist der letzte Teil des Paketnamens. */
 	static UObject* Create(const FString& PackageName, UClass* Class);
 
+	/** Neuer Blueprint mit dieser Elternklasse, fertig übersetzt und noch nicht gespeichert. nullptr mit Log-Fehler, wenn das nicht geht. */
+	static UObject* CreateBlueprint(const FString& PackageName, UClass* ParentClass);
+
 	/** false mit Log-Fehler, z. B. bei schreibgeschützter Datei. */
 	static bool Save(UObject& Asset);
 };

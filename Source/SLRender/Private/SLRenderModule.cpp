@@ -2,6 +2,9 @@
 
 #include "Modules/ModuleManager.h"
 #include "SLLog.h"
+#include "SLRenderCsv.h"
+
+CSV_DEFINE_CATEGORY(SLRender, true);
 
 void FSLRenderModule::StartupModule()
 {

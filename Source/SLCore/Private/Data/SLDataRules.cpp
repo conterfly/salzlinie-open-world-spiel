@@ -19,7 +19,7 @@ namespace
 		// Zeit und Tempo
 		TEXT("Ms"), TEXT("Sec"), TEXT("Min"), TEXT("Hour"), TEXT("Hours"), TEXT("Day"), TEXT("Days"), TEXT("Kmh"), TEXT("Rpm"), TEXT("Hz"),
 		// Kraft, Leistung, Licht, Klang, Wetter
-		TEXT("N"), TEXT("Nm"), TEXT("W"), TEXT("Kw"), TEXT("Lx"), TEXT("Lm"), TEXT("Cd"), TEXT("Kelvin"), TEXT("Db"), TEXT("Deg"), TEXT("C"), TEXT("MmH"),
+		TEXT("N"), TEXT("Nm"), TEXT("W"), TEXT("Kw"), TEXT("Lx"), TEXT("Lm"), TEXT("Ev100"), TEXT("Cd"), TEXT("Kelvin"), TEXT("Db"), TEXT("Deg"), TEXT("C"), TEXT("MmH"),
 		// Ohne Einheit
 		TEXT("01"), TEXT("Pct"), TEXT("Cents"), TEXT("Count"), TEXT("Number"), TEXT("Index"), TEXT("Level"), TEXT("Priority"), TEXT("Factor"), TEXT("Exponent")
 	};

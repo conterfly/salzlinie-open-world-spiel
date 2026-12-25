@@ -5,6 +5,8 @@
     powershell -ExecutionPolicy Bypass -File Tools\Test.ps1
 .EXAMPLE
     powershell -ExecutionPolicy Bypass -File Tools\Test.ps1 -Filter SL.Core.001 -Graphics
+.EXAMPLE
+    powershell -ExecutionPolicy Bypass -File Tools\Test.ps1 -Filter SL.Render.021.GpuCost -Game
 #>
 [CmdletBinding()]
 param(
@@ -17,6 +19,8 @@ param(
     [string]$Filter = 'SL.',
     # Mit Grafikkarte statt -nullrhi, nötig für Grafiktests
     [switch]$Graphics,
+    # Startet das Spiel mit L_M1 in 2560x1440 statt des Editors, nötig für Messflüge wie GpuCost
+    [switch]$Game,
     # Der erste Start kann wegen der Shader bis 30 min dauern
     [int]$TimeoutMinutes = 45
 )
@@ -69,7 +73,8 @@ try {
     # Eine fertige Zeichenkette, weil Unreal die Anführungszeichen genau an dieser Stelle erwartet.
     $Arguments = "`"$($ProjectFile.FullName)`" -ExecCmds=`"Automation RunTests $Filter;Quit`" -unattended -nopause -nosplash -log -stdout" +
         " -abslog=`"$LogFile`" -ReportExportPath=`"$ReportDir`""
-    if (-not $Graphics) { $Arguments += ' -nullrhi' }
+    if ($Game) { $Arguments += ' -game -windowed -ForceRes -ResX=2560 -ResY=1440' }
+    elseif (-not $Graphics) { $Arguments += ' -nullrhi' }
 
     Write-Host "Starte: $EditorExe $Arguments"
     $StartInfo = New-Object System.Diagnostics.ProcessStartInfo($EditorExe, $Arguments)

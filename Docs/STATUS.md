@@ -12,7 +12,7 @@ Nr | Status | Tests bestanden | GPU ms | CPU ms | VRAM MB | RAM MB | Datum
 006 | ungeprüft | 0/6 | – | – | – | – | 2026-12-25
 009 | ungeprüft | 0/5 | – | – | – | – | 2026-12-25
 013 | ungeprüft | 0/5 | – | – | – | – | 2026-12-25
-021 | offen | 0/5 | – | – | – | – | –
+021 | ungeprüft | 0/5 | – | – | – | – | 2026-12-25
 025 | offen | 0/5 | – | – | – | – | –
 029 | offen | 0/5 | – | – | – | – | –
 031 | offen | 0/6 | – | – | – | – | –
@@ -152,6 +152,13 @@ Datum | Modul | Änderung | betroffene Module
 2026-12-25 | 013 | USLBuildingDef (Bereich Building) beschreibt ein Gebäude, ASLBuilding baut es im Editor aus DA_BuildingKit. Neue Bauteile: Zeile in FSLPartCatalog, Form in FSLPartShapes | 012, 014, 020
 2026-12-25 | 013 | Fensterlicht: M_WindowInterior mit den Parametern LitBrightness (0 = Tag) und LitShare01 (Anteil heller Zimmer). Steuern über MI_Glass | 021, 023
 2026-12-25 | 013 | Straßenmaße stehen in FSLStreetDims, die Straße baut ASLStreetBlock. 011 ersetzt nur diesen Actor, die Gebäude bleiben | 011, 041
+2026-12-25 | 021 | ASLSkyRig (BP_SkyRig, genau einer je Karte) folgt der Weltuhr. `GetGroundLux()` liefert die Helligkeit am Boden in Lux. Himmelsrichtungen: Osten +X, Süden +Y | 022, 023, 026, 027, 030, 087
+2026-12-25 | 021 | USLSunMath: Stand von Sonne und Mond, Mondalter von 0 bis 1 (0,5 = Vollmond). DA_LightSettings enthält Breite, Mondphase, Lux-Kurve, Nebeldichte, Lumen und Belichtung | 022, 026, 027
+2026-12-25 | 021 | ASLPostProcessBase gilt für die ganze Karte und setzt nur die Werte aus DA_LightSettings. Alles andere, z. B. Speed Up und Speed Down, wird direkt an der Komponente eingestellt | 029, 030
+2026-12-25 | 021 | USLWorldClockSubsystem: neu `AdvanceHours` und `AdvanceToHour`, nur vorwärts, sendet jede volle Stunde dazwischen. Konsole: `sl.Time.Set 21.5` und `sl.Time.Scale 60` | 022, 027, 030, 051 und alle mit Tagesablauf
+2026-12-25 | 021 | Neue Einheit `Ev100` für Zahlenfelder in SL-Data-Assets | alle mit Daten
+2026-12-25 | 021 | Tools/Test.ps1 hat den Schalter `-Game`: startet das Spiel mit L_M1 in 2560 x 1440. FSLGpuCsv (SLTests) liest GPU-Zeiten aus den Dateien des CSV Profilers | alle mit GPU-Budget
+2026-12-25 | 021 | Tools/CreateAssets.ps1 kann auch Blueprints anlegen (`FSLAssetWriter::CreateBlueprint`) | alle mit BP_*
 
 ## Handarbeit offen
 Modul | Schritt | Stand
@@ -190,6 +197,16 @@ Modul | Schritt | Stand
 013 | Tools/Test.ps1 -Filter SL.World.013 -Graphics ausführen, Protokoll schicken. Ohne -Graphics prüft NaniteCoverage nur die Einstellung, nicht die Nanite-Daten | offen
 013 | Megascans für Backstein, Putz, Beton, Asphalt und Gehweg laden (2K), Lizenz in Docs/LICENSES.csv eintragen, in den MI_* bei BaseColor, Normal und ORM zuweisen, Color und SecondColor auf Weiß. Vorher Punkt 16 lesen (öffentliches Repository) | offen, bis dahin einfarbige Flächen
 013 | Türen und Bordsteine mit Figur und Auto vergleichen | offen, sinnvoll ab Modul 029 und 041
+021 | Tools/Build.ps1, Editor schließen, dann Tools/CreateAssets.ps1. Legt DA_LightSettings und BP_SkyRig in /Game/SL/Render/021_Beleuchtung an | offen
+021 | L_M1 öffnen. Im Outliner alle vorhandenen Lichter löschen (die Vorlage „Open World“ bringt sie mit): DirectionalLight, SkyLight, SkyAtmosphere, ExponentialHeightFog, VolumetricCloud, SM_SkySphere | offen
+021 | In der Konsole `sl.Light.Setup` eingeben, dann File > Save All. Der Befehl stellt BP_SkyRig und PostProcessBase auf. Stehen noch fremde Lichter in der Karte, nennt er ihre Namen | offen
+021 | Project Settings > Rendering prüfen: „Extend default luminance range in Auto Exposure settings“ ist an (steht schon in DefaultEngine.ini) | offen
+021 | Play drücken, `sl.Time.Scale 60` eingeben, einen Spieltag (48 s) ansehen: kein Flackern, keine schwarzen Bilder. Danach `sl.Time.Scale 1` | offen
+021 | Innenhof: `sl.Time.Set 12`, dann `sl.Time.Set 19`. Das indirekte Licht muss in höchstens 0,5 s folgen | offen
+021 | Weißes Blatt und graue Karte (Ebenen mit Grundfarbe 0,8 und 0,18) mittags in Sonne und Schatten ansehen | offen
+021 | Ansichtsmodus > Lumen > Surface Cache: rosa Flächen suchen und melden | offen
+021 | Mittags und um Mitternacht `sl.Light.Status` eingeben und den Himmelsanteil mit `ShowFlag.VisualizeSkyLightIlluminance 1` vergleichen | offen
+021 | Tools/Test.ps1 -Filter SL.Render.021 und danach Tools/Test.ps1 -Filter SL.Render.021.GpuCost -Game (rund 8 min) ausführen, beide Protokolle schicken | offen
 
 ## Offene Punkte
 Nr | [PRÜFEN] oder Fehler | Modul | Entscheidung
@@ -273,6 +290,23 @@ Nr | [PRÜFEN] oder Fehler | Modul | Entscheidung
 77 | [PRÜFEN] Bleiben die im Editor erzeugten Bauteile von ASLBuilding in der gekochten Karte erhalten? | 013 | im ersten Paket (Tools/Package.ps1) ansehen
 78 | GPU 0,80 ms, Fensterglas 0,1 ms, VRAM 900 MB und RAM 900 MB sind nicht gemessen | 013 | mit dem ersten Test-Build messen. Der Block hat rund 166.000 Dreiecke, 2.073 Gebäudeteile und 62 verschiedene Meshes
 79 | Logik von Modul 013 lief nur mit nachgebauten Unreal-Typen, nicht mit der Engine. Mesh-Bau, Kollision und Material-Editor waren stark vereinfacht | 013 | zählt nicht als bestandener Test
+80 | „100.000 lx mittags“ und „20.000 lx bei 10 Grad“ gelten für eine waagerechte Fläche am Boden, Sonne und Himmel zusammen, ohne Wolken | 021 | Annahme. „Unter -1 Grad 0 lx“ gilt für das direkte Sonnenlicht, der Himmel leuchtet weiter
+81 | Die Lux-Kurve steht für das Licht außerhalb der Atmosphäre. Farbe und Abschwächung rechnet SkyAtmosphere mit den Standardwerten der Engine | 021 | Annahme. Wer die Atmosphäre ändert, muss SourceArt/021_Beleuchtung/make_light_curve.py anpassen und neu ausführen
+82 | Die Dämmerung ist heller und kürzer als in Wirklichkeit | 021 | Folge aus 48 min je Spieltag und höchstens 10 % je Sekunde. Die Sonne leuchtet unter dem Horizont stärker, unter -10 Grad hilft ein schwaches Licht von oben (höchstens 0,05 lx)
+83 | Die Grenzen „0,05 Grad je Frame“ und „10 % je Sekunde“ gelten bei Zeitfaktor 1 | 021 | Annahme. Bei Zeitfaktor 60 läuft der Himmel sechzigmal so schnell
+84 | Bei -1 Grad wechseln die Schatten einmal von der Sonne zum Mond, ohne Überblenden | 021 | Annahme. Zwei Schatten zugleich sprengen das Budget. Waagerecht ändert sich nichts. [PRÜFEN] Im Zeitraffer an Wänden auf einen sichtbaren Wechsel achten
+85 | Uhrzeit ist die wahre Ortszeit, Spieltag 0 ist der 21. März. Keine Sommerzeit, keine Zeitgleichung | 021 | Annahme, die Sonne steht genau um 12 Uhr am höchsten
+86 | Der Mond läuft auf der Bahn der Sonne, ein Umlauf dauert 28 Spieltage, Vollmond ist in der ersten Nacht | 021 | Annahme, passend zu Modul 022
+87 | Mondtextur und sichtbare Sterne fehlen noch | 022 | kommen mit 022. Bis dahin ist der Mond eine helle Scheibe und die Sterne sind nur ein Grundlicht von 0,002 lx
+88 | Bei 5 Grad Sonnenhöhe hat die Sonne rund 2.700 K statt 2.500 K | 021 | Ergebnis der Standard-Atmosphäre, „ca.“ gilt als erfüllt (Test: höchstens 300 K daneben)
+89 | PostProcessBase ist ein eigener Actor statt eines Post Process Volume von Hand | 021 | Annahme, der Modultext nennt die Klasse ASLPostProcessBase. Werte wie in der Klickliste
+90 | SunLux, NightLevel und NoPop rechnen die Helligkeit aus den Lichtern der Szene, der Atmosphäre der Engine und einer Tabelle für den Himmelsanteil. Sie messen kein fertiges Bild | 021 | Annahme. Das Bild prüft die Handarbeit mit `sl.Light.Status` und ShowFlag.VisualizeSkyLightIlluminance
+91 | Lumen LightUpdateSpeed steht auf 2 statt 1, damit der Innenhof in höchstens 0,5 s folgt | 021 | Annahme. Kostet GPU-Zeit. Ist Lumen zu teuer, zuerst FinalGatherQualityFactor in DA_LightSettings senken
+92 | Die Himmelstabelle der Engine rechnet mit 128 statt 32 Spalten und hoher Qualität (DefaultEngine.ini) | 021 | Annahme, sonst springt die Dämmerung. Sie entsteht nur neu, wenn sich die Atmosphäre ändert
+93 | Messroute für GpuCost: Straßenmitte einmal um den Block, 367 m in 60 s, je 3 Läufe mittags und nachts | 021 | Annahme, bis 008 die offizielle Route liefert
+94 | [PRÜFEN] In 5.9: SetDiffuseScale und bPerPixelAtmosphereTransmittance am Richtungslicht, GetAtmosphereTransmitanceOnGroundAtPlanetTop, AutoExposureMinBrightness als EV100, r.GPUCsvStatsEnabled und die Spalten GPU/…Lumen… und GPU/…Shadow… | 021 | Namen stammen aus öffentlichem Code bis 5.8, der erste Build und der erste Messflug zeigen es
+95 | [PRÜFEN] Schatten scharf bis 60 m, Halbschatten zu 0,53 Grad, Innenhof in 0,5 s, GPU 3,60 und 1,30 ms, VRAM 1.200 MB und RAM 100 MB | 021 | nicht gemessen, nur am Rechner des Nutzers möglich
+96 | Logik von Modul 021 lief nur mit nachgebauten Unreal-Typen, nicht mit der Engine. Lichter, Himmel, Blueprint und Profiler waren stark vereinfacht | 021 | zählt nicht als bestandener Test
 
 ## Nächster Schritt
-Modul 021 (Beleuchtung) umsetzen, die Module 001, 002, 003, 006, 009 und 013 bleiben bis zum ersten Protokoll ungeprüft.
+Modul 025 (Materialien) umsetzen, die Module 001, 002, 003, 006, 009, 013 und 021 bleiben bis zum ersten Protokoll ungeprüft.
