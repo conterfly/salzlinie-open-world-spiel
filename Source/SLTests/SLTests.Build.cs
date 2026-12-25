@@ -14,10 +14,10 @@ public class SLTests : ModuleRules
 		// IPluginManager für den Plugin-Test
 		PrivateDependencyModuleNames.Add("Projects");
 
-		// Kartentest braucht den Editor. Im Spielziel entfällt diese Abhängigkeit.
+		// Kartentest und Datentests brauchen den Editor. Im Spielziel entfallen diese Abhängigkeiten.
 		if (Target.bBuildEditor)
 		{
-			PrivateDependencyModuleNames.Add("UnrealEd");
+			PrivateDependencyModuleNames.AddRange(new string[] { "DataValidation", "SLEditor", "UnrealEd" });
 		}
 	}
 }

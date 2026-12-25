@@ -21,5 +21,5 @@ ETriggerState USLInputTriggerPress::UpdateState_Implementation(const UEnhancedPl
 		// Nach einem Fokusverlust meldet die Engine die Taste als losgelassen. Das ist kein Tippen.
 		Timer.CancelPressBefore(Controller->GetLastInterruptTime());
 	}
-	return Timer.Update(IsActuated(ModifiedValue), Now, PressType, SLInputLookup::GetTuning(PlayerInput).HoldTime) ? ETriggerState::Triggered : ETriggerState::None;
+	return Timer.Update(IsActuated(ModifiedValue), Now, PressType, SLInputLookup::GetTuning(PlayerInput).HoldTimeSec) ? ETriggerState::Triggered : ETriggerState::None;
 }

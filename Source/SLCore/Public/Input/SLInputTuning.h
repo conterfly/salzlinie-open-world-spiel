@@ -20,7 +20,7 @@ struct SLCORE_API FSLInputTuning
 
 	/** Ausschlag, bis zu dem der Stick als losgelassen gilt. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, SaveGame, Category = "SL|Input", meta = (ClampMin = "0.05", ClampMax = "0.40"))
-	float StickDeadZone = 0.15f;
+	float StickDeadZone01 = 0.15f;
 
 	/** Exponent der Antwortkurve. 1 ist linear, höher heißt feiner in der Mitte. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, SaveGame, Category = "SL|Input", meta = (ClampMin = "1.0", ClampMax = "3.0"))
@@ -28,7 +28,7 @@ struct SLCORE_API FSLInputTuning
 
 	/** Grenze zwischen Tippen und Halten, in Sekunden. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, SaveGame, Category = "SL|Input", meta = (ClampMin = "0.15", ClampMax = "0.60", Units = "s"))
-	float HoldTime = 0.25f;
+	float HoldTimeSec = 0.25f;
 
 	/** Kopie mit allen Werten im erlaubten Bereich. */
 	FSLInputTuning GetClamped() const;

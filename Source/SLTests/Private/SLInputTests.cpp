@@ -125,10 +125,10 @@ bool FSLDeadZoneTest::RunTest(const FString& Parameters)
 
 	USLKeybindSettings* const Settings = Player.GetController()->GetKeybindSettings();
 	FSLInputTuning Tuning;
-	Tuning.StickDeadZone = 0.9f;
+	Tuning.StickDeadZone01 = 0.9f;
 	Settings->SetTuning(Tuning);
 	TestTrue(TEXT("Totzone endet bei 0,40"), GetResponse(0.39, 0.0).IsZero() && GetResponse(0.41, 0.0).X > 0.0);
-	Tuning.StickDeadZone = 0.0f;
+	Tuning.StickDeadZone01 = 0.0f;
 	Settings->SetTuning(Tuning);
 	TestTrue(TEXT("Totzone beginnt bei 0,05"), GetResponse(0.04, 0.0).IsZero() && GetResponse(0.06, 0.0).X > 0.0);
 	return !HasAnyErrors();

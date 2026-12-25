@@ -1,17 +1,23 @@
 #include "SLCreateAssetsCommandlet.h"
 
-#include "AssetRegistry/AssetRegistryModule.h"
+#include "Data/SLCharacterDef.h"
+#include "Data/SLIdRedirects.h"
+#include "Data/SLItemDef.h"
+#include "Data/SLMissionDef.h"
+#include "Data/SLRegionDef.h"
+#include "Data/SLShopDef.h"
+#include "Data/SLVehicleDef.h"
 #include "Engine/Texture2D.h"
 #include "ImageCore.h"
 #include "ImageUtils.h"
 #include "Input/SLInputConfig.h"
 #include "Input/SLInputDefaults.h"
-#include "Misc/PackageName.h"
 #include "Misc/Paths.h"
+#include "SLAssetWriter.h"
 #include "SLClockSettings.h"
+#include "SLCsvImporter.h"
 #include "SLLog.h"
 #include "UObject/Package.h"
-#include "UObject/SavePackage.h"
 
 USLCreateAssetsCommandlet::USLCreateAssetsCommandlet()
 {
@@ -24,15 +30,16 @@ USLCreateAssetsCommandlet::USLCreateAssetsCommandlet()
 int32 USLCreateAssetsCommandlet::Main(const FString& Params)
 {
 	Created.Reset();
+	ImportedCount = 0;
 	ExistingCount = 0;
 
-	const bool bBuilt = CreateClockSettings() && CreateInput();
+	const bool bBuilt = CreateClockSettings() && CreateInput() && CreateDefinitions();
 	if (!bBuilt || !SaveCreated())
 	{
 		UE_LOG(LogSLEditor, Error, TEXT("Assets nicht vollstaendig angelegt"));
 		return 1;
 	}
-	UE_LOG(LogSLEditor, Display, TEXT("Assets neu: %d, schon vorhanden: %d"), Created.Num(), ExistingCount);
+	UE_LOG(LogSLEditor, Display, TEXT("Assets neu: %d, schon vorhanden: %d"), Created.Num() + ImportedCount, ExistingCount);
 	return 0;
 }
 
@@ -56,6 +63,30 @@ bool USLCreateAssetsCommandlet::CreateInput()
 	}
 	// Eine vorhandene Konfiguration gehört dem Nutzer und bleibt, wie sie ist.
 	return !Created.Contains(Config) || CreateKeyIcons(*Config, Folder);
+}
+
+bool USLCreateAssetsCommandlet::CreateDefinitions()
+{
+	const FString Folder = TEXT("/Game/SL/Core/006_Datenmodell");
+	bool bIsNew = false;
+	bool bOk = FindOrCreate(Folder, USLIdRedirects::StaticClass(), TEXT("DA_IdRedirects"), bIsNew) != nullptr;
+
+	// Alle Zahlen stehen in den CSV-Dateien, nicht im Code.
+	UClass* const Classes[] =
+	{
+		USLRegionDef::StaticClass(), USLVehicleDef::StaticClass(), USLCharacterDef::StaticClass(),
+		USLItemDef::StaticClass(), USLMissionDef::StaticClass(), USLShopDef::StaticClass()
+	};
+	USLCsvImporter* const Importer = NewObject<USLCsvImporter>();
+	for (UClass* const Class : Classes)
+	{
+		const FString FileName = FPaths::ProjectDir() / TEXT("SourceData/006_Datenmodell") / Class->GetName() + TEXT(".csv");
+		const FSLCsvResult Result = Importer->ImportFile(FileName, *Class, Folder, ESLCsvMode::OnlyNew);
+		ImportedCount += Result.CreatedCount;
+		ExistingCount += Result.SkippedCount;
+		bOk &= Result.Errors.IsEmpty();
+	}
+	return bOk;
 }
 
 bool USLCreateAssetsCommandlet::CreateKeyIcons(USLInputConfig& Config, const FString& Folder)
@@ -111,21 +142,17 @@ UObject* USLCreateAssetsCommandlet::FindOrCreate(const FString& Folder, UClass* 
 {
 	bOutIsNew = false;
 	const FString PackageName = Folder / Name;
-	if (FPackageName::DoesPackageExist(PackageName))
+	if (FSLAssetWriter::Exists(PackageName))
 	{
-		UObject* const Existing = StaticLoadObject(Class, nullptr, *(PackageName + TEXT(".") + Name));
-		if (Existing == nullptr)
+		UObject* const Existing = FSLAssetWriter::Load(PackageName, Class);
+		if (Existing != nullptr)
 		{
-			UE_LOG(LogSLEditor, Error, TEXT("%s ist vorhanden, aber nicht als %s ladbar"), *PackageName, *GetNameSafe(Class));
-			return nullptr;
+			++ExistingCount;
 		}
-		++ExistingCount;
 		return Existing;
 	}
 
-	UPackage* const Package = CreatePackage(*PackageName);
-	UObject* const Asset = NewObject<UObject>(Package, Class, FName(*Name), RF_Public | RF_Standalone);
-	FAssetRegistryModule::AssetCreated(Asset);
+	UObject* const Asset = FSLAssetWriter::Create(PackageName, Class);
 	Created.Add(Asset);
 	bOutIsNew = true;
 	return Asset;
@@ -136,18 +163,12 @@ bool USLCreateAssetsCommandlet::SaveCreated()
 	bool bOk = true;
 	for (UObject* const Asset : Created)
 	{
-		UPackage* const Package = Asset->GetOutermost();
-		const FString FileName = FPackageName::LongPackageNameToFilename(Package->GetName(), FPackageName::GetAssetPackageExtension());
-		FSavePackageArgs Args;
-		Args.TopLevelFlags = RF_Public | RF_Standalone;
-		Package->MarkPackageDirty();
-		if (UPackage::SavePackage(Package, Asset, *FileName, Args))
+		if (FSLAssetWriter::Save(*Asset))
 		{
-			UE_LOG(LogSLEditor, Display, TEXT("Angelegt: %s"), *Package->GetName());
+			UE_LOG(LogSLEditor, Display, TEXT("Angelegt: %s"), *Asset->GetOutermost()->GetName());
 		}
 		else
 		{
-			UE_LOG(LogSLEditor, Error, TEXT("Nicht speicherbar: %s"), *FileName);
 			bOk = false;
 		}
 	}

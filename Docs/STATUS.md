@@ -9,7 +9,7 @@ Nr | Status | Tests bestanden | GPU ms | CPU ms | VRAM MB | RAM MB | Datum
 001 | ungeprüft | 0/5 | – | – | – | – | 2026-12-24
 002 | ungeprüft | 0/6 | – | – | – | – | 2026-12-24
 003 | ungeprüft | 0/6 | – | – | – | – | 2026-12-25
-006 | offen | 0/6 | – | – | – | – | –
+006 | ungeprüft | 0/6 | – | – | – | – | 2026-12-25
 009 | offen | 0/5 | – | – | – | – | –
 013 | offen | 0/5 | – | – | – | – | –
 021 | offen | 0/5 | – | – | – | – | –
@@ -140,6 +140,11 @@ Datum | Modul | Änderung | betroffene Module
 2026-12-25 | 003 | 42 Aktions-Tags `SL.Input.<Name>` in Input/SLInputTags.h. Binden nur über `USLInputComponent::BindByTag` | 029, 041, 098 und alle mit Eingabe
 2026-12-25 | 003 | ASLGameMode setzt ASLPlayerController. Kontexte über `PushInputContext` und `PopInputContext`, Puffer über `ConsumeBufferedInput` | 025, 029, 041, 098
 2026-12-25 | 003 | Delegates am Controller: `OnInputDeviceChanged` (Symbole tauschen), `OnInputInterrupted` (gehaltene Aktionen beenden) | 029, 041, 098
+2026-12-25 | 006 | Alle Inhalte mit ID erben von USLDefinition: `UCLASS(meta = (SLIdDomain = "Bereich"))` plus ein Eintrag PrimaryAssetTypesToScan in DefaultGame.ini. Vorhanden: SLVehicleDef, SLCharacterDef, SLItemDef, SLMissionDef, SLShopDef, SLRegionDef | alle mit Daten
+2026-12-25 | 006 | Zugriff: `USLDataRegistry::Get(this)`, dann LoadAsync mit IDs, im Rückruf `Find<T>(Id)`, am Ende Release | alle mit Daten
+2026-12-25 | 006 | Regeln für Designer-Felder in SL-Data-Assets: jede Zahl mit ClampMin, ClampMax und Einheit im Namen, Pflichtfelder mit `SLRequired`, Verweise auf IDs mit `SLDefinitionId = "Bereich"`. Verstöße meldet Validate Assets | alle mit Daten
+2026-12-25 | 006 | Umbenannt in FSLInputTuning wegen der Einheiten-Regel: StickDeadZone01, HoldTimeSec, BufferTimeSec | 003, 098
+2026-12-25 | 006 | SLEditor hängt öffentlich vom Plugin DataValidation ab, es steht jetzt in Salzlinie.uproject. SLTests hängt im Editor von SLEditor ab | 098 und alle mit Validatoren
 
 ## Handarbeit offen
 Modul | Schritt | Stand
@@ -156,6 +161,11 @@ Modul | Schritt | Stand
 003 | Tools/Test.ps1 -Filter SL.Core.003 ausführen, Protokoll schicken | offen
 003 | Alle 42 Aktionen mit Tastatur und mit Gamepad auslösen (Liste in Docs/EINGABE.md) | offen, sinnvoll ab Modul 029 und 098, vorher gibt es keine sichtbare Reaktion
 003 | Geänderte Belegung nach Neustart prüfen | offen, sinnvoll ab dem Menü aus Modul 098
+006 | Tools/Build.ps1, Editor schließen, dann Tools/CreateAssets.ps1. Legt DA_IdRedirects und je Klasse ein Beispiel in /Game/SL/Core/006_Datenmodell an, darunter DA_Vehicle_Limousine mit 1500 kg | offen
+006 | Project Settings > Game > Asset Manager > Primary Asset Types to Scan prüfen: 6 SL-Klassen mit Ordner /Game/SL (stehen schon in DefaultGame.ini) | offen
+006 | Project Settings > Engine > General Settings > Asset Manager Class prüfen: SLAssetManager (steht schon in DefaultEngine.ini) | offen
+006 | Content Browser > Rechtsklick auf /Game/SL > Validate Assets in Folder, Ergebnis muss 0 Fehler sein | offen
+006 | Tools/Test.ps1 -Filter SL.Core.006 ausführen, Protokoll schicken | offen
 
 ## Offene Punkte
 Nr | [PRÜFEN] oder Fehler | Modul | Entscheidung
@@ -199,6 +209,18 @@ Nr | [PRÜFEN] oder Fehler | Modul | Entscheidung
 37 | Verzögerung max. 50 ms, Symbolwechsel max. 100 ms und CPU 0,10 ms sind nicht gemessen | 003 | CSV-Messpunkt „SLCore/Input“ ist eingebaut, Messung mit dem ersten Test-Build
 38 | Im Editor beendet Esc das Spiel | 003 | Pause mit Gamepad oder als „Standalone Game“ prüfen
 39 | Logik von Modul 003 lief nur mit nachgebauten Unreal- und Enhanced-Input-Typen, nicht mit der Engine | 003 | zählt nicht als bestandener Test
+40 | Asset-Name = DA_ + ID mit Unterstrich, der Bereich gehört fest zur Klasse (Vehicle, Char, Item, Mission, Shop, Region) | 006 | Annahme nach den Beispielen DA_Vehicle_Limousine und DA_Char_Mara
+41 | Zeilennummer beim CSV-Import ist die Zeile in der Datei, die Kopfzeile ist Zeile 1 | 006 | Annahme. So zeigt Excel sie auch an
+42 | CSV-Dateien kommen aus deutschem Excel: Semikolon und Dezimalkomma. Komma oder Tab mit Dezimalpunkt gehen auch | 006 | Annahme. Bei Semikolon wird ein Punkt in Zahlen abgelehnt, weil 1.500 zwei Bedeutungen hat
+43 | Die Beispielwerte stehen in SourceData/006_Datenmodell/*.csv, nicht im C++-Code | 006 | Annahme, damit keine Spielwerte im Code stehen. CreateAssets.ps1 ändert vorhandene Assets nie, Tools/ImportCsv.ps1 überschreibt sie
+44 | Gegenstand, Mission und Laden heißen „Example“ und haben Platzhalter-Texte | 006 | Annahme, Master 1.4 nennt dafür keine Werte. Echte Inhalte kommen mit 076 (Ausrüstung), 089 und 090 (Missionen)
+45 | Die Fähigkeit von Mara ist nur mit Dauer (6 s) und Abklingzeit (45 s) hinterlegt | 039 | Wirkung in Modul 039
+46 | Der Validator prüft auch DA_ClockSettings und DA_InputConfig_Default | 006 | Annahme. Standardwerte in diesen beiden Klassen bleiben als Rückfallebene, falls das Asset fehlt
+47 | Harte Referenzen werden an der Dateigröße auf der Platte gemessen, nicht am Speicherbedarf | 006 | Annahme. Die Dateigröße ist ohne Laden bekannt
+48 | [PRÜFEN] In 5.9: FPrimaryAssetTypeInfo::AssetBaseClassLoaded, UAssetManager::CallOrRegister_OnCompletedInitialScan, RequestAsyncLoad mit TArray, IAssetRegistry::GetAssetPackageDataCopy, FText::ChangeKey, FProperty::ImportText_Direct | 006 | Namen stammen aus öffentlichem Code für 5.x bis 5.8, der erste Build zeigt es
+49 | [PRÜFEN] Entfernt FSLTestContent die Test-Assets unter Windows vollständig (Ordner Saved/SLTestContent)? | 006 | nach dem ersten Testlauf nachsehen, der Ordner muss fehlen
+50 | [PRÜFEN] Dauer von „Validate Assets in Folder“ (max. 60 s), CSV-Import (max. 10 s für 1.000 Zeilen), Index beim Start (max. 300 ms) und Speicher (max. 100 MB) | 006 | mit dem ersten Protokoll messen
+51 | Logik von Modul 006 lief nur mit nachgebauten Unreal-Typen, nicht mit der Engine | 006 | zählt nicht als bestandener Test
 
 ## Nächster Schritt
-Modul 006 (Datenmodell) umsetzen, die Module 001, 002 und 003 bleiben bis zum ersten Protokoll ungeprüft.
+Modul 009 (Terrain) umsetzen, die Module 001, 002, 003 und 006 bleiben bis zum ersten Protokoll ungeprüft.

@@ -134,7 +134,7 @@ bool ASLPlayerController::PopInputContext(ESLInputContext Context)
 
 bool ASLPlayerController::ConsumeBufferedInput(const FGameplayTag& Tag)
 {
-	return InputConfig != nullptr && InputBuffer.Consume(Tag, GetInputTime(), InputConfig->BufferTime);
+	return InputConfig != nullptr && InputBuffer.Consume(Tag, GetInputTime(), InputConfig->BufferTimeSec);
 }
 
 USLKeybindSettings* ASLPlayerController::GetKeybindSettings() const

@@ -13,8 +13,8 @@ FSLInputTuning FSLInputTuning::GetClamped() const
 {
 	const FSLInputTuning Default;
 	FSLInputTuning Result;
-	Result.StickDeadZone = ClampOrDefault(StickDeadZone, MinStickDeadZone, MaxStickDeadZone, Default.StickDeadZone);
+	Result.StickDeadZone01 = ClampOrDefault(StickDeadZone01, MinStickDeadZone, MaxStickDeadZone, Default.StickDeadZone01);
 	Result.StickExponent = ClampOrDefault(StickExponent, MinStickExponent, MaxStickExponent, Default.StickExponent);
-	Result.HoldTime = ClampOrDefault(HoldTime, MinHoldTime, MaxHoldTime, Default.HoldTime);
+	Result.HoldTimeSec = ClampOrDefault(HoldTimeSec, MinHoldTime, MaxHoldTime, Default.HoldTimeSec);
 	return Result;
 }

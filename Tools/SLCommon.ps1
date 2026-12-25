@@ -1,4 +1,4 @@
-﻿# Gemeinsame Funktionen für Build.ps1, Test.ps1, Package.ps1 und CreateAssets.ps1.
+﻿# Gemeinsame Funktionen für Build.ps1, Test.ps1, Package.ps1, CreateAssets.ps1 und ImportCsv.ps1.
 # Läuft in Windows PowerShell 5.1 und PowerShell 7. Datei als UTF-8 mit BOM speichern,
 # sonst liest PowerShell 5.1 die Umlaute falsch.
 
@@ -124,6 +124,34 @@ function Invoke-SLTool {
         Seconds  = $Watch.Elapsed.TotalSeconds
         Errors   = $Errors.ToArray()
         Warnings = $Warnings.ToArray()
+    }
+}
+
+function Invoke-SLCommandlet {
+    # Startet ein Editor-Commandlet ohne Fenster. Success gilt nur, wenn die Schlusszeile im Protokoll steht:
+    # Ein unbekanntes Commandlet beendet den Editor sonst unbemerkt.
+    param([string]$Engine, [string]$Project, [string]$Name, [string[]]$Arguments = @(), [string]$SummaryPattern)
+
+    $ProjectFile = Resolve-SLProject -Path $Project
+    $EngineRoot = Resolve-SLEngine -Path $Engine
+    $EditorExe = Join-Path $EngineRoot 'Engine/Binaries/Win64/UnrealEditor-Cmd.exe'
+    if (-not (Test-Path -LiteralPath $EditorExe)) { throw "UnrealEditor-Cmd.exe fehlt: $EditorExe" }
+
+    $LogFile = New-SLLogPath -Path '' -ProjectDir $ProjectFile.DirectoryName -Name $Name
+    $AllArguments = @($ProjectFile.FullName, "-run=$Name") + $Arguments +
+        @('-unattended', '-nopause', '-nosplash', '-nullrhi', '-stdout', '-FullStdOutLogOutput')
+    $Result = Invoke-SLTool -FilePath $EditorExe -LogFile $LogFile -Arguments $AllArguments
+
+    $Summary = Get-Content -LiteralPath $LogFile -Encoding UTF8 |
+        Where-Object { $_ -match $SummaryPattern } | Select-Object -Last 1
+
+    Write-Host ''
+    Write-Host "Protokoll: $LogFile"
+    return [pscustomobject]@{
+        Success  = ($Result.ExitCode -eq 0) -and [bool]$Summary
+        ExitCode = $Result.ExitCode
+        Summary  = if ($Summary) { [regex]::Match($Summary, $SummaryPattern).Value } else { '' }
+        Errors   = $Result.Errors
     }
 }
 

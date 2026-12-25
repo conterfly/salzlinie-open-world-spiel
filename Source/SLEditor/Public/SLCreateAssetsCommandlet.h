@@ -29,6 +29,9 @@ private:
 	/** Modul 003: Aktionen, Kontexte, Konfiguration und Tastensymbole. */
 	bool CreateInput();
 
+	/** Modul 006: je Klasse ein Beispiel aus SourceData/006_Datenmodell und die Tabelle der Weiterleitungen. */
+	bool CreateDefinitions();
+
 	/** Weist jeder Gamepad- und Maustaste ihr Symbol zu. */
 	bool CreateKeyIcons(USLInputConfig& Config, const FString& Folder);
 
@@ -43,6 +46,9 @@ private:
 	/** Neu und noch nicht gespeichert. */
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UObject>> Created;
+
+	/** Neu und vom CSV-Import schon gespeichert. */
+	int32 ImportedCount = 0;
 
 	int32 ExistingCount = 0;
 };

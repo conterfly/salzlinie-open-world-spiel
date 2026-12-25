@@ -22,10 +22,10 @@ struct FSLTaggedInputAction
 {
 	GENERATED_BODY()
 
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SL|Input", meta = (Categories = "SL.Input"))
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SL|Input", meta = (SLRequired, Categories = "SL.Input"))
 	FGameplayTag Tag;
 
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SL|Input")
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SL|Input", meta = (SLRequired))
 	TObjectPtr<const UInputAction> Action = nullptr;
 };
 
@@ -37,11 +37,11 @@ struct FSLInputContextEntry
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SL|Input")
 	ESLInputContext Context = ESLInputContext::OnFoot;
 
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SL|Input")
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SL|Input", meta = (SLRequired))
 	TObjectPtr<UInputMappingContext> MappingContext = nullptr;
 
 	/** Höher liegt weiter oben. Bei gleichem Wert liegt der zuletzt hinzugefügte Kontext oben. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SL|Input")
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SL|Input", meta = (ClampMin = "0", ClampMax = "1000"))
 	int32 Priority = 0;
 
 	/** Kontexte darunter bekommen keine Eingaben. */
@@ -67,10 +67,10 @@ public:
 	/** true, wenn alle Aktionen und Kontexte zugewiesen sind. */
 	bool IsComplete() const;
 
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SL|Input", meta = (TitleProperty = "Tag"))
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SL|Input", meta = (SLRequired, TitleProperty = "Tag"))
 	TArray<FSLTaggedInputAction> Actions;
 
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SL|Input", meta = (TitleProperty = "Context"))
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SL|Input", meta = (SLRequired, TitleProperty = "Context"))
 	TArray<FSLInputContextEntry> Contexts;
 
 	/** Liegt nach dem Start auf dem Stapel. */
@@ -87,7 +87,7 @@ public:
 
 	/** So lange gilt ein zu früher Druck noch, in Sekunden. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SL|Input", meta = (ClampMin = "0.0", ClampMax = "0.5", Units = "s"))
-	float BufferTime = 0.15f;
+	float BufferTimeSec = 0.15f;
 
 	/** Symbole für Gamepad und Maus. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SL|Input")

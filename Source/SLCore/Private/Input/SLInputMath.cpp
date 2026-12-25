@@ -4,7 +4,7 @@
 
 FVector2D SLInputMath::ApplyStickResponse(const FVector2D& Raw, const FSLInputTuning& Tuning)
 {
-	const double DeadZone = Tuning.StickDeadZone;
+	const double DeadZone = Tuning.StickDeadZone01;
 	const double Magnitude = Raw.Size();
 	if (Magnitude <= DeadZone)
 	{
