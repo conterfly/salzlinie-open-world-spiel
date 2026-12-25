@@ -1,0 +1,13 @@
+﻿Id;DisplayName;Style;RoofType;FloorCount;BayCount;DepthBayCount;LeftSide;RightSide;SignText;ColorMix01;SeedNumber
+Building.PH_01;Eckhaus am Kai;Plaster;Flat;5;8;4;Street;Party;Kaffeehaus Lotse;0;101
+Building.PH_02;Backsteinhaus Nord;Brick;Gable;4;7;4;Party;Party;;0;102
+Building.PH_03;Laden am Tor;Plaster;Gable;4;7;4;Party;Party;Tuch und Garn;1;103
+Building.PH_04;Eckhaus am Speicher;Brick;Flat;5;8;4;Party;Street;Seil und Segel;0,6;104
+Building.PH_05;Wohnhaus Ost;Concrete;Flat;4;6;4;Party;Party;;0;105
+Building.PH_06;Haus der Bäckerei;Plaster;Gable;3;6;4;Party;Party;Bäckerei Morgenbrot;0,5;106
+Building.PH_07;Eckhaus am Lager;Concrete;Flat;6;8;4;Street;Party;Werkzeughandel Süd;1;107
+Building.PH_08;Reihenhaus Backstein;Brick;Gable;3;7;4;Party;Party;;1;108
+Building.PH_09;Wohnhaus am Kanal;Plaster;Flat;4;7;4;Party;Party;;0,25;109
+Building.PH_10;Eckhaus am Markt;Brick;Flat;5;8;4;Party;Street;Obst und Gemüse;0,3;110
+Building.PH_11;Werkstatthaus;Concrete;Flat;3;6;4;Party;Party;Radwerkstatt Kette;0,4;111
+Building.PH_12;Wohnhaus West;Brick;Gable;4;6;4;Party;Party;;0,8;112

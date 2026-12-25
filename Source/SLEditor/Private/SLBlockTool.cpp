@@ -1,0 +1,100 @@
+#include "SLBlockTool.h"
+
+#include "Engine/World.h"
+#include "EngineUtils.h"
+#include "HAL/IConsoleManager.h"
+#include "ScopedTransaction.h"
+#include "SLAssetWriter.h"
+#include "SLBlockLayout.h"
+#include "SLBuilding.h"
+#include "SLBuildingAssets.h"
+#include "SLBuildingDef.h"
+#include "SLLog.h"
+#include "SLStreetBlock.h"
+
+namespace
+{
+	/** So hoch liegt die Fahrbahn über dem Gelände, sonst flimmern beide Flächen. */
+	constexpr double RoadAboveGroundCm = 3.0;
+
+	void RunBuild(UWorld* World)
+	{
+		if (World == nullptr || World->WorldType != EWorldType::Editor)
+		{
+			UE_LOG(LogSLEditor, Error, TEXT("Nur im Editor und bei beendetem Spieltest moeglich"));
+			return;
+		}
+		const TArray<const USLBuildingDef*> Buildings = USLBlockTool::LoadBuildings();
+		FString Problem = TEXT("Assets fehlen. Editor schliessen und Tools/CreateAssets.ps1 ausfuehren");
+		if (Buildings.IsEmpty() || USLBlockTool::Build(*World, FVector(0.0, 0.0, RoadAboveGroundCm), Buildings, Problem) == nullptr)
+		{
+			UE_LOG(LogSLEditor, Error, TEXT("Strassenblock nicht angelegt: %s"), *Problem);
+			return;
+		}
+		UE_LOG(LogSLEditor, Display, TEXT("Strassenblock mit %d Gebaeuden in %s angelegt. Jetzt File > Save All"), Buildings.Num(), *World->GetMapName());
+	}
+
+	const FAutoConsoleCommandWithWorld BuildCommand(
+		TEXT("sl.Block.Build"),
+		TEXT("Stellt den Strassenblock mit 12 Gebaeuden in die Mitte der geoeffneten Karte"),
+		FConsoleCommandWithWorldDelegate::CreateStatic(&RunBuild));
+}
+
+TArray<const USLBuildingDef*> USLBlockTool::LoadBuildings()
+{
+	TArray<const USLBuildingDef*> Buildings;
+	for (int32 Number = 1; Number <= BuildingCount; ++Number)
+	{
+		const FString Name = FString::Printf(TEXT("DA_Building_PH_%02d"), Number);
+		const USLBuildingDef* const Building = Cast<USLBuildingDef>(FSLAssetWriter::Load(FSLBuildingAssets::GetFolder() / Name, USLBuildingDef::StaticClass()));
+		if (Building == nullptr)
+		{
+			return {};
+		}
+		Buildings.Add(Building);
+	}
+	return Buildings;
+}
+
+ASLStreetBlock* USLBlockTool::Build(UWorld& World, const FVector& Center, TConstArrayView<const USLBuildingDef*> Buildings, FString& OutProblem)
+{
+	if (TActorIterator<ASLStreetBlock>(&World))
+	{
+		OutProblem = TEXT("Die Karte hat schon einen Strassenblock. Zum Ersetzen im Outliner den Ordner Block_M1 loeschen");
+		return nullptr;
+	}
+	TArray<FTransform> Places;
+	if (!FSLBlockLayout::PlaceBuildings(Buildings, Places, OutProblem))
+	{
+		return nullptr;
+	}
+
+	const FScopedTransaction Transaction(NSLOCTEXT("SLEditor", "BuildBlock", "Stra\u00DFenblock anlegen"));
+	const FName Folder = TEXT("Block_M1");
+	const FTransform Origin(Center);
+	ASLStreetBlock* const Street = World.SpawnActor<ASLStreetBlock>(Center, FRotator::ZeroRotator);
+	if (Street == nullptr)
+	{
+		OutProblem = TEXT("Der Editor legt keinen Actor an");
+		return nullptr;
+	}
+	Street->SetActorLabel(TEXT("Street_Block_M1"));
+	Street->SetFolderPath(Folder);
+
+	for (int32 Index = 0; Index < Buildings.Num(); ++Index)
+	{
+		const FTransform Place = Places[Index] * Origin;
+		ASLBuilding* const Building = World.SpawnActorDeferred<ASLBuilding>(ASLBuilding::StaticClass(), Place);
+		if (Building == nullptr)
+		{
+			OutProblem = TEXT("Der Editor legt nicht alle Gebaeude an. Mit Strg+Z rueckgaengig machen");
+			return nullptr;
+		}
+		Building->SetBuildingDef(Buildings[Index]);
+		Building->FinishSpawning(Place);
+		// Aus Building.PH_01 wird Building_PH_01.
+		Building->SetActorLabel(Buildings[Index]->Id.ToString().Replace(TEXT("."), TEXT("_")));
+		Building->SetFolderPath(Folder);
+	}
+	return Street;
+}

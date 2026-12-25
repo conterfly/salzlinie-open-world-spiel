@@ -14,6 +14,8 @@
 #include "Input/SLInputDefaults.h"
 #include "Misc/Paths.h"
 #include "SLAssetWriter.h"
+#include "SLBuildingAssets.h"
+#include "SLBuildingDef.h"
 #include "SLClockSettings.h"
 #include "SLCsvImporter.h"
 #include "SLLog.h"
@@ -34,7 +36,7 @@ int32 USLCreateAssetsCommandlet::Main(const FString& Params)
 	ImportedCount = 0;
 	ExistingCount = 0;
 
-	const bool bBuilt = CreateClockSettings() && CreateInput() && CreateDefinitions() && CreateTerrain();
+	const bool bBuilt = CreateClockSettings() && CreateInput() && CreateDefinitions() && CreateTerrain() && CreateBuildings();
 	if (!bBuilt || !SaveCreated())
 	{
 		UE_LOG(LogSLEditor, Error, TEXT("Assets nicht vollstaendig angelegt"));
@@ -78,16 +80,20 @@ bool USLCreateAssetsCommandlet::CreateDefinitions()
 		USLRegionDef::StaticClass(), USLVehicleDef::StaticClass(), USLCharacterDef::StaticClass(),
 		USLItemDef::StaticClass(), USLMissionDef::StaticClass(), USLShopDef::StaticClass()
 	};
-	USLCsvImporter* const Importer = NewObject<USLCsvImporter>();
 	for (UClass* const Class : Classes)
 	{
-		const FString FileName = FPaths::ProjectDir() / TEXT("SourceData/006_Datenmodell") / Class->GetName() + TEXT(".csv");
-		const FSLCsvResult Result = Importer->ImportFile(FileName, *Class, Folder, ESLCsvMode::OnlyNew);
-		ImportedCount += Result.CreatedCount;
-		ExistingCount += Result.SkippedCount;
-		bOk &= Result.Errors.IsEmpty();
+		bOk &= ImportDefinitions(TEXT("SourceData/006_Datenmodell"), *Class, Folder);
 	}
 	return bOk;
+}
+
+bool USLCreateAssetsCommandlet::ImportDefinitions(const FString& SourceFolder, UClass& Class, const FString& Folder)
+{
+	const FString FileName = FPaths::ProjectDir() / SourceFolder / Class.GetName() + TEXT(".csv");
+	const FSLCsvResult Result = NewObject<USLCsvImporter>()->ImportFile(FileName, Class, Folder, ESLCsvMode::OnlyNew);
+	ImportedCount += Result.CreatedCount;
+	ExistingCount += Result.SkippedCount;
+	return Result.Errors.IsEmpty();
 }
 
 bool USLCreateAssetsCommandlet::CreateTerrain()
@@ -96,6 +102,16 @@ bool USLCreateAssetsCommandlet::CreateTerrain()
 	{
 		return FindOrCreate(FSLTerrainAssets::GetFolder(), Class, Name, bOutFill);
 	});
+}
+
+bool USLCreateAssetsCommandlet::CreateBuildings()
+{
+	const FString Folder = FSLBuildingAssets::GetFolder();
+	return ImportDefinitions(TEXT("SourceData/013_Gebaeude"), *USLBuildingDef::StaticClass(), Folder)
+		&& FSLBuildingAssets::Build([this, &Folder](UClass* Class, const FString& Name, bool& bOutFill)
+		{
+			return FindOrCreate(Folder, Class, Name, bOutFill);
+		});
 }
 
 bool USLCreateAssetsCommandlet::CreateKeyIcons(USLInputConfig& Config, const FString& Folder)

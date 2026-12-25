@@ -11,7 +11,7 @@ Nr | Status | Tests bestanden | GPU ms | CPU ms | VRAM MB | RAM MB | Datum
 003 | ungeprüft | 0/6 | – | – | – | – | 2026-12-25
 006 | ungeprüft | 0/6 | – | – | – | – | 2026-12-25
 009 | ungeprüft | 0/5 | – | – | – | – | 2026-12-25
-013 | offen | 0/5 | – | – | – | – | –
+013 | ungeprüft | 0/5 | – | – | – | – | 2026-12-25
 021 | offen | 0/5 | – | – | – | – | –
 025 | offen | 0/5 | – | – | – | – | –
 029 | offen | 0/5 | – | – | – | – | –
@@ -149,6 +149,9 @@ Datum | Modul | Änderung | betroffene Module
 2026-12-25 | 009 | Tags `SL.Surface.<Name>` in SLGameplayTags.h: Asphalt, Concrete, Cobble, Gravel, Grass, Dirt, Sand, Mud. Physical Surfaces 1 bis 8 in dieser Reihenfolge, nur anhängen, nie umsortieren | 013, 028, 041, 092
 2026-12-25 | 009 | USLSurfaceTable (DA_SurfaceTable) liegt in SLCore: Reibwert, Rollwiderstand, Staubfarbe, Schrittklang. Alle Meshes mit Boden brauchen ein PM_* aus /Game/SL/World/009_Terrain | 013, 028, 041, 092
 2026-12-25 | 009 | CSV-Import kann auch einzelne Tags und Farben (`#RRGGBB`) sowie Struct-Listen in einem Asset (FSLCsvStructList) | alle mit Daten
+2026-12-25 | 013 | USLBuildingDef (Bereich Building) beschreibt ein Gebäude, ASLBuilding baut es im Editor aus DA_BuildingKit. Neue Bauteile: Zeile in FSLPartCatalog, Form in FSLPartShapes | 012, 014, 020
+2026-12-25 | 013 | Fensterlicht: M_WindowInterior mit den Parametern LitBrightness (0 = Tag) und LitShare01 (Anteil heller Zimmer). Steuern über MI_Glass | 021, 023
+2026-12-25 | 013 | Straßenmaße stehen in FSLStreetDims, die Straße baut ASLStreetBlock. 011 ersetzt nur diesen Actor, die Gebäude bleiben | 011, 041
 
 ## Handarbeit offen
 Modul | Schritt | Stand
@@ -179,6 +182,14 @@ Modul | Schritt | Stand
 009 | Tools/Test.ps1 -Filter SL.World.009 ausführen, Protokoll schicken | offen
 009 | 8 Megascans-Böden über Fab laden (2K, je BaseColor, Normal, ORM), Lizenz in Docs/LICENSES.csv eintragen, in M_Landscape bei `<Name>_BaseColor`, `_Normal`, `_ORM` zuweisen, `_Tint` auf Weiß. Vorher Punkt 16 lesen (öffentliches Repository) | offen, bis dahin einfarbige Flächen
 009 | Figur und Auto erreichen jeden Punkt der Bauzone | offen, sinnvoll ab Modul 029 und 041
+013 | Tools/Build.ps1, Editor schließen, dann Tools/CreateAssets.ps1. Legt 99 Assets in /Game/SL/World/013_Gebaeude an: 62 SM_*, 2 M_*, 22 MI_*, DA_BuildingKit und DA_Building_PH_01 bis _12 | offen
+013 | L_M1 öffnen (Gelände aus 009 muss schon da sein). In der Konsole `sl.Block.Build` eingeben, dann File > Save All | offen
+013 | PlayerStart in L_M1 auf X 0, Y 3150, Z 120 setzen, speichern. Der alte Platz aus 009 liegt jetzt im geschlossenen Innenhof | offen
+013 | Play drücken und einmal um den Block fliegen: keine Lücke, keine schwebenden Teile, Zimmer hinter den Fenstern verschieben sich richtig mit der Kamera | offen
+013 | Ansichtsmodus > Nanite Visualization > Overview: alle Teile außer der Schrift auf den Schildern müssen erscheinen | offen
+013 | Tools/Test.ps1 -Filter SL.World.013 -Graphics ausführen, Protokoll schicken. Ohne -Graphics prüft NaniteCoverage nur die Einstellung, nicht die Nanite-Daten | offen
+013 | Megascans für Backstein, Putz, Beton, Asphalt und Gehweg laden (2K), Lizenz in Docs/LICENSES.csv eintragen, in den MI_* bei BaseColor, Normal und ORM zuweisen, Color und SecondColor auf Weiß. Vorher Punkt 16 lesen (öffentliches Repository) | offen, bis dahin einfarbige Flächen
+013 | Türen und Bordsteine mit Figur und Auto vergleichen | offen, sinnvoll ab Modul 029 und 041
 
 ## Offene Punkte
 Nr | [PRÜFEN] oder Fehler | Modul | Entscheidung
@@ -247,6 +258,21 @@ Nr | [PRÜFEN] oder Fehler | Modul | Entscheidung
 62 | [PRÜFEN] Schaltet Nanite beim Landscape sichtbare Sprünge ab 10 m aus, und reicht die Kollision mit einfacher Abfrage überall? | 009 | in PIE ansehen
 63 | Import max. 30 s, Abfrage max. 3 µs, GPU 0,40 ms, CPU 0,10 ms, VRAM 300 MB und RAM 400 MB sind nicht gemessen | 009 | QueryCost misst die Abfrage, `sl.Heightmap.Import` die Importdauer. CSV-Messpunkt „SLWorld/SurfaceQuery“ ist eingebaut
 64 | Logik von Modul 009 lief nur mit nachgebauten Unreal-Typen, nicht mit der Engine. Strahl, Landscape und Material-Editor waren stark vereinfacht | 009 | zählt nicht als bestandener Test
+65 | Alle 62 Bauteile erzeugt der Editor aus Maßen in SourceData/013_Gebaeude statt FBX-Import von Fab | 013 | Annahme. Eigene Erstellung, keine Lizenzkosten, mit Nanite und einfacher Kollision fertig eingestellt. Ein eigenes Modell ersetzt ein Teil, indem es in DA_BuildingKit eingetragen wird
+66 | Kein BP_Building. `sl.Block.Build` stellt die 12 Gebäude und die Straße auf und trägt die Definitionen ein | 013 | Annahme. ASLBuilding lässt sich auch direkt in die Karte ziehen
+67 | Die Kollision eines Gebäudes ist ein einziger Kasten bis zur Attika. Satteldächer, Balkone, Markisen und Gesimse haben keine | 013 | Annahme, damit die Figur nirgends hängen bleibt. Begehbare Häuser kommen mit 014
+68 | Der Block misst mit den umlaufenden Straßen 123,8 x 93,8 m und ragt etwa 2 m über die Betonfläche aus 009 auf das Gras. Die beiden Ausfahrten führen über Gras zur Rundstrecke | 013 | Annahme, sichtbar nur am äußeren Rand
+69 | Die Fahrbahn liegt 3 cm über dem Gelände, der Innenhof ist geschlossen | 013 | Annahme. 3 cm verhindern Flimmern, die Außenkante des Gehwegs steht als Stufe von 17 cm
+70 | Die äußere Gehwegecke hat 4,9 m lange Schenkel und liegt nicht auf dem 50-cm-Raster | 013 | Annahme, sonst passt der Eckradius nicht zum Straßenquerschnitt
+71 | Vertikal gilt das Raster von 3,2 m nur für Geschosse. Dach, Attika, Gesimse und Schilder haben eigene Höhen. Gebäude haben mindestens 2 Geschosse | 013 | Annahme. Bei einem Geschoss lägen beide Gesimse ineinander
+72 | Zwei Nachbarn mit Flachdach brauchen verschiedene Geschosszahlen, sonst flimmern ihre Attiken ineinander. Der Validator prüft das nicht | 013 | Annahme, die 12 Gebäude halten es ein
+73 | Texturdichte: 1.024 px je m bis 3,2 m und 512 px je m darüber gelten erst mit 2K-Texturen. Die Größen (2 m und 4 m je Kachel) sind eingestellt | 013 | Bis zur Handarbeit „Megascans“ sind die Flächen einfarbig
+74 | Bauteile nachträglich ändern: Maße in SourceData/013_Gebaeude ändern, die betroffenen SM_* und DA_BuildingKit im Editor löschen, Tools/CreateAssets.ps1 erneut ausführen | 013 | CreateAssets.ps1 ändert vorhandene Assets nie. Eine Änderung an SLBuildingDef.csv übernimmt Tools/ImportCsv.ps1
+75 | [PRÜFEN] PerInstanceCustomData im Pixel-Shader (nur mit Nanite erlaubt) und die Umrechnung TRANSFORM_Instance je Bauteil | 013 | Falsch wären gleiche Zimmer in allen Fenstern oder Zimmer, die mit der Kamera kippen. Dann Bild schicken
+76 | [PRÜFEN] In 5.9: UStaticMesh::GetNaniteSettings und SetNaniteSettings, CreateMeshDescription, SetCustomizedCollision, UInstancedStaticMeshComponent::AddInstances und SetCustomData mit TArrayView | 013 | Namen stammen aus öffentlichem Code bis 5.8, der erste Build zeigt es
+77 | [PRÜFEN] Bleiben die im Editor erzeugten Bauteile von ASLBuilding in der gekochten Karte erhalten? | 013 | im ersten Paket (Tools/Package.ps1) ansehen
+78 | GPU 0,80 ms, Fensterglas 0,1 ms, VRAM 900 MB und RAM 900 MB sind nicht gemessen | 013 | mit dem ersten Test-Build messen. Der Block hat rund 166.000 Dreiecke, 2.073 Gebäudeteile und 62 verschiedene Meshes
+79 | Logik von Modul 013 lief nur mit nachgebauten Unreal-Typen, nicht mit der Engine. Mesh-Bau, Kollision und Material-Editor waren stark vereinfacht | 013 | zählt nicht als bestandener Test
 
 ## Nächster Schritt
-Modul 013 (Gebäude) umsetzen, die Module 001, 002, 003, 006 und 009 bleiben bis zum ersten Protokoll ungeprüft.
+Modul 021 (Beleuchtung) umsetzen, die Module 001, 002, 003, 006, 009 und 013 bleiben bis zum ersten Protokoll ungeprüft.

@@ -1,8 +1,6 @@
 #include "SLLandscapeMaterial.h"
 
 #include "Data/SLSurfaceTable.h"
-#include "Engine/Texture.h"
-#include "MaterialEditingLibrary.h"
 #include "Materials/Material.h"
 #include "Materials/MaterialExpressionComponentMask.h"
 #include "Materials/MaterialExpressionDivide.h"
@@ -10,9 +8,9 @@
 #include "Materials/MaterialExpressionLandscapeLayerCoords.h"
 #include "Materials/MaterialExpressionMultiply.h"
 #include "Materials/MaterialExpressionScalarParameter.h"
-#include "Materials/MaterialExpressionTextureSampleParameter2D.h"
 #include "Materials/MaterialExpressionVectorParameter.h"
 #include "SLLog.h"
+#include "SLMaterialGraph.h"
 #include "SLSurfaceTypes.h"
 
 namespace
@@ -22,51 +20,6 @@ namespace
 
 	/** Lage der Knoten im Material-Editor. */
 	constexpr int32 RowHeight = 900;
-
-	/** Legt Knoten an und merkt sich, ob einer fehlt. */
-	class FSLMaterialGraph
-	{
-	public:
-		explicit FSLMaterialGraph(UMaterial& InMaterial) : Material(InMaterial) {}
-
-		template <typename NodeType>
-		NodeType* Add(int32 X, int32 Y)
-		{
-			NodeType* const Node = Cast<NodeType>(UMaterialEditingLibrary::CreateMaterialExpression(&Material, NodeType::StaticClass(), X, Y));
-			bComplete &= Node != nullptr;
-			return Node;
-		}
-
-		/** Textur-Parameter. Die Sampler teilen sich alle Texturen, sonst reichen die 16 der Grafikkarte nicht. */
-		UMaterialExpression* AddTexture(const FString& Name, const TCHAR* DefaultTexture, UMaterialExpression* Coordinates, int32 X, int32 Y)
-		{
-			UMaterialExpressionTextureSampleParameter2D* const Node = Add<UMaterialExpressionTextureSampleParameter2D>(X, Y);
-			UTexture* const Texture = LoadObject<UTexture>(nullptr, DefaultTexture);
-			if (Node == nullptr || Texture == nullptr)
-			{
-				bComplete = false;
-				return Node;
-			}
-			Node->ParameterName = FName(*Name);
-			Node->Texture = Texture;
-			Node->AutoSetSampleType();
-			Node->SamplerSource = SSM_Wrap_WorldGroupSettings;
-			Node->Coordinates.Connect(0, Coordinates);
-			return Node;
-		}
-
-		bool Connect(UMaterialExpression* Node, EMaterialProperty Property)
-		{
-			bComplete &= UMaterialEditingLibrary::ConnectMaterialProperty(Node, FString(), Property);
-			return bComplete;
-		}
-
-		bool IsComplete() const { return bComplete; }
-
-	private:
-		UMaterial& Material;
-		bool bComplete = true;
-	};
 
 	void AddLayer(UMaterialExpressionLandscapeLayerBlend& Blend, const TCHAR* Name, UMaterialExpression* Input)
 	{
@@ -81,8 +34,8 @@ namespace
 
 bool FSLLandscapeMaterial::Build(UMaterial& Material, const USLSurfaceTable& Table)
 {
-	const TCHAR* const White = TEXT("/Engine/EngineResources/WhiteSquareTexture.WhiteSquareTexture");
-	const TCHAR* const FlatNormal = TEXT("/Engine/EngineMaterials/DefaultNormal.DefaultNormal");
+	const TCHAR* const White = FSLMaterialGraph::White;
+	const TCHAR* const FlatNormal = FSLMaterialGraph::FlatNormal;
 
 	FSLMaterialGraph Graph(Material);
 	auto* const LayerCoords = Graph.Add<UMaterialExpressionLandscapeLayerCoords>(-2000, 0);

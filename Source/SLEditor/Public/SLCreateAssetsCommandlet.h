@@ -35,6 +35,12 @@ private:
 	/** Modul 009: Physical Materials, Layer Infos, Oberflächentabelle und Geländematerial. */
 	bool CreateTerrain();
 
+	/** Modul 013: 12 Gebäude, Materialien, Bauteile und DA_BuildingKit. */
+	bool CreateBuildings();
+
+	/** Legt fehlende Definitionen aus <SourceFolder>/<Klasse>.csv an. */
+	bool ImportDefinitions(const FString& SourceFolder, UClass& Class, const FString& Folder);
+
 	/** Weist jeder Gamepad- und Maustaste ihr Symbol zu. */
 	bool CreateKeyIcons(USLInputConfig& Config, const FString& Folder);
 

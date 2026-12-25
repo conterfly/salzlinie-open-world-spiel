@@ -19,5 +19,8 @@ public class SLEditor : ModuleRules
 
 		// Gelände: Physical Materials, Layer Infos, M_Landscape und Import der Höhenkarte
 		PrivateDependencyModuleNames.AddRange(new string[] { "Landscape", "MaterialEditor", "PhysicsCore", "SLWorld" });
+
+		// Gebäude: Static Meshes aus eigenen Formen
+		PrivateDependencyModuleNames.AddRange(new string[] { "MeshDescription", "StaticMeshDescription" });
 	}
 }
