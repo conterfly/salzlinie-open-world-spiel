@@ -1,4 +1,4 @@
-﻿# Gemeinsame Funktionen für Build.ps1, Test.ps1 und Package.ps1.
+﻿# Gemeinsame Funktionen für Build.ps1, Test.ps1, Package.ps1 und CreateAssets.ps1.
 # Läuft in Windows PowerShell 5.1 und PowerShell 7. Datei als UTF-8 mit BOM speichern,
 # sonst liest PowerShell 5.1 die Umlaute falsch.
 

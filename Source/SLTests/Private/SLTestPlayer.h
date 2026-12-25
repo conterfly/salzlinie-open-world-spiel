@@ -1,0 +1,47 @@
+// Lokaler Spieler mit ASLPlayerController für Tests, ohne Fenster. Tasten laufen durch Enhanced Input.
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "SLTestGame.h"
+#include "UObject/StrongObjectPtr.h"
+
+class ASLPlayerController;
+class ULocalPlayer;
+class USLInputComponent;
+struct FKey;
+
+/** Die Zeit läuft nur mit Step. Gespeicherte Tastenbelegungen des Nutzers werden weder benutzt noch verändert. */
+class FSLTestPlayer
+{
+public:
+	FSLTestPlayer();
+	~FSLTestPlayer();
+
+	FSLTestPlayer(const FSLTestPlayer&) = delete;
+	FSLTestPlayer& operator=(const FSLTestPlayer&) = delete;
+
+	/** false, wenn Spieler, Eingabekomponente oder Tastenbelegung fehlen. */
+	bool IsReady() const;
+
+	ASLPlayerController* GetController() const { return Controller; }
+	USLInputComponent* GetInput() const;
+
+	void Press(const FKey& Key);
+	void Release(const FKey& Key);
+
+	/** Lässt Frames von 10 ms ablaufen, mindestens einen. */
+	void Step(float Seconds = 0.0f);
+
+	/** Übernimmt geänderte Kontexte. Im Spiel macht das die Engine zwischen zwei Frames. */
+	void ApplyContexts();
+
+private:
+	void SendKey(const FKey& Key, bool bDown);
+
+	FSLTestGame Game;
+	TStrongObjectPtr<ULocalPlayer> LocalPlayer;
+
+	/** Gehört der Testwelt. */
+	ASLPlayerController* Controller = nullptr;
+};

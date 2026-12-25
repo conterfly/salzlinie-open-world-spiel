@@ -1,0 +1,50 @@
+#include "Input/SLInputTags.h"
+
+namespace SLInputTags
+{
+	UE_DEFINE_GAMEPLAY_TAG(Move, "SL.Input.Move");
+	UE_DEFINE_GAMEPLAY_TAG(Look, "SL.Input.Look");
+	UE_DEFINE_GAMEPLAY_TAG(Jump, "SL.Input.Jump");
+	UE_DEFINE_GAMEPLAY_TAG(Sprint, "SL.Input.Sprint");
+	UE_DEFINE_GAMEPLAY_TAG(Crouch, "SL.Input.Crouch");
+	UE_DEFINE_GAMEPLAY_TAG(Interact, "SL.Input.Interact");
+	UE_DEFINE_GAMEPLAY_TAG(Cover, "SL.Input.Cover");
+	UE_DEFINE_GAMEPLAY_TAG(Attack, "SL.Input.Attack");
+	UE_DEFINE_GAMEPLAY_TAG(Aim, "SL.Input.Aim");
+	UE_DEFINE_GAMEPLAY_TAG(Reload, "SL.Input.Reload");
+	UE_DEFINE_GAMEPLAY_TAG(Dodge, "SL.Input.Dodge");
+	UE_DEFINE_GAMEPLAY_TAG(WeaponWheel, "SL.Input.WeaponWheel");
+	UE_DEFINE_GAMEPLAY_TAG(NextWeapon, "SL.Input.NextWeapon");
+	UE_DEFINE_GAMEPLAY_TAG(PrevWeapon, "SL.Input.PrevWeapon");
+	UE_DEFINE_GAMEPLAY_TAG(Special, "SL.Input.Special");
+	UE_DEFINE_GAMEPLAY_TAG(Phone, "SL.Input.Phone");
+	UE_DEFINE_GAMEPLAY_TAG(CharacterWheel, "SL.Input.CharacterWheel");
+	UE_DEFINE_GAMEPLAY_TAG(CameraMode, "SL.Input.CameraMode");
+	UE_DEFINE_GAMEPLAY_TAG(LookBehind, "SL.Input.LookBehind");
+	UE_DEFINE_GAMEPLAY_TAG(Map, "SL.Input.Map");
+	UE_DEFINE_GAMEPLAY_TAG(Pause, "SL.Input.Pause");
+	UE_DEFINE_GAMEPLAY_TAG(Flashlight, "SL.Input.Flashlight");
+	UE_DEFINE_GAMEPLAY_TAG(Holster, "SL.Input.Holster");
+	UE_DEFINE_GAMEPLAY_TAG(SwapShoulder, "SL.Input.SwapShoulder");
+	UE_DEFINE_GAMEPLAY_TAG(Throttle, "SL.Input.Throttle");
+	UE_DEFINE_GAMEPLAY_TAG(Brake, "SL.Input.Brake");
+	UE_DEFINE_GAMEPLAY_TAG(Steer, "SL.Input.Steer");
+	UE_DEFINE_GAMEPLAY_TAG(Handbrake, "SL.Input.Handbrake");
+	UE_DEFINE_GAMEPLAY_TAG(Horn, "SL.Input.Horn");
+	UE_DEFINE_GAMEPLAY_TAG(Headlights, "SL.Input.Headlights");
+	UE_DEFINE_GAMEPLAY_TAG(RadioNext, "SL.Input.RadioNext");
+	UE_DEFINE_GAMEPLAY_TAG(Lean, "SL.Input.Lean");
+	UE_DEFINE_GAMEPLAY_TAG(Pitch, "SL.Input.Pitch");
+	UE_DEFINE_GAMEPLAY_TAG(Roll, "SL.Input.Roll");
+	UE_DEFINE_GAMEPLAY_TAG(Yaw, "SL.Input.Yaw");
+	UE_DEFINE_GAMEPLAY_TAG(LandingGear, "SL.Input.LandingGear");
+	UE_DEFINE_GAMEPLAY_TAG(SwimVertical, "SL.Input.SwimVertical");
+	UE_DEFINE_GAMEPLAY_TAG(Navigate, "SL.Input.Navigate");
+	UE_DEFINE_GAMEPLAY_TAG(Confirm, "SL.Input.Confirm");
+	UE_DEFINE_GAMEPLAY_TAG(Back, "SL.Input.Back");
+	UE_DEFINE_GAMEPLAY_TAG(TabPrev, "SL.Input.TabPrev");
+	UE_DEFINE_GAMEPLAY_TAG(TabNext, "SL.Input.TabNext");
+
+	UE_DEFINE_GAMEPLAY_TAG(Failure_Conflict, "SL.InputFailure.Conflict");
+	UE_DEFINE_GAMEPLAY_TAG(Failure_WrongKey, "SL.InputFailure.WrongKey");
+}

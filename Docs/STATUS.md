@@ -8,7 +8,7 @@ Nr | Status | Tests bestanden | GPU ms | CPU ms | VRAM MB | RAM MB | Datum
 --- | --- | --- | --- | --- | --- | --- | ---
 001 | ungeprüft | 0/5 | – | – | – | – | 2026-12-24
 002 | ungeprüft | 0/6 | – | – | – | – | 2026-12-24
-003 | offen | 0/6 | – | – | – | – | –
+003 | ungeprüft | 0/6 | – | – | – | – | 2026-12-25
 006 | offen | 0/6 | – | – | – | – | –
 009 | offen | 0/5 | – | – | – | – | –
 013 | offen | 0/5 | – | – | – | – | –
@@ -136,6 +136,10 @@ Datum | Modul | Änderung | betroffene Module
 2026-12-24 | 002 | Alle 20 Schnittstellen aus Master 4.1 angelegt. Reine Abfragen sind zusätzlich `const` | alle Anbieter
 2026-12-24 | 002 | Payloads für Einzelwerte: FSLHourPayload, FSLCharacterPayload, FSLVehiclePayload, FSLWantedPayload, FSLMissionPayload, FSLSavePayload | Sender und Empfänger aus Master 4.3
 2026-12-24 | 002 | Zugriff mit Kontext: `USLServices::Find<T>(this)`, funktioniert auch ohne laufendes Spiel | alle
+2026-12-25 | 003 | SLCore hängt öffentlich von EnhancedInput und InputCore ab | alle mit Eingabe
+2026-12-25 | 003 | 42 Aktions-Tags `SL.Input.<Name>` in Input/SLInputTags.h. Binden nur über `USLInputComponent::BindByTag` | 029, 041, 098 und alle mit Eingabe
+2026-12-25 | 003 | ASLGameMode setzt ASLPlayerController. Kontexte über `PushInputContext` und `PopInputContext`, Puffer über `ConsumeBufferedInput` | 025, 029, 041, 098
+2026-12-25 | 003 | Delegates am Controller: `OnInputDeviceChanged` (Symbole tauschen), `OnInputInterrupted` (gehaltene Aktionen beenden) | 029, 041, 098
 
 ## Handarbeit offen
 Modul | Schritt | Stand
@@ -145,8 +149,13 @@ Modul | Schritt | Stand
 001 | Karte /Game/SL/World/L_M1 anlegen (File > New Level > Open World) | offen
 001 | Project Settings prüfen: Maps & Modes auf L_M1, Rendering mit Lumen, Virtual Shadow Maps und Substrate | offen
 001 | Tools/Test.ps1 und Tools/Package.ps1 ausführen, Protokolle schicken | offen
-002 | DA_ClockSettings anlegen: /Game/SL/Core/002_Architektur > Rechtsklick > Miscellaneous > Data Asset > SLClockSettings, Werte 8 und 48 | offen
+002 | DA_ClockSettings legt jetzt Tools/CreateAssets.ps1 an (siehe 003). Von Hand: /Game/SL/Core/002_Architektur > Rechtsklick > Miscellaneous > Data Asset > SLClockSettings, Werte 8 und 48 | offen
 002 | Project Settings > Maps & Modes prüfen: SLGameInstance und SLGameMode (stehen schon in DefaultEngine.ini) | offen
+003 | Tools/Build.ps1, Editor schließen, dann Tools/CreateAssets.ps1. Legt 42 IA_*, 6 IMC_*, 29 Symbole, DA_InputConfig_Default und DA_ClockSettings an | offen
+003 | Project Settings > Input prüfen: EnhancedPlayerInput und SLInputComponent (stehen schon in DefaultInput.ini) | offen
+003 | Tools/Test.ps1 -Filter SL.Core.003 ausführen, Protokoll schicken | offen
+003 | Alle 42 Aktionen mit Tastatur und mit Gamepad auslösen (Liste in Docs/EINGABE.md) | offen, sinnvoll ab Modul 029 und 098, vorher gibt es keine sichtbare Reaktion
+003 | Geänderte Belegung nach Neustart prüfen | offen, sinnvoll ab dem Menü aus Modul 098
 
 ## Offene Punkte
 Nr | [PRÜFEN] oder Fehler | Modul | Entscheidung
@@ -175,6 +184,21 @@ Nr | [PRÜFEN] oder Fehler | Modul | Entscheidung
 22 | Die Uhr gehört zur Welt und beginnt nach einem Kartenwechsel wieder bei der Startstunde | 004 | Modul 004 speichert und lädt den Uhrstand
 23 | [PRÜFEN] Kopfzeile StructUtils/InstancedStruct.h (in CoreUObject) und Testaufbau mit UGameInstance::InitializeStandalone in 5.9 | 002 | Der erste Build zeigt es
 24 | Logik von Modul 002 lief nur mit nachgebauten Unreal-Grundtypen, nicht mit der Engine | 002 | zählt nicht als bestandener Test
+25 | Die Aktionstabelle steht im Code (SLInputDefaults.cpp) und erzeugt die Assets. Danach gelten die Assets | 003 | Annahme. CreateAssets.ps1 lässt vorhandene Assets unverändert. Fehlen sie, gilt die Tabelle mit einer Warnung im Log
+26 | „Alle 42 Aktionen frei belegbar“: 179 Tastenzuweisungen, jede einzeln je Kontext und Gerät | 003 | Annahme
+27 | Tippen und Halten dürfen sich eine Taste teilen, ein einfacher Druck nicht | 003 | Annahme, sonst reichen die Gamepad-Tasten nicht für 42 Aktionen
+28 | Aim liegt über dem aktiven Kontext und sperrt ihn nicht, UI sperrt alles darunter | 003 | Annahme. Beim Wechsel des Grundkontexts zählt eine gehaltene Taste erst nach dem Loslassen neu, sonst öffnet Esc das Menü sofort wieder
+29 | Haltezeit und Eingabepuffer laufen in Echtzeit, Zeitlupe verlängert sie nicht | 003 | Annahme
+30 | Das Tastaturlayout wird beim Start gelesen, ein Wechsel im laufenden Spiel wirkt erst nach Neustart | 003 | Annahme. Umrechnung nur unter Windows
+31 | Umbelegungen werden erst mit `SaveChanges` gespeichert, das ruft das Menü auf | 098 | Annahme
+32 | Blick nach oben ist positiv. Empfindlichkeit und Umkehr gehören zur Kamera | 029 | Annahme
+33 | [PRÜFEN] Bleiben Totzone, Exponent und Haltezeit (SaveGame-Felder in USLKeybindSettings) nach einem Neustart erhalten? | 003 | am Rechner prüfen
+34 | [PRÜFEN] Feldnamen SettingBehavior und PlayerMappableKeySettings in FEnhancedActionKeyMapping | 003 | Zugriff über Reflection, meldet sich bei falschem Namen im Log
+35 | [PRÜFEN] In 5.9: UInputDeviceSubsystem::OnInputHardwareDeviceChanged, FInputKeyEventArgs::CreateSimulated, UInputMappingContext::GetMapping, bShouldAlwaysTick, EInputActionAccumulationBehavior, FImageUtils::LoadImage, FTextureSource::Init mit FImageView | 003 | Namen stammen aus öffentlichem Code für 5.x bis 5.8, der erste Build zeigt es
+36 | [PRÜFEN] Umrechnung der Tastaturlayouts mit echter Windows-Tastatur (QWERTZ, AZERTY) | 003 | bisher nur mit nachgebauten Windows-Funktionen gelaufen
+37 | Verzögerung max. 50 ms, Symbolwechsel max. 100 ms und CPU 0,10 ms sind nicht gemessen | 003 | CSV-Messpunkt „SLCore/Input“ ist eingebaut, Messung mit dem ersten Test-Build
+38 | Im Editor beendet Esc das Spiel | 003 | Pause mit Gamepad oder als „Standalone Game“ prüfen
+39 | Logik von Modul 003 lief nur mit nachgebauten Unreal- und Enhanced-Input-Typen, nicht mit der Engine | 003 | zählt nicht als bestandener Test
 
 ## Nächster Schritt
-Modul 003 (Eingabe) umsetzen, die Module 001 und 002 bleiben bis zum ersten Protokoll ungeprüft.
+Modul 006 (Datenmodell) umsetzen, die Module 001, 002 und 003 bleiben bis zum ersten Protokoll ungeprüft.

@@ -1,0 +1,48 @@
+// Legt die Data Assets des Projekts an, statt sie einzeln im Editor zu klicken.
+// Aufruf über Tools/CreateAssets.ps1
+
+#pragma once
+
+#include "Commandlets/Commandlet.h"
+#include "CoreMinimal.h"
+
+#include "SLCreateAssetsCommandlet.generated.h"
+
+class USLInputConfig;
+class UTexture2D;
+
+/** Vorhandene Assets bleiben unverändert, ein zweiter Lauf ergänzt nur fehlende. */
+UCLASS()
+class USLCreateAssetsCommandlet : public UCommandlet
+{
+	GENERATED_BODY()
+
+public:
+	USLCreateAssetsCommandlet();
+
+	virtual int32 Main(const FString& Params) override;
+
+private:
+	/** Modul 002: Einstellungen der Weltuhr. */
+	bool CreateClockSettings();
+
+	/** Modul 003: Aktionen, Kontexte, Konfiguration und Tastensymbole. */
+	bool CreateInput();
+
+	/** Weist jeder Gamepad- und Maustaste ihr Symbol zu. */
+	bool CreateKeyIcons(USLInputConfig& Config, const FString& Folder);
+
+	/** Baut aus SourceArt/003_Eingabe/<Name>.png eine Textur. */
+	UTexture2D* FindOrCreateIcon(const FString& Folder, const FString& Name);
+
+	/** Lädt das Asset oder legt es neu an. bOutIsNew sagt, ob es noch befüllt werden muss. */
+	UObject* FindOrCreate(const FString& Folder, UClass* Class, const FString& Name, bool& bOutIsNew);
+
+	bool SaveCreated();
+
+	/** Neu und noch nicht gespeichert. */
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UObject>> Created;
+
+	int32 ExistingCount = 0;
+};

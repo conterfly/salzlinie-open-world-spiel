@@ -1,0 +1,96 @@
+#include "SLTestPlayer.h"
+
+#include "Engine/Engine.h"
+#include "Engine/EngineBaseTypes.h"
+#include "Engine/LocalPlayer.h"
+#include "Engine/World.h"
+#include "EnhancedInputSubsystems.h"
+#include "GameFramework/PlayerInput.h"
+#include "Input/SLInputComponent.h"
+#include "Input/SLKeybindSettings.h"
+#include "InputCoreTypes.h"
+#include "InputKeyEventArgs.h"
+#include "SLPlayerController.h"
+
+namespace
+{
+	/** Glatte 10 ms, damit sich 140, 200 und 300 ms genau treffen lassen. */
+	constexpr float FrameTime = 0.01f;
+}
+
+FSLTestPlayer::FSLTestPlayer()
+{
+	// Nicht über CreateLocalPlayer, das verlangt ein Spielfenster.
+	LocalPlayer.Reset(NewObject<ULocalPlayer>(GEngine));
+	LocalPlayer->PlayerAdded(nullptr, FPlatformUserId::CreateFromInternalId(0));
+
+	// Ohne diesen Aufruf bleiben neue Akteure der leeren Testwelt uninitialisiert.
+	Game.GetWorld()->InitializeActorsForPlay(FURL());
+	Controller = Game.GetWorld()->SpawnActor<ASLPlayerController>();
+	Controller->SetPlayer(LocalPlayer.Get());
+
+	if (USLKeybindSettings* const Settings = Controller->GetKeybindSettings())
+	{
+		// Nur im Speicher, SaveChanges wird nie aufgerufen.
+		Settings->ResetAllBindings();
+		Settings->ResetTuning();
+	}
+	ApplyContexts();
+	Step();
+}
+
+FSLTestPlayer::~FSLTestPlayer()
+{
+	Controller->Destroy();
+	LocalPlayer->PlayerRemoved();
+}
+
+bool FSLTestPlayer::IsReady() const
+{
+	return Controller->PlayerInput != nullptr && GetInput() != nullptr && Controller->GetInputConfig() != nullptr
+		&& Controller->GetContextStack() != nullptr && Controller->GetKeybindSettings() != nullptr;
+}
+
+USLInputComponent* FSLTestPlayer::GetInput() const
+{
+	return Cast<USLInputComponent>(Controller->InputComponent);
+}
+
+void FSLTestPlayer::Press(const FKey& Key)
+{
+	SendKey(Key, true);
+}
+
+void FSLTestPlayer::Release(const FKey& Key)
+{
+	SendKey(Key, false);
+}
+
+void FSLTestPlayer::SendKey(const FKey& Key, bool bDown)
+{
+	// [PRÜFEN] Parameter von CreateSimulated in 5.9
+	Controller->PlayerInput->InputKey(FInputKeyEventArgs::CreateSimulated(Key, bDown ? IE_Pressed : IE_Released, bDown ? 1.0f : 0.0f));
+}
+
+void FSLTestPlayer::Step(float Seconds)
+{
+	const TArray<UInputComponent*> InputStack = { Controller->InputComponent.Get() };
+	const int32 Frames = FMath::Max(1, FMath::RoundToInt32(Seconds / FrameTime));
+	for (int32 Frame = 0; Frame < Frames; ++Frame)
+	{
+		Game.GetWorld()->RealTimeSeconds += FrameTime;
+		Controller->PlayerInput->Tick(FrameTime);
+		Controller->PlayerInput->ProcessInputStack(InputStack, FrameTime, /*bGamePaused*/ false);
+	}
+}
+
+void FSLTestPlayer::ApplyContexts()
+{
+	if (UEnhancedInputLocalPlayerSubsystem* const Subsystem = LocalPlayer->GetSubsystem<UEnhancedInputLocalPlayerSubsystem>())
+	{
+		FModifyContextOptions Options;
+		Options.bIgnoreAllPressedKeysUntilRelease = true;
+		Options.bForceImmediately = true;
+		Subsystem->RequestRebuildControlMappings(Options);
+	}
+}

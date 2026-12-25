@@ -1,4 +1,4 @@
-// Spielmodus für alle Karten. Figur, Steuerung und HUD kommen mit den Modulen 003, 031 und 097.
+// Spielmodus für alle Karten mit der Steuerung aus Modul 003. Figur und HUD kommen mit den Modulen 031 und 097.
 
 #pragma once
 
@@ -11,4 +11,7 @@ UCLASS()
 class SLCORE_API ASLGameMode : public AGameModeBase
 {
 	GENERATED_BODY()
+
+public:
+	ASLGameMode();
 };
