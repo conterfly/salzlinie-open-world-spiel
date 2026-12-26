@@ -307,6 +307,7 @@ Nr | [PRÜFEN] oder Fehler | Modul | Entscheidung
 94 | [PRÜFEN] In 5.9: SetDiffuseScale und bPerPixelAtmosphereTransmittance am Richtungslicht, GetAtmosphereTransmitanceOnGroundAtPlanetTop, AutoExposureMinBrightness als EV100, r.GPUCsvStatsEnabled und die Spalten GPU/…Lumen… und GPU/…Shadow… | 021 | Namen stammen aus öffentlichem Code bis 5.8, der erste Build und der erste Messflug zeigen es
 95 | [PRÜFEN] Schatten scharf bis 60 m, Halbschatten zu 0,53 Grad, Innenhof in 0,5 s, GPU 3,60 und 1,30 ms, VRAM 1.200 MB und RAM 100 MB | 021 | nicht gemessen, nur am Rechner des Nutzers möglich
 96 | Logik von Modul 021 lief nur mit nachgebauten Unreal-Typen, nicht mit der Engine. Lichter, Himmel, Blueprint und Profiler waren stark vereinfacht | 021 | zählt nicht als bestandener Test
+97 | [PRÜFEN] Nachts bei Vollmond zeigt eine Vorschaurechnung die Szene fast so hell wie am Tag, weil die Belichtung bis EV100 -4 aufhellt | 029 | Min EV100 -4 ist Vorgabe und bleibt. Ist es im Spiel auch so, dunkelt Modul 029 Nachtbilder über die Exposure Compensation ab, 2 bis 3 Blenden
 
 ## Nächster Schritt
 Modul 025 (Materialien) umsetzen, die Module 001, 002, 003, 006, 009, 013 und 021 bleiben bis zum ersten Protokoll ungeprüft.
