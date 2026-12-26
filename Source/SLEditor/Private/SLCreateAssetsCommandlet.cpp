@@ -21,6 +21,7 @@
 #include "SLCsvImporter.h"
 #include "SLLightAssets.h"
 #include "SLLog.h"
+#include "SLMaterialAssets.h"
 #include "SLTerrainAssets.h"
 #include "UObject/Package.h"
 
@@ -38,7 +39,7 @@ int32 USLCreateAssetsCommandlet::Main(const FString& Params)
 	ImportedCount = 0;
 	ExistingCount = 0;
 
-	const bool bBuilt = CreateClockSettings() && CreateInput() && CreateDefinitions() && CreateTerrain() && CreateBuildings() && CreateLight();
+	const bool bBuilt = CreateClockSettings() && CreateInput() && CreateDefinitions() && CreateTerrain() && CreateMaterials() && CreateBuildings() && CreateLight();
 	if (!bBuilt || !SaveCreated())
 	{
 		UE_LOG(LogSLEditor, Error, TEXT("Assets nicht vollstaendig angelegt"));
@@ -103,6 +104,15 @@ bool USLCreateAssetsCommandlet::CreateTerrain()
 	return FSLTerrainAssets::Build([this](UClass* Class, const FString& Name, bool& bOutFill)
 	{
 		return FindOrCreate(FSLTerrainAssets::GetFolder(), Class, Name, bOutFill);
+	});
+}
+
+bool USLCreateAssetsCommandlet::CreateMaterials()
+{
+	UE_LOG(LogSLEditor, Display, TEXT("Zeichne Texturen und baue Materialien, das dauert einige Minuten"));
+	return FSLMaterialAssets::Build([this](UClass* Class, const FString& Name, bool& bOutFill)
+	{
+		return FindOrCreate(FSLMaterialAssets::GetFolder(), Class, Name, bOutFill);
 	});
 }
 

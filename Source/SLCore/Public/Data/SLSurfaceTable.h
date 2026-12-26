@@ -28,7 +28,7 @@ struct SLCORE_API FSLSurfaceRow
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SL|Surface", meta = (ClampMin = "0", ClampMax = "1"))
 	float RollingResistanceFactor = 0.0f;
 
-	/** Farbe von Staub und Spritzern, zugleich Grundfarbe in M_Landscape, solange die Textur fehlt. */
+	/** Farbe von Staub und Spritzern, zugleich Farbe der Bodenebene in M_Landscape. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SL|Surface")
 	FLinearColor DustColor = FLinearColor::White;
 

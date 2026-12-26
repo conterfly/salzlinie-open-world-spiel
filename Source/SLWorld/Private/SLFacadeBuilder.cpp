@@ -8,7 +8,7 @@ namespace
 {
 	using FDims = FSLBuildingDims;
 
-	/** Fensterzimmer im Material M_WindowInterior. */
+	/** Fensterzimmer im Material M_Emissive. */
 	constexpr float RoomCount = 8.0f;
 
 	/** Unterkante des Ladenschilds, zwischen Schaufenster und Gesims. */

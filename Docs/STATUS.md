@@ -13,7 +13,7 @@ Nr | Status | Tests bestanden | GPU ms | CPU ms | VRAM MB | RAM MB | Datum
 009 | ungeprüft | 0/5 | – | – | – | – | 2026-12-25
 013 | ungeprüft | 0/5 | – | – | – | – | 2026-12-25
 021 | ungeprüft | 0/5 | – | – | – | – | 2026-12-25
-025 | offen | 0/5 | – | – | – | – | –
+025 | ungeprüft | 0/5 | – | – | – | – | –
 029 | offen | 0/5 | – | – | – | – | –
 031 | offen | 0/6 | – | – | – | – | –
 041 | offen | 0/6 | – | – | – | – | –
@@ -150,7 +150,7 @@ Datum | Modul | Änderung | betroffene Module
 2026-12-25 | 009 | USLSurfaceTable (DA_SurfaceTable) liegt in SLCore: Reibwert, Rollwiderstand, Staubfarbe, Schrittklang. Alle Meshes mit Boden brauchen ein PM_* aus /Game/SL/World/009_Terrain | 013, 028, 041, 092
 2026-12-25 | 009 | CSV-Import kann auch einzelne Tags und Farben (`#RRGGBB`) sowie Struct-Listen in einem Asset (FSLCsvStructList) | alle mit Daten
 2026-12-25 | 013 | USLBuildingDef (Bereich Building) beschreibt ein Gebäude, ASLBuilding baut es im Editor aus DA_BuildingKit. Neue Bauteile: Zeile in FSLPartCatalog, Form in FSLPartShapes | 012, 014, 020
-2026-12-25 | 013 | Fensterlicht: M_WindowInterior mit den Parametern LitBrightness (0 = Tag) und LitShare01 (Anteil heller Zimmer). Steuern über MI_Glass | 021, 023
+2026-12-25 | 013 | Fensterlicht (seit 025 über M_Emissive, vorher M_WindowInterior) mit den Parametern LitBrightness (0 = Tag) und LitShare01 (Anteil heller Zimmer). Steuern über MI_Glass | 021, 023
 2026-12-25 | 013 | Straßenmaße stehen in FSLStreetDims, die Straße baut ASLStreetBlock. 011 ersetzt nur diesen Actor, die Gebäude bleiben | 011, 041
 2026-12-25 | 021 | ASLSkyRig (BP_SkyRig, genau einer je Karte) folgt der Weltuhr. `GetGroundLux()` liefert die Helligkeit am Boden in Lux. Himmelsrichtungen: Osten +X, Süden +Y | 022, 023, 026, 027, 030, 087
 2026-12-25 | 021 | USLSunMath: Stand von Sonne und Mond, Mondalter von 0 bis 1 (0,5 = Vollmond). DA_LightSettings enthält Breite, Mondphase, Lux-Kurve, Nebeldichte, Lumen und Belichtung | 022, 026, 027
@@ -159,6 +159,13 @@ Datum | Modul | Änderung | betroffene Module
 2026-12-25 | 021 | Neue Einheit `Ev100` für Zahlenfelder in SL-Data-Assets | alle mit Daten
 2026-12-25 | 021 | Tools/Test.ps1 hat den Schalter `-Game`: startet das Spiel mit L_M1 in 2560 x 1440. FSLGpuCsv (SLTests) liest GPU-Zeiten aus den Dateien des CSV Profilers | alle mit GPU-Budget
 2026-12-25 | 021 | Tools/CreateAssets.ps1 kann auch Blueprints anlegen (`FSLAssetWriter::CreateBlueprint`) | alle mit BP_*
+2026-12-26 | 025 | 12 Mastermaterialien in /Game/SL/Render/025_Materialien: M_Opaque, M_Masked, M_Glass, M_CarPaint, M_Skin, M_Cloth, M_Foliage, M_Landscape, M_Decal, M_Emissive, M_Water, M_Hair. Neue Materialien nur als Instanz davon | alle mit Meshes
+2026-12-26 | 025 | Parameternamen stehen in SLMaterialParams.h (SLRender). Texturen: BaseColor (sRGB), Normal (DirectX), ORM (Rot Verdeckung, Grün Rauheit, Blau Metall). UV-Einheit ist 1 m, TextureSizeM ist die Kachelgröße | alle mit Meshes
+2026-12-26 | 025 | USLMaterialParameterSubsystem: `SetWorldState(ESLSurfaceState, 0 bis 1)` für Nässe, Schmutz und Alter der Karte, `SetWind`, `SetTimeOfDay` (ruft SLSkyRig auf). `SetObjectState` für ein einzelnes Objekt. Die Custom Primitive Data 0 bis 2 sind dafür belegt | 015, 023, 024, 026, 042, 048
+2026-12-26 | 025 | Bodenmaterial ist MI_Landscape (`FSLMaterialAssets::LoadLandscapeMaterial`), `FSLTerrainAssets::LoadMaterial` entfällt. Farbe je Ebene heißt `<Name>_Color` statt `<Name>_Tint` | 009, 010, 011
+2026-12-26 | 025 | M_Facade und M_WindowInterior entfallen. Wände hängen an M_Opaque, Fenster an M_Emissive mit dem Schalter UseRoom. MI_Glass, LitBrightness und LitShare01 heißen wie vorher | 013, 014, 023, 027
+2026-12-26 | 025 | Neue Texturen: Zeile in SourceData/025_Materialien/SLTextureSets.csv, dann Spalte TextureSet in SLFacadeMaterials.csv. Tools/CreateAssets.ps1 rechnet sie aus | 011, 012, 014
+2026-12-26 | 025 | FSLMeasureFlight (SLTests): Messflug nach Master 5 mit eigenen Uhrzeiten, Budgets und Befehlen, gemeinsam für 021 und 025 | alle mit GPU-Budget
 
 ## Handarbeit offen
 Modul | Schritt | Stand
@@ -180,22 +187,22 @@ Modul | Schritt | Stand
 006 | Project Settings > Engine > General Settings > Asset Manager Class prüfen: SLAssetManager (steht schon in DefaultEngine.ini) | offen
 006 | Content Browser > Rechtsklick auf /Game/SL > Validate Assets in Folder, Ergebnis muss 0 Fehler sein | offen
 006 | Tools/Test.ps1 -Filter SL.Core.006 ausführen, Protokoll schicken | offen
-009 | Tools/Build.ps1, Editor schließen, dann Tools/CreateAssets.ps1. Legt 8 PM_*, 8 LI_*, DA_SurfaceTable und M_Landscape in /Game/SL/World/009_Terrain an | offen
+009 | Tools/Build.ps1, Editor schließen, dann Tools/CreateAssets.ps1. Legt 8 PM_*, 8 LI_*, DA_SurfaceTable in /Game/SL/World/009_Terrain an, das Bodenmaterial kommt seit 025 aus /Game/SL/Render/025_Materialien | offen
 009 | L_M1 öffnen. Outliner > Suche „Landscape“ > alle Treffer löschen (die Vorlage „Open World“ bringt ein eigenes Gelände mit) | offen
 009 | Unten in der Konsole (Cmd) `sl.Heightmap.Import` eingeben, dann Build > Build Nanite Data, dann File > Save All | offen
 009 | PlayerStart in L_M1 auf X 0, Y 0, Z 100 setzen, speichern | offen
 009 | In der Konsole `sl.Heightmap.Check` eingeben, Ergebnis muss „Gelaende in Ordnung“ sein | offen
 009 | Play drücken, `sl.Surface.Debug 1` eingeben, die 8 Testfelder abfliegen (X -80 bis 80 m, Y 115 bis 135 m, je 20 m von Asphalt bis Schlamm) | offen
 009 | Tools/Test.ps1 -Filter SL.World.009 ausführen, Protokoll schicken | offen
-009 | 8 Megascans-Böden über Fab laden (2K, je BaseColor, Normal, ORM), Lizenz in Docs/LICENSES.csv eintragen, in M_Landscape bei `<Name>_BaseColor`, `_Normal`, `_ORM` zuweisen, `_Tint` auf Weiß. Vorher Punkt 16 lesen (öffentliches Repository) | offen, bis dahin einfarbige Flächen
+009 | Freiwillig: 8 Megascans-Böden über Fab laden (2K, je BaseColor, Normal, ORM), Lizenz in Docs/LICENSES.csv eintragen, in MI_Landscape (025) bei `<Name>_BaseColor`, `_Normal`, `_ORM` zuweisen, `<Name>_Color` auf Weiß. Vorher Punkt 16 lesen (öffentliches Repository) | freiwillig, seit 025 gibt es berechnete Texturen
 009 | Figur und Auto erreichen jeden Punkt der Bauzone | offen, sinnvoll ab Modul 029 und 041
-013 | Tools/Build.ps1, Editor schließen, dann Tools/CreateAssets.ps1. Legt 99 Assets in /Game/SL/World/013_Gebaeude an: 62 SM_*, 2 M_*, 22 MI_*, DA_BuildingKit und DA_Building_PH_01 bis _12 | offen
+013 | Tools/Build.ps1, Editor schließen, dann Tools/CreateAssets.ps1. Legt 97 Assets in /Game/SL/World/013_Gebaeude an: 62 SM_*, 22 MI_*, DA_BuildingKit und DA_Building_PH_01 bis _12 | offen
 013 | L_M1 öffnen (Gelände aus 009 muss schon da sein). In der Konsole `sl.Block.Build` eingeben, dann File > Save All | offen
 013 | PlayerStart in L_M1 auf X 0, Y 3150, Z 120 setzen, speichern. Der alte Platz aus 009 liegt jetzt im geschlossenen Innenhof | offen
 013 | Play drücken und einmal um den Block fliegen: keine Lücke, keine schwebenden Teile, Zimmer hinter den Fenstern verschieben sich richtig mit der Kamera | offen
 013 | Ansichtsmodus > Nanite Visualization > Overview: alle Teile außer der Schrift auf den Schildern müssen erscheinen | offen
 013 | Tools/Test.ps1 -Filter SL.World.013 -Graphics ausführen, Protokoll schicken. Ohne -Graphics prüft NaniteCoverage nur die Einstellung, nicht die Nanite-Daten | offen
-013 | Megascans für Backstein, Putz, Beton, Asphalt und Gehweg laden (2K), Lizenz in Docs/LICENSES.csv eintragen, in den MI_* bei BaseColor, Normal und ORM zuweisen, Color und SecondColor auf Weiß. Vorher Punkt 16 lesen (öffentliches Repository) | offen, bis dahin einfarbige Flächen
+013 | Freiwillig: Megascans für Backstein, Putz, Beton, Asphalt und Gehweg laden (2K), Lizenz in Docs/LICENSES.csv eintragen, in den MI_* bei BaseColor, Normal und ORM zuweisen, Color und SecondColor auf Weiß. Vorher Punkt 16 lesen (öffentliches Repository) | freiwillig, seit 025 gibt es berechnete Texturen
 013 | Türen und Bordsteine mit Figur und Auto vergleichen | offen, sinnvoll ab Modul 029 und 041
 021 | Tools/Build.ps1, Editor schließen, dann Tools/CreateAssets.ps1. Legt DA_LightSettings und BP_SkyRig in /Game/SL/Render/021_Beleuchtung an | offen
 021 | L_M1 öffnen. Im Outliner alle vorhandenen Lichter löschen (die Vorlage „Open World“ bringt sie mit): DirectionalLight, SkyLight, SkyAtmosphere, ExponentialHeightFog, VolumetricCloud, SM_SkySphere | offen
@@ -207,6 +214,15 @@ Modul | Schritt | Stand
 021 | Ansichtsmodus > Lumen > Surface Cache: rosa Flächen suchen und melden | offen
 021 | Mittags und um Mitternacht `sl.Light.Status` eingeben und den Himmelsanteil mit `ShowFlag.VisualizeSkyLightIlluminance 1` vergleichen | offen
 021 | Tools/Test.ps1 -Filter SL.Render.021 und danach Tools/Test.ps1 -Filter SL.Render.021.GpuCost -Game (rund 8 min) ausführen, beide Protokolle schicken | offen
+025 | Tools/Build.ps1, Editor schließen, dann Tools/CreateAssets.ps1. Legt 67 Assets in /Game/SL/Render/025_Materialien an: 49 T_*, 12 M_*, 3 MF_*, MPC_World, MI_Landscape und MI_Concrete_01. Der erste Start des Editors danach dauert länger, weil er Shader übersetzt | offen
+025 | Nur wenn Tools/CreateAssets.ps1 schon vor Modul 025 gelaufen ist: L_M1 öffnen, in der Konsole `sl.Material.ReplaceOld` eingeben, File > Save All. Danach im Content Browser M_Facade und M_WindowInterior (013_Gebaeude) und M_Landscape (009_Terrain) selbst löschen | offen
+025 | Project Settings > Engine > Rendering > Substrate prüfen: Substrate ist an, GBuffer Format ist Adaptive, 2 Closures per Pixel (steht schon in DefaultEngine.ini) | offen
+025 | M_Opaque und M_CarPaint öffnen: Der Graph ist mit Front Material verbunden, unten im Fenster Stats steht kein Fehler | offen
+025 | MI_Concrete_01 öffnen: Gruppen 1 bis 4 sind lesbar, der Haken vor RoughnessFactor und ein anderer Wert ändern die Vorschaukugel | offen
+025 | In der Konsole nacheinander `sl.Material.Set Wetness 1`, `sl.Material.Set Dirt 1`, `sl.Material.Set Age 1` eingeben und den Block ansehen, danach alle drei auf 0 | offen
+025 | Ansichtsmodus > Optimization Viewmodes > Shader Complexity, dann Ansichtsmodus > Substrate: keine großen roten oder weißen Flächen | offen
+025 | In der Konsole `sl.Material.Audit` eingeben, Ergebnis muss „0 Fehler“ sein. Die Liste „Teuer“ mitschicken | offen
+025 | Tools/Test.ps1 -Filter SL.Render.025 -Graphics und danach Tools/Test.ps1 -Filter SL.Render.025.TexturePool -Game (rund 4 min) ausführen, beide Protokolle schicken | offen
 
 ## Offene Punkte
 Nr | [PRÜFEN] oder Fehler | Modul | Entscheidung
@@ -271,7 +287,7 @@ Nr | [PRÜFEN] oder Fehler | Modul | Entscheidung
 58 | Das Gelände ist ein einziger Landscape-Actor ohne Streaming | 009 | Annahme, 500 x 500 m passen in den Speicher. Streaming kommt mit World Partition (010)
 59 | [PRÜFEN] In 5.9: ALandscape::Import, AddTargetLayer, ForceLayersFullUpdate, Feld bEnableNanite, IsNaniteMeshUpToDate, SetLayerName, SetPhysicalMaterial und SetBlendMethod an der Layer Info | 009 | Namen stammen aus öffentlichem Code bis 5.8, der erste Build zeigt es. Ausweichlösung: Handarbeit wie im Modul beschrieben
 60 | [PRÜFEN] Entspricht ELandscapeTargetLayerBlendMethod::FinalWeightBlending der „Weight-Blended Layer Info“ aus dem Modul? | 009 | im Editor in LI_Asphalt nachsehen
-61 | [PRÜFEN] Gibt es /Engine/EngineResources/WhiteSquareTexture und /Engine/EngineMaterials/DefaultNormal in 5.9? | 009 | CreateAssets.ps1 bricht sonst mit genau dieser Meldung ab
+61 | Standardtexturen der Engine (WhiteSquareTexture, DefaultNormal) | 009 | erledigt, seit 025 benutzt das Projekt nur eigene Texturen
 62 | [PRÜFEN] Schaltet Nanite beim Landscape sichtbare Sprünge ab 10 m aus, und reicht die Kollision mit einfacher Abfrage überall? | 009 | in PIE ansehen
 63 | Import max. 30 s, Abfrage max. 3 µs, GPU 0,40 ms, CPU 0,10 ms, VRAM 300 MB und RAM 400 MB sind nicht gemessen | 009 | QueryCost misst die Abfrage, `sl.Heightmap.Import` die Importdauer. CSV-Messpunkt „SLWorld/SurfaceQuery“ ist eingebaut
 64 | Logik von Modul 009 lief nur mit nachgebauten Unreal-Typen, nicht mit der Engine. Strahl, Landscape und Material-Editor waren stark vereinfacht | 009 | zählt nicht als bestandener Test
@@ -283,7 +299,7 @@ Nr | [PRÜFEN] oder Fehler | Modul | Entscheidung
 70 | Die äußere Gehwegecke hat 4,9 m lange Schenkel und liegt nicht auf dem 50-cm-Raster | 013 | Annahme, sonst passt der Eckradius nicht zum Straßenquerschnitt
 71 | Vertikal gilt das Raster von 3,2 m nur für Geschosse. Dach, Attika, Gesimse und Schilder haben eigene Höhen. Gebäude haben mindestens 2 Geschosse | 013 | Annahme. Bei einem Geschoss lägen beide Gesimse ineinander
 72 | Zwei Nachbarn mit Flachdach brauchen verschiedene Geschosszahlen, sonst flimmern ihre Attiken ineinander. Der Validator prüft das nicht | 013 | Annahme, die 12 Gebäude halten es ein
-73 | Texturdichte: 1.024 px je m bis 3,2 m und 512 px je m darüber gelten erst mit 2K-Texturen. Die Größen (2 m und 4 m je Kachel) sind eingestellt | 013 | Bis zur Handarbeit „Megascans“ sind die Flächen einfarbig
+73 | Texturdichte: 1.024 px je m bis 3,2 m und 512 px je m darüber, über 2 m und 4 m je Kachel | 013 | seit 025 mit Texturen in 2.048 px erfüllt, SL.Render.025.TexelDensity misst es
 74 | Bauteile nachträglich ändern: Maße in SourceData/013_Gebaeude ändern, die betroffenen SM_* und DA_BuildingKit im Editor löschen, Tools/CreateAssets.ps1 erneut ausführen | 013 | CreateAssets.ps1 ändert vorhandene Assets nie. Eine Änderung an SLBuildingDef.csv übernimmt Tools/ImportCsv.ps1
 75 | [PRÜFEN] PerInstanceCustomData im Pixel-Shader (nur mit Nanite erlaubt) und die Umrechnung TRANSFORM_Instance je Bauteil | 013 | Falsch wären gleiche Zimmer in allen Fenstern oder Zimmer, die mit der Kamera kippen. Dann Bild schicken
 76 | [PRÜFEN] In 5.9: UStaticMesh::GetNaniteSettings und SetNaniteSettings, CreateMeshDescription, SetCustomizedCollision, UInstancedStaticMeshComponent::AddInstances und SetCustomData mit TArrayView | 013 | Namen stammen aus öffentlichem Code bis 5.8, der erste Build zeigt es
@@ -308,6 +324,22 @@ Nr | [PRÜFEN] oder Fehler | Modul | Entscheidung
 95 | [PRÜFEN] Schatten scharf bis 60 m, Halbschatten zu 0,53 Grad, Innenhof in 0,5 s, GPU 3,60 und 1,30 ms, VRAM 1.200 MB und RAM 100 MB | 021 | nicht gemessen, nur am Rechner des Nutzers möglich
 96 | Logik von Modul 021 lief nur mit nachgebauten Unreal-Typen, nicht mit der Engine. Lichter, Himmel, Blueprint und Profiler waren stark vereinfacht | 021 | zählt nicht als bestandener Test
 97 | [PRÜFEN] Nachts bei Vollmond zeigt eine Vorschaurechnung die Szene fast so hell wie am Tag, weil die Belichtung bis EV100 -4 aufhellt | 029 | Min EV100 -4 ist Vorgabe und bleibt. Ist es im Spiel auch so, dunkelt Modul 029 Nachtbilder über die Exposure Compensation ab, 2 bis 3 Blenden
+98 | 17 Texturensätze rechnet der Editor aus SourceData/025_Materialien/SLTextureSets.csv aus, statt Megascans über Fab zu laden | 025 | Annahme. Eigene Erstellung, keine Lizenzfrage im öffentlichen Repository. Gescannte Texturen lassen sich später je MI_* eintragen
+99 | Texturdichte: Es zählt das nähere der beiden Ziele 512 und 1.024 px je m, jeweils mit 20 % Toleranz. Meshes mit den neutralen Texturen T_Default_* zählen nicht | 025 | Annahme, das Modul nennt keine Grenze zwischen nah und fern
+100 | „100 Meshes messen“: Der Block hat nur 62 Meshes. Gemessen wird jedes Mesh mit jedem seiner Materialien, zusammen 130 Paare | 025 | Annahme
+101 | Das Gelände hat keine Mesh-UV und fehlt deshalb in der Messung. Gerechnet: 2.048 px auf 2 m = 1.024 px je m | 025 | Annahme
+102 | Grundfarbe gilt je Farbkanal, Textur mal Farbe. Durchsichtige Stellen zählen nicht, Metall ab Metallanteil 0,5 | 025 | Annahme. Wasser hat keine Grundfarbe und wird nicht gemessen
+103 | Es wirkt der größere Wert aus Karte und Objekt. Eine Instanz kann den Wert der Karte über WetnessShare01, DirtShare01 und AgeShare01 abschwächen, z. B. unter Dächern | 025 | Annahme
+104 | M_Landscape reagiert nur auf Nässe, M_Water nur auf Regen (rauere Fläche). Schmutz und Alter haben dort keine Wirkung | 025 | Annahme, Schmutz ist beim Boden eine eigene Ebene
+105 | M_Skin, M_Hair, M_Cloth, M_Water und M_CarPaint sind Grundlagen und noch auf keinem Objekt der Karte zu sehen | 024, 036, 037, 042 | Feinabstimmung dort
+106 | Der Wind steht fest auf 2 m/s, das Wetter gibt ihn erst später vor. Flexibility01: Bäume etwa 0,2, Gras etwa 1 | 015, 023 | Annahme
+107 | [PRÜFEN] r.Substrate.ProjectGBufferFormat und r.Substrate.ProjectClosuresPerPixel in 5.9, dazu die Mehrkosten gegenüber dem einfachen GBuffer | 025 | Nötig für den Lack in zwei Schichten. Ist es zu teuer: beide Zeilen in DefaultEngine.ini entfernen, der Autolack wird dann vereinfacht
+108 | [PRÜFEN] In 5.9: UMaterialEditingLibrary (GetNumShaderTypes, GetStatistics, UpdateMaterialInstance), Substrate-Knoten und ihre Eingänge, SetStaticSwitchParameterValueEditorOnly, FMeshUVChannelInfo, FImage, GetNumWantingResources | 025 | Namen stammen aus öffentlichem Code bis 5.8, der erste Build zeigt es
+109 | [PRÜFEN] Name der GPU-Spalte „BasePass“ im CSV Profiler | 025 | TexturePool warnt nur, wenn die Spalte fehlt oder die Materialien mehr als 1,20 ms brauchen
+110 | [PRÜFEN] Übernimmt die Engine [TextureQuality@3] und @Cine aus Config/DefaultScalability.ini? | 025 | TexturePool meldet einen Pool über 2.300 MB
+111 | Materialkosten 1,20 ms, Texturspeicher und RAM sind nicht gemessen | 025 | Gerechnet: rund 200 MB Texturen im Speicher der Grafikkarte, rund 100 MB Quelldaten auf der Platte
+112 | [PRÜFEN] Permutationen zählt das Audit für die Grafikkarte dieses Rechners: Shader des Mastermaterials mal Stellungen seiner Schalter | 025 | Annahme. Ohne -Graphics gibt es keine Shader, der Test läuft dann nicht
+113 | Logik von Modul 025 lief nur mit nachgebauten Unreal-Typen, nicht mit der Engine. Die sechs Shader-Stücke hat der echte DirectX-Compiler ohne Warnung übersetzt, aber ohne den Rahmen von Unreal | 025 | zählt nicht als bestandener Test
 
 ## Nächster Schritt
-Modul 025 (Materialien) umsetzen, die Module 001, 002, 003, 006, 009, 013 und 021 bleiben bis zum ersten Protokoll ungeprüft.
+Modul 029 (Kamera) umsetzen, die Module 001, 002, 003, 006, 009, 013, 021 und 025 bleiben bis zum ersten Protokoll ungeprüft.

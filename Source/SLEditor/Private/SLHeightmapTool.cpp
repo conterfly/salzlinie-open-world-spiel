@@ -10,11 +10,12 @@
 #include "LandscapeInfo.h"
 #include "LandscapeLayerInfoObject.h"
 #include "LandscapeProxy.h"
-#include "Materials/Material.h"
+#include "Materials/MaterialInterface.h"
 #include "Math/RandomStream.h"
 #include "Misc/Paths.h"
 #include "ScopedTransaction.h"
 #include "SLLog.h"
+#include "SLMaterialAssets.h"
 #include "SLSurfaceTypes.h"
 #include "SLTerrainAssets.h"
 #include "UObject/UnrealType.h"
@@ -128,7 +129,7 @@ ALandscape* USLHeightmapTool::Import(UWorld& World, const FSLTerrainMaps& Maps, 
 		return nullptr;
 	}
 	const TArray<ULandscapeLayerInfoObject*> Layers = FSLTerrainAssets::LoadLayerInfos();
-	UMaterialInterface* const Material = FSLTerrainAssets::LoadMaterial();
+	UMaterialInterface* const Material = FSLMaterialAssets::LoadLandscapeMaterial();
 	if (Layers.IsEmpty() || Material == nullptr)
 	{
 		OutProblem = TEXT("Assets fehlen. Editor schliessen und Tools/CreateAssets.ps1 ausfuehren");

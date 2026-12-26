@@ -1,0 +1,56 @@
+// Setzt die Werte in MPC_World und an einzelnen Objekten. Alle Materialien des Spiels lesen sie.
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Subsystems/WorldSubsystem.h"
+#include "SLMaterialParams.h"
+#include "UObject/SoftObjectPtr.h"
+
+#include "SLMaterialParameterSubsystem.generated.h"
+
+class UMaterialParameterCollection;
+class UMaterialParameterCollectionInstance;
+class UPrimitiveComponent;
+
+/**
+ * Läuft im Spiel und im Editor. Ein Material nimmt den größeren Wert: Welt mal Anteil der Instanz oder Objekt.
+ * Beispiel: Bei Regen sind alle Straßen nass, ein Auto aus der Waschanlage ist es auch bei Sonne.
+ */
+UCLASS(Config = Game)
+class SLRENDER_API USLMaterialParameterSubsystem : public UWorldSubsystem
+{
+	GENERATED_BODY()
+
+public:
+	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
+
+	/** Gilt für die ganze Karte, 0 bis 1. Größere und kleinere Werte werden begrenzt. */
+	void SetWorldState(ESLSurfaceState State, float Value01);
+
+	/** Zuletzt gesetzter Wert, ohne MPC_World 0. */
+	float GetWorldState(ESLSurfaceState State) const;
+
+	/** Uhrzeit in Stunden, auch über 24 hinaus. */
+	void SetTimeOfDay(double Hour);
+
+	/** Windgeschwindigkeit in m/s. */
+	void SetWind(const FVector& WindMs);
+
+	/** Gilt nur für dieses Objekt, 0 bis 1. Bei Instanced Static Meshes für alle Instanzen zusammen. */
+	static void SetObjectState(UPrimitiveComponent& Component, ESLSurfaceState State, float Value01);
+
+	/** Name in MPC_World. */
+	static const TCHAR* GetParameterName(ESLSurfaceState State);
+
+private:
+	/** nullptr ohne MPC_World. Die Warnung dazu steht einmal je Karte im Log. */
+	UMaterialParameterCollectionInstance* GetInstance() const;
+
+	/** Aus DefaultGame.ini. */
+	UPROPERTY(Config)
+	TSoftObjectPtr<UMaterialParameterCollection> CollectionAsset;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UMaterialParameterCollection> WorldParams;
+};

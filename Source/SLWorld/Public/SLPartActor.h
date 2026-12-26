@@ -13,7 +13,7 @@ class UInstancedStaticMeshComponent;
 class UStaticMesh;
 class USLBuildingKit;
 
-/** Zahlen je Instanz, gelesen in M_Facade und M_WindowInterior. */
+/** Zahlen je Instanz, gelesen in M_Opaque und M_Emissive. */
 enum class ESLPartData : uint8
 {
 	RoomSeed,

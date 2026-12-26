@@ -3,12 +3,10 @@
 #include "Data/SLSurfaceTable.h"
 #include "LandscapeEditTypes.h"
 #include "LandscapeLayerInfoObject.h"
-#include "Materials/Material.h"
 #include "Misc/Paths.h"
 #include "PhysicalMaterials/PhysicalMaterial.h"
 #include "SLAssetWriter.h"
 #include "SLCsvStructList.h"
-#include "SLLandscapeMaterial.h"
 #include "SLSurfaceTypes.h"
 
 bool FSLTerrainAssets::Build(FObjectSource Source)
@@ -48,17 +46,7 @@ bool FSLTerrainAssets::Build(FObjectSource Source)
 		return false;
 	}
 	const FString TableFile = FPaths::ProjectDir() / TEXT("SourceData/009_Terrain/SLSurfaceTable.csv");
-	if (bIsNew && !FSLCsvStructList::ReadFile(TableFile, *Table, GET_MEMBER_NAME_CHECKED(USLSurfaceTable, Rows)))
-	{
-		return false;
-	}
-
-	UMaterial* const Material = Cast<UMaterial>(Source(UMaterial::StaticClass(), TEXT("M_Landscape"), bIsNew));
-	if (Material == nullptr)
-	{
-		return false;
-	}
-	return !bIsNew || FSLLandscapeMaterial::Build(*Material, *Table);
+	return !bIsNew || FSLCsvStructList::ReadFile(TableFile, *Table, GET_MEMBER_NAME_CHECKED(USLSurfaceTable, Rows));
 }
 
 TArray<ULandscapeLayerInfoObject*> FSLTerrainAssets::LoadLayerInfos()
@@ -76,7 +64,7 @@ TArray<ULandscapeLayerInfoObject*> FSLTerrainAssets::LoadLayerInfos()
 	return Layers;
 }
 
-UMaterial* FSLTerrainAssets::LoadMaterial()
+USLSurfaceTable* FSLTerrainAssets::LoadTable()
 {
-	return Cast<UMaterial>(FSLAssetWriter::Load(GetFolder() / TEXT("M_Landscape"), UMaterial::StaticClass()));
+	return Cast<USLSurfaceTable>(FSLAssetWriter::Load(GetFolder() / TEXT("DA_SurfaceTable"), USLSurfaceTable::StaticClass()));
 }

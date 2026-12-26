@@ -112,6 +112,10 @@ struct FSLFacadeMaterialRow
 	/** Kantenlänge der Textur in der Welt. Mit 2.048 px ergeben 2 m 1.024 px/m, 4 m ergeben 512 px/m. */
 	UPROPERTY(EditAnywhere, Category = "SL|Building", meta = (ClampMin = "0.1", ClampMax = "20"))
 	float TextureSizeM = 2.0f;
+
+	/** Name aus SLTextureSets.csv (Modul 025). */
+	UPROPERTY(EditAnywhere, Category = "SL|Building")
+	FName TextureSet;
 };
 
 UCLASS(Transient)

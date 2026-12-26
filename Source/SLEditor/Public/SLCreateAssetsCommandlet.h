@@ -32,10 +32,13 @@ private:
 	/** Modul 006: je Klasse ein Beispiel aus SourceData/006_Datenmodell und die Tabelle der Weiterleitungen. */
 	bool CreateDefinitions();
 
-	/** Modul 009: Physical Materials, Layer Infos, Oberflächentabelle und Geländematerial. */
+	/** Modul 009: Physical Materials, Layer Infos und Oberflächentabelle. */
 	bool CreateTerrain();
 
-	/** Modul 013: 12 Gebäude, Materialien, Bauteile und DA_BuildingKit. */
+	/** Modul 025: MPC_World, Texturen, Material Functions, Mastermaterialien und MI_Landscape. */
+	bool CreateMaterials();
+
+	/** Modul 013: 12 Gebäude, Materialinstanzen, Bauteile und DA_BuildingKit. */
 	bool CreateBuildings();
 
 	/** Modul 021: DA_LightSettings und BP_SkyRig. */

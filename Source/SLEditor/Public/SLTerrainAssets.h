@@ -1,4 +1,4 @@
-// Legt die Inhalte von Modul 009 an: Physical Materials, Layer Infos, DA_SurfaceTable und M_Landscape.
+// Legt die Inhalte von Modul 009 an: Physical Materials, Layer Infos und DA_SurfaceTable.
 
 #pragma once
 
@@ -6,7 +6,7 @@
 #include "Templates/Function.h"
 
 class ULandscapeLayerInfoObject;
-class UMaterial;
+class USLSurfaceTable;
 
 struct SLEDITOR_API FSLTerrainAssets
 {
@@ -21,6 +21,6 @@ struct SLEDITOR_API FSLTerrainAssets
 	/** LI_* in der Reihenfolge von FSLSurfaceTypes. Leer mit Log-Fehler, wenn eins fehlt. */
 	static TArray<ULandscapeLayerInfoObject*> LoadLayerInfos();
 
-	/** nullptr mit Log-Fehler, wenn M_Landscape fehlt. */
-	static UMaterial* LoadMaterial();
+	/** nullptr mit Log-Fehler, wenn DA_SurfaceTable fehlt. */
+	static USLSurfaceTable* LoadTable();
 };

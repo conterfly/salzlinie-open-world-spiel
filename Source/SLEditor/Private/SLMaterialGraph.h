@@ -1,63 +1,108 @@
-// Legt Material-Knoten an und merkt sich, ob einer fehlt.
+// Legt die Knoten eines Materials oder einer Material Function an, verbindet sie und merkt sich, ob etwas fehlt.
 
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Engine/Texture.h"
 #include "MaterialEditingLibrary.h"
 #include "Materials/Material.h"
-#include "Materials/MaterialExpressionTextureSampleParameter2D.h"
+#include "Materials/MaterialExpressionCustom.h"
+#include "Materials/MaterialExpressionFunctionInput.h"
+#include "SLMaterialParams.h"
+
+class UMaterialExpressionMaterialFunctionCall;
+class UMaterialFunction;
+class UMaterialParameterCollection;
+class UTexture;
+
+/** Ein Ausgang eines Knotens. nullptr heißt: Der Knoten ließ sich nicht anlegen. */
+struct FSLPin
+{
+	FSLPin() = default;
+	FSLPin(UMaterialExpression* InNode, int32 InOutput = 0) : Node(InNode), Output(InOutput) {}
+
+	UMaterialExpression* Node = nullptr;
+	int32 Output = 0;
+};
+
+/** Eingang mit Namen, für eigenes HLSL und für Material Functions. */
+struct FSLNamedPin
+{
+	const TCHAR* Name;
+	FSLPin Pin;
+};
 
 class FSLMaterialGraph
 {
 public:
-	/** Texturen der Engine als Vorgabe, bis eigene da sind. */
-	static constexpr const TCHAR* White = TEXT("/Engine/EngineResources/WhiteSquareTexture.WhiteSquareTexture");
-	static constexpr const TCHAR* FlatNormal = TEXT("/Engine/EngineMaterials/DefaultNormal.DefaultNormal");
-
-	explicit FSLMaterialGraph(UMaterial& InMaterial) : Material(InMaterial) {}
+	explicit FSLMaterialGraph(UMaterial& InMaterial) : Material(&InMaterial) {}
+	explicit FSLMaterialGraph(UMaterialFunction& InFunction) : Function(&InFunction) {}
 
 	/** nullptr, wenn es die Klasse nicht gibt. */
-	UMaterialExpression* Add(UClass* NodeClass, int32 X, int32 Y)
-	{
-		UMaterialExpression* const Node = NodeClass != nullptr ? UMaterialEditingLibrary::CreateMaterialExpression(&Material, NodeClass, X, Y) : nullptr;
-		bComplete &= Node != nullptr;
-		return Node;
-	}
+	UMaterialExpression* Add(UClass* NodeClass);
 
 	template <typename NodeType>
-	NodeType* Add(int32 X, int32 Y)
+	NodeType* Add()
 	{
-		return Cast<NodeType>(Add(NodeType::StaticClass(), X, Y));
+		return Cast<NodeType>(Add(NodeType::StaticClass()));
 	}
 
-	/** Textur-Parameter. Die Sampler teilen sich alle Texturen, sonst reichen die 16 der Grafikkarte nicht. */
-	UMaterialExpression* AddTexture(const FString& Name, const TCHAR* DefaultTexture, UMaterialExpression* Coordinates, int32 X, int32 Y)
-	{
-		UMaterialExpressionTextureSampleParameter2D* const Node = Add<UMaterialExpressionTextureSampleParameter2D>(X, Y);
-		UTexture* const Texture = LoadObject<UTexture>(nullptr, DefaultTexture);
-		if (Node == nullptr || Texture == nullptr)
-		{
-			bComplete = false;
-			return Node;
-		}
-		Node->ParameterName = FName(*Name);
-		Node->Texture = Texture;
-		Node->AutoSetSampleType();
-		Node->SamplerSource = SSM_Wrap_WorldGroupSettings;
-		Node->Coordinates.Connect(0, Coordinates);
-		return Node;
-	}
+	/** Alle Parameter danach stehen im Editor unter dieser Überschrift, in der Reihenfolge ihrer Entstehung. */
+	void SetGroup(const TCHAR* Name) { Group = Name; }
 
-	bool Connect(UMaterialExpression* Node, EMaterialProperty Property)
-	{
-		bComplete &= UMaterialEditingLibrary::ConnectMaterialProperty(Node, FString(), Property);
-		return bComplete;
-	}
+	// Parameter
+	FSLPin AddScalar(const FString& Name, float Value);
+	FSLPin AddVector(const FString& Name, const FLinearColor& Value);
+	/** Die Sampler teilen sich alle Texturen, sonst reichen die 16 der Grafikkarte nicht. */
+	FSLPin AddTexture(const FString& Name, UTexture& DefaultTexture, FSLPin Uv);
+	/** Textur als Eingang für MF_Triplanar. */
+	FSLPin AddTextureObject(const FString& Name, UTexture& DefaultTexture);
+	/** Static Switch. Jeder verdoppelt die Shader des Materials, deshalb höchstens einer je Mastermaterial. */
+	FSLPin AddSwitch(const FString& Name, FSLPin WhenOn, FSLPin WhenOff);
+	/** Wert aus MPC_World. */
+	FSLPin AddWorldParam(UMaterialParameterCollection& Collection, const TCHAR* Name);
+	/** Wert des einzelnen Objekts, siehe USLMaterialParameterSubsystem::SetObjectState. */
+	FSLPin AddObjectState(ESLSurfaceState State);
 
-	bool IsComplete() const { return bComplete; }
+	// Rechnen
+	FSLPin Constant(float Value);
+	FSLPin Sum(FSLPin A, FSLPin B);
+	FSLPin Product(FSLPin A, FSLPin B);
+	FSLPin Quotient(FSLPin A, FSLPin B);
+	FSLPin Max(FSLPin A, FSLPin B);
+	FSLPin Append(FSLPin A, FSLPin B);
+	FSLPin Lerp(FSLPin A, FSLPin B, FSLPin Alpha);
+	/** Channels z. B. „RGB“ oder „A“. */
+	FSLPin Mask(FSLPin Input, const TCHAR* Channels);
+	FSLPin AddCode(const TCHAR* Description, const TCHAR* Code, ECustomMaterialOutputType Type, TConstArrayView<FSLNamedPin> Inputs);
+
+	// Material Functions
+	FSLPin AddInput(const TCHAR* Name, EFunctionInputType Type);
+	void AddOutput(const TCHAR* Name, FSLPin Pin);
+	UMaterialExpressionMaterialFunctionCall* AddCall(UMaterialFunction& Called, TConstArrayView<FSLNamedPin> Inputs);
+	FSLPin GetOutput(UMaterialExpressionMaterialFunctionCall* Call, const TCHAR* Name);
+
+	/** Verbindet einen Ausgang mit einem Eingang. */
+	void Link(FExpressionInput& Input, FSLPin Pin);
+	/** Verbindet einen Ausgang mit dem Material selbst. */
+	void Connect(FSLPin Pin, EMaterialProperty Property);
+
+	/** Ordnet die Knoten in Spalten. false mit Log-Fehler, wenn ein Knoten oder eine Verbindung fehlt. */
+	bool Finish();
 
 private:
-	UMaterial& Material;
-	bool bComplete = true;
+	template <typename NodeType>
+	FSLPin AddMath(FSLPin A, FSLPin B);
+
+	template <typename NodeType>
+	void SetUpParameter(NodeType& Node, const FString& Name);
+
+	void Fail(const FString& Problem);
+
+	UMaterial* Material = nullptr;
+	UMaterialFunction* Function = nullptr;
+	TArray<UMaterialExpression*> Nodes;
+	TArray<FString> Problems;
+	FName Group;
+	int32 ParameterCount = 0;
+	int32 PinCount = 0;
 };

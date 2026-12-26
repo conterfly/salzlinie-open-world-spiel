@@ -11,6 +11,7 @@
 #include "SLGameplayTags.h"
 #include "SLLightSettings.h"
 #include "SLLog.h"
+#include "SLMaterialParameterSubsystem.h"
 #include "SLRenderCsv.h"
 #include "SLServices.h"
 #include "SLSunMath.h"
@@ -216,6 +217,12 @@ void ASLSkyRig::ApplyTime(double TotalHours)
 
 	StarLight->SetIntensity(SunCurve.NightLx);
 	StarLight->SetVisibility(StarLight->Intensity > 0.0f);
+
+	const UWorld* const World = GetWorld();
+	if (USLMaterialParameterSubsystem* const Materials = World != nullptr ? World->GetSubsystem<USLMaterialParameterSubsystem>() : nullptr)
+	{
+		Materials->SetTimeOfDay(TotalHours);
+	}
 }
 
 FVector ASLSkyRig::GetDirectionTo(const UDirectionalLightComponent& Light)
