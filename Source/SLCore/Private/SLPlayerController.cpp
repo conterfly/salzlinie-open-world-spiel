@@ -1,5 +1,6 @@
 #include "SLPlayerController.h"
 
+#include "Camera/PlayerCameraManager.h"
 #include "Engine/LocalPlayer.h"
 #include "Engine/World.h"
 #include "EnhancedInputSubsystems.h"
@@ -80,6 +81,17 @@ void ASLPlayerController::PlayerTick(float DeltaTime)
 	// Kein zusätzlicher Tick: Hier verarbeitet die Engine die Eingaben, das ist die Messung für das Budget.
 	CSV_SCOPED_TIMING_STAT(SLCore, Input);
 	Super::PlayerTick(DeltaTime);
+}
+
+void ASLPlayerController::SpawnPlayerCameraManager()
+{
+	if (PlayerCameraManagerClass == nullptr && !CameraManagerClass.IsNull())
+	{
+		// Klasse aus einem Modul, das schon geladen ist. LoadSynchronous sucht sie nur im Speicher.
+		PlayerCameraManagerClass = CameraManagerClass.LoadSynchronous();
+		UE_CLOG(PlayerCameraManagerClass == nullptr, LogSLCore, Warning, TEXT("Kameraklasse %s fehlt, es gilt die Kamera der Engine"), *CameraManagerClass.ToString());
+	}
+	Super::SpawnPlayerCameraManager();
 }
 
 void ASLPlayerController::FlushPressedKeys()

@@ -61,4 +61,15 @@ namespace SLTags
 	SLCORE_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Surface_Dirt);
 	SLCORE_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Surface_Sand);
 	SLCORE_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Surface_Mud);
+
+	// Kameramodi (Modul 029) für ISLCameraDirector
+
+	/** Zu Fuß. Gilt immer, wenn kein anderer Modus auf dem Stapel liegt. */
+	SLCORE_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Camera_OnFoot);
+	SLCORE_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Camera_Vehicle);
+	SLCORE_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Camera_Aim);
+	SLCORE_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Camera_Interior);
+
+	/** Kamera steht still, bis der Modus endet oder eine Filmkamera übernimmt. */
+	SLCORE_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Camera_Cinematic);
 }

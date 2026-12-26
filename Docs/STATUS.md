@@ -14,7 +14,7 @@ Nr | Status | Tests bestanden | GPU ms | CPU ms | VRAM MB | RAM MB | Datum
 013 | ungeprüft | 0/5 | – | – | – | – | 2026-12-25
 021 | ungeprüft | 0/5 | – | – | – | – | 2026-12-25
 025 | ungeprüft | 0/5 | – | – | – | – | –
-029 | offen | 0/5 | – | – | – | – | –
+029 | ungeprüft | 0/5 | – | – | – | – | –
 031 | offen | 0/6 | – | – | – | – | –
 041 | offen | 0/6 | – | – | – | – | –
 050 | offen | 0/6 | – | – | – | – | –
@@ -166,6 +166,15 @@ Datum | Modul | Änderung | betroffene Module
 2026-12-26 | 025 | M_Facade und M_WindowInterior entfallen. Wände hängen an M_Opaque, Fenster an M_Emissive mit dem Schalter UseRoom. MI_Glass, LitBrightness und LitShare01 heißen wie vorher | 013, 014, 023, 027
 2026-12-26 | 025 | Neue Texturen: Zeile in SourceData/025_Materialien/SLTextureSets.csv, dann Spalte TextureSet in SLFacadeMaterials.csv. Tools/CreateAssets.ps1 rechnet sie aus | 011, 012, 014
 2026-12-26 | 025 | FSLMeasureFlight (SLTests): Messflug nach Master 5 mit eigenen Uhrzeiten, Budgets und Befehlen, gemeinsam für 021 und 025 | alle mit GPU-Budget
+2026-12-26 | 029 | ISLCameraDirector hat einen Anbieter: ASLPlayerCameraManager. Zugriff: `USLServices::Find<ISLCameraDirector>(this)->PushMode(SLTags::Camera_Aim, 0.3f)`, zurück mit `PopMode(SLTags::Camera_Aim)`. Der zuletzt gesetzte Modus gilt, ohne Modus gilt OnFoot | 031, 050, 069, 070, 071, 072, 087 und alle, die ISLCameraDirector nutzen
+2026-12-26 | 029 | Tags `SL.Camera.OnFoot`, `.Vehicle`, `.Aim`, `.Interior`, `.Cinematic` in SLGameplayTags.h. Neuer Modus: Zeile in SourceData/029_Kamera/SLCameraModes.csv und neuer Tag, bei schon angelegten Assets das neue DA_CameraMode_* in DA_CameraSettings > Modes eintragen | 069, 071, 087
+2026-12-26 | 029 | Übergangszeiten werden auf 0,25 bis 0,60 s begrenzt, 0 heißt harter Schnitt. Nach Teleport oder Neustart `CutNextFrame()` aufrufen, ab 20 m Sprung geschieht das von selbst | 004, 007, 040
+2026-12-26 | 029 | Die Kamera folgt der Figur oder dem Fahrzeug, das der Controller steuert, und nutzt nur Lage, Tempo und Hülle. Sie liest `SL.Input.Look` selbst und dreht die ControlRotation. Figuren und Autos binden diese Aktion nicht | 031, 041, 050
+2026-12-26 | 029 | Die Kamera rechnet in TG_PostUpdateWork vor allen anderen. Wer die fertige Ansicht braucht (`GetView()`), rechnet in derselben Gruppe | 071, 087, 092
+2026-12-26 | 029 | `PlayShake(0 bis 1)` für Treffer und Aufprall | 048, 069, 070, 075
+2026-12-26 | 029 | Regler für das Menü: `sl.Camera.MotionBlur`, `.Vignette`, `.Roll`, `.SpeedFov`, `.SmoothExposure`, `.Shake`, `.MouseSensitivity`, `.StickSensitivity`, `.InvertY`. Speichern muss sie das Menü | 030, 098
+2026-12-26 | 029 | ASLPlayerController liest die Kameraklasse aus DefaultGame.ini (`CameraManagerClass`), weil SLCore SLRender nicht kennt | alle mit eigenem Controller-Blueprint
+2026-12-26 | 029 | Belichtungstempo, Nachtabdunklung, Bewegungsunschärfe und Vignette setzt die Kamera. Dieselben Werte im Post Process Volume wirken nicht mehr | 021, 023, 030
 
 ## Handarbeit offen
 Modul | Schritt | Stand
@@ -223,6 +232,13 @@ Modul | Schritt | Stand
 025 | Ansichtsmodus > Optimization Viewmodes > Shader Complexity, dann Ansichtsmodus > Substrate: keine großen roten oder weißen Flächen | offen
 025 | In der Konsole `sl.Material.Audit` eingeben, Ergebnis muss „0 Fehler“ sein. Die Liste „Teuer“ mitschicken | offen
 025 | Tools/Test.ps1 -Filter SL.Render.025 -Graphics und danach Tools/Test.ps1 -Filter SL.Render.025.TexturePool -Game (rund 4 min) ausführen, beide Protokolle schicken | offen
+029 | Tools/Build.ps1, Editor schließen, dann Tools/CreateAssets.ps1. Legt DA_CameraSettings und 5 DA_CameraMode_* in /Game/SL/Render/029_Kamera an | offen
+029 | L_M1 öffnen, Play drücken, `sl.Camera.Debug 1` eingeben und an Hauswänden entlangfliegen: Linien grün = frei, rot = getroffen. Danach `sl.Camera.Debug 0` | offen
+029 | `sl.Camera.Push SL.Camera.Vehicle 0.6`, dann `sl.Camera.Pop SL.Camera.Vehicle`, danach dasselbe mit `.Aim` und `.Interior`: weicher Wechsel ohne Ruck. `sl.Camera.TestShake` zeigt einen Stoß | offen
+029 | `sl.Camera.MotionBlur 0`, `.Vignette 0`, `.Roll 0`, `.SpeedFov 0`, `.SmoothExposure 0`, `.Shake 0`: jeder Effekt geht einzeln aus, mit 1 wieder an | offen, Roll und SpeedFov sieht man erst ab Modul 041
+029 | `sl.Time.Set 0` eingeben: Die Vollmondnacht soll dunkel wirken, aber lesbar bleiben. Sonst DA_CameraSettings > Night Dim Ev100 ändern | offen
+029 | Tools/Test.ps1 -Filter SL.Render.029, danach Tools/Test.ps1 -Filter SL.Render.029.ExposureTime -Game und Tools/Test.ps1 -Filter SL.Render.029.GpuCost -Game ausführen, alle Protokolle schicken | offen
+029 | 10 min laufen und fahren: keine Ruckler, kein Blick durch Wände | offen, sinnvoll ab Modul 031 und 050
 
 ## Offene Punkte
 Nr | [PRÜFEN] oder Fehler | Modul | Entscheidung
@@ -258,7 +274,7 @@ Nr | [PRÜFEN] oder Fehler | Modul | Entscheidung
 29 | Haltezeit und Eingabepuffer laufen in Echtzeit, Zeitlupe verlängert sie nicht | 003 | Annahme
 30 | Das Tastaturlayout wird beim Start gelesen, ein Wechsel im laufenden Spiel wirkt erst nach Neustart | 003 | Annahme. Umrechnung nur unter Windows
 31 | Umbelegungen werden erst mit `SaveChanges` gespeichert, das ruft das Menü auf | 098 | Annahme
-32 | Blick nach oben ist positiv. Empfindlichkeit und Umkehr gehören zur Kamera | 029 | Annahme
+32 | Blick nach oben ist positiv. Empfindlichkeit und Umkehr gehören zur Kamera | 029 | Erledigt in 029: `sl.Camera.MouseSensitivity`, `.StickSensitivity`, `.InvertY`
 33 | [PRÜFEN] Bleiben Totzone, Exponent und Haltezeit (SaveGame-Felder in USLKeybindSettings) nach einem Neustart erhalten? | 003 | am Rechner prüfen
 34 | [PRÜFEN] Feldnamen SettingBehavior und PlayerMappableKeySettings in FEnhancedActionKeyMapping | 003 | Zugriff über Reflection, meldet sich bei falschem Namen im Log
 35 | [PRÜFEN] In 5.9: UInputDeviceSubsystem::OnInputHardwareDeviceChanged, FInputKeyEventArgs::CreateSimulated, UInputMappingContext::GetMapping, bShouldAlwaysTick, EInputActionAccumulationBehavior, FImageUtils::LoadImage, FTextureSource::Init mit FImageView | 003 | Namen stammen aus öffentlichem Code für 5.x bis 5.8, der erste Build zeigt es
@@ -323,7 +339,7 @@ Nr | [PRÜFEN] oder Fehler | Modul | Entscheidung
 94 | [PRÜFEN] In 5.9: SetDiffuseScale und bPerPixelAtmosphereTransmittance am Richtungslicht, GetAtmosphereTransmitanceOnGroundAtPlanetTop, AutoExposureMinBrightness als EV100, r.GPUCsvStatsEnabled und die Spalten GPU/…Lumen… und GPU/…Shadow… | 021 | Namen stammen aus öffentlichem Code bis 5.8, der erste Build und der erste Messflug zeigen es
 95 | [PRÜFEN] Schatten scharf bis 60 m, Halbschatten zu 0,53 Grad, Innenhof in 0,5 s, GPU 3,60 und 1,30 ms, VRAM 1.200 MB und RAM 100 MB | 021 | nicht gemessen, nur am Rechner des Nutzers möglich
 96 | Logik von Modul 021 lief nur mit nachgebauten Unreal-Typen, nicht mit der Engine. Lichter, Himmel, Blueprint und Profiler waren stark vereinfacht | 021 | zählt nicht als bestandener Test
-97 | [PRÜFEN] Nachts bei Vollmond zeigt eine Vorschaurechnung die Szene fast so hell wie am Tag, weil die Belichtung bis EV100 -4 aufhellt | 029 | Min EV100 -4 ist Vorgabe und bleibt. Ist es im Spiel auch so, dunkelt Modul 029 Nachtbilder über die Exposure Compensation ab, 2 bis 3 Blenden
+97 | [PRÜFEN] Nachts bei Vollmond zeigt eine Vorschaurechnung die Szene fast so hell wie am Tag, weil die Belichtung bis EV100 -4 aufhellt | 029 | Seit 029 dunkelt die Kamera zwischen EV100 3 und -2 um bis zu 2 Blenden ab (DA_CameraSettings). Min EV100 -4 bleibt. Im Bild prüfen
 98 | 17 Texturensätze rechnet der Editor aus SourceData/025_Materialien/SLTextureSets.csv aus, statt Megascans über Fab zu laden | 025 | Annahme. Eigene Erstellung, keine Lizenzfrage im öffentlichen Repository. Gescannte Texturen lassen sich später je MI_* eintragen
 99 | Texturdichte: Es zählt das nähere der beiden Ziele 512 und 1.024 px je m, jeweils mit 20 % Toleranz. Meshes mit den neutralen Texturen T_Default_* zählen nicht | 025 | Annahme, das Modul nennt keine Grenze zwischen nah und fern
 100 | „100 Meshes messen“: Der Block hat nur 62 Meshes. Gemessen wird jedes Mesh mit jedem seiner Materialien, zusammen 130 Paare | 025 | Annahme
@@ -340,6 +356,21 @@ Nr | [PRÜFEN] oder Fehler | Modul | Entscheidung
 111 | Materialkosten 1,20 ms, Texturspeicher und RAM sind nicht gemessen | 025 | Gerechnet: rund 200 MB Texturen im Speicher der Grafikkarte, rund 100 MB Quelldaten auf der Platte
 112 | [PRÜFEN] Permutationen zählt das Audit für die Grafikkarte dieses Rechners: Shader des Mastermaterials mal Stellungen seiner Schalter | 025 | Annahme. Ohne -Graphics gibt es keine Shader, der Test läuft dann nicht
 113 | Logik von Modul 025 lief nur mit nachgebauten Unreal-Typen, nicht mit der Engine. Die sechs Shader-Stücke hat der echte DirectX-Compiler ohne Warnung übersetzt, aber ohne den Rahmen von Unreal | 025 | zählt nicht als bestandener Test
+114 | Belichtung: „Speed Up 3, Speed Down 1“ aus der Klickliste sind in Unreal Blenden je Sekunde und keine Sekunden. Damit dauerte das Aufhellen rund 16 s statt 3 s. Außerdem gilt Speed Down fürs Aufhellen | 029 | Abweichung. Die Kamera rechnet die Tempi aus den Zeiten 3 s und 1 s aus (rund 6 und 18), das Volume bleibt, wie es ist
+115 | Kameraklasse und Data Assets kommen aus DefaultGame.ini und Tools/CreateAssets.ps1 statt aus Handarbeit | 029 | Annahme, spart die Klickliste 1 bis 4 des Moduls
+116 | Höhe, Schulterversatz, Neigungsgrenzen, Zeiten zum Heranrücken und Zurückfahren, Vignette 0,25, Maus 0,07 Grad je Zähler, Stick 200 Grad/s stehen nicht im Modul | 029 | Annahme. Ändern in DA_CameraSettings und DA_CameraMode_*
+117 | Alle Sichtfelder gelten waagerecht bei 16:9 | 029 | Annahme. Auf breiteren Bildschirmen kommt an den Seiten etwas dazu
+118 | Aim: 60 Grad Sichtfeld, 45 cm Schulterversatz, Blick mit 60 % Tempo, wie Modul 071 es verlangt. 069 (Nahkampf) will den Modus Aim mit 2,2 m Abstand | 069 | 069 legt dafür einen eigenen Modus an, denn 029 verlangt 1,4 m
+119 | „Unter 20 cm Breite“ meint die mittlere Kante des Objekts. Ein Pfosten ist in zwei Richtungen schmal, eine dünne Wand nur in einer. Die Kamera bleibt aber nie in einem Pfosten stehen | 029 | Annahme
+120 | Fußgänger halten die Kamera nicht auf, andere Fahrzeuge schon. Das eigene Auto und alles, was an der Figur hängt, zählt nicht | 029 | Annahme
+121 | Steht die Figur mit dem Rücken direkt an einer Wand, rückt die Kamera bis an ihren Kopf heran und sieht in die Figur | 031 | 031 blendet die Figur bei kurzem Abstand aus (`GetDistanceShare01()`)
+122 | „Cinematic frei“ heißt: Die Kamera bleibt stehen und nimmt keine Eingabe an, bis eine Filmkamera übernimmt | 087 | Annahme
+123 | Die Ereignisse Vehicle.Entered und .Exited schalten nur den Modus um. Welchem Actor die Kamera folgt, bestimmt der Controller über die gesteuerte Figur | 050 | Annahme
+124 | Für die Tasten „Kamera wechseln“ (C) und „Nach hinten sehen“ (Maus Mitte) gibt es in keinem Modul eine Beschreibung | 098 | Offen. Sie bleiben ohne Wirkung, bis ein Modul sie beschreibt
+125 | [PRÜFEN] In 5.9: APlayerCameraManager (UpdateViewTargetInternal, AddCachedPPBlend, PendingViewTarget), FSceneViewExtensionBase, GetLastEyeAdaptationExposure, UCameraShakePattern | 029 | Namen stammen aus öffentlichem Code bis 5.8, der erste Build zeigt es
+126 | [PRÜFEN] Namen der GPU-Spalten „MotionBlur“ und „Postprocessing“ im CSV Profiler | 029 | GpuCost nennt fehlende Spalten
+127 | Zusätzlicher Test SL.Render.029.GpuCost misst das Budget von 0,50 ms | 029 | Annahme, zählt nicht zu den 5 Tests des Moduls
+128 | Logik von Modul 029 lief nur mit nachgebauten Unreal-Typen, nicht mit der Engine | 029 | zählt nicht als bestandener Test
 
 ## Nächster Schritt
-Modul 029 (Kamera) umsetzen, die Module 001, 002, 003, 006, 009, 013, 021 und 025 bleiben bis zum ersten Protokoll ungeprüft.
+Modul 031 (Laufen) umsetzen, die Module 001, 002, 003, 006, 009, 013, 021, 025 und 029 bleiben bis zum ersten Protokoll ungeprüft.

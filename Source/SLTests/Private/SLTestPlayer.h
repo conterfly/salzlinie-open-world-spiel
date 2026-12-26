@@ -9,6 +9,7 @@
 class ASLPlayerController;
 class ULocalPlayer;
 class USLInputComponent;
+struct FGameplayTag;
 struct FKey;
 
 /** Die Zeit läuft nur mit Step. Gespeicherte Tastenbelegungen des Nutzers werden weder benutzt noch verändert. */
@@ -29,6 +30,9 @@ public:
 
 	void Press(const FKey& Key);
 	void Release(const FKey& Key);
+
+	/** Löst eine Achsen-Aktion wie Look im nächsten Frame einmal aus, an Tasten und Totzone vorbei. */
+	void InjectAxis(const FGameplayTag& Tag, const FVector2D& Axis);
 
 	/** Lässt Frames von 10 ms ablaufen, mindestens einen. */
 	void Step(float Seconds = 0.0f);

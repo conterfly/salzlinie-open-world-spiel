@@ -6,8 +6,11 @@
 #include "Engine/World.h"
 #include "EnhancedInputSubsystems.h"
 #include "GameFramework/PlayerInput.h"
+#include "GameplayTagContainer.h"
 #include "Input/SLInputComponent.h"
+#include "Input/SLInputConfig.h"
 #include "Input/SLKeybindSettings.h"
+#include "InputActionValue.h"
 #include "InputCoreTypes.h"
 #include "InputKeyEventArgs.h"
 #include "SLPlayerController.h"
@@ -64,6 +67,14 @@ void FSLTestPlayer::Press(const FKey& Key)
 void FSLTestPlayer::Release(const FKey& Key)
 {
 	SendKey(Key, false);
+}
+
+void FSLTestPlayer::InjectAxis(const FGameplayTag& Tag, const FVector2D& Axis)
+{
+	if (UEnhancedInputLocalPlayerSubsystem* const Subsystem = LocalPlayer->GetSubsystem<UEnhancedInputLocalPlayerSubsystem>())
+	{
+		Subsystem->InjectInputForAction(Controller->GetInputConfig()->FindAction(Tag), FInputActionValue(Axis), {}, {});
+	}
 }
 
 void FSLTestPlayer::SendKey(const FKey& Key, bool bDown)

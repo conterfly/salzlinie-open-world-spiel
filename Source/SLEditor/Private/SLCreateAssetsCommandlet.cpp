@@ -17,6 +17,7 @@
 #include "SLAssetWriter.h"
 #include "SLBuildingAssets.h"
 #include "SLBuildingDef.h"
+#include "SLCameraAssets.h"
 #include "SLClockSettings.h"
 #include "SLCsvImporter.h"
 #include "SLLightAssets.h"
@@ -39,7 +40,7 @@ int32 USLCreateAssetsCommandlet::Main(const FString& Params)
 	ImportedCount = 0;
 	ExistingCount = 0;
 
-	const bool bBuilt = CreateClockSettings() && CreateInput() && CreateDefinitions() && CreateTerrain() && CreateMaterials() && CreateBuildings() && CreateLight();
+	const bool bBuilt = CreateClockSettings() && CreateInput() && CreateDefinitions() && CreateTerrain() && CreateMaterials() && CreateBuildings() && CreateLight() && CreateCamera();
 	if (!bBuilt || !SaveCreated())
 	{
 		UE_LOG(LogSLEditor, Error, TEXT("Assets nicht vollstaendig angelegt"));
@@ -132,6 +133,14 @@ bool USLCreateAssetsCommandlet::CreateLight()
 	return FSLLightAssets::Build(
 		[this, &Folder](UClass* Class, const FString& Name, bool& bOutFill) { return FindOrCreate(Folder, Class, Name, bOutFill); },
 		[this, &Folder](UClass* ParentClass, const FString& Name) { return FindOrCreateBlueprint(Folder, ParentClass, Name); });
+}
+
+bool USLCreateAssetsCommandlet::CreateCamera()
+{
+	return FSLCameraAssets::Build([this](UClass* Class, const FString& Name, bool& bOutFill)
+	{
+		return FindOrCreate(FSLCameraAssets::GetFolder(), Class, Name, bOutFill);
+	});
 }
 
 bool USLCreateAssetsCommandlet::CreateKeyIcons(USLInputConfig& Config, const FString& Folder)

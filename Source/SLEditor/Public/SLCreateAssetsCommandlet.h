@@ -44,6 +44,9 @@ private:
 	/** Modul 021: DA_LightSettings und BP_SkyRig. */
 	bool CreateLight();
 
+	/** Modul 029: DA_CameraSettings und je Modus ein DA_CameraMode_<Name>. */
+	bool CreateCamera();
+
 	/** Legt fehlende Definitionen aus <SourceFolder>/<Klasse>.csv an. */
 	bool ImportDefinitions(const FString& SourceFolder, UClass& Class, const FString& Folder);
 

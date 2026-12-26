@@ -25,4 +25,10 @@ namespace SLTags
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Surface_Dirt, "SL.Surface.Dirt", "Erde");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Surface_Sand, "SL.Surface.Sand", "Sand");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Surface_Mud, "SL.Surface.Mud", "Schlamm");
+
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Camera_OnFoot, "SL.Camera.OnFoot", "Kamera zu Fuss");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Camera_Vehicle, "SL.Camera.Vehicle", "Kamera am Fahrzeug");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Camera_Aim, "SL.Camera.Aim", "Kamera beim Zielen");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Camera_Interior, "SL.Camera.Interior", "Kamera in Innenraeumen");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Camera_Cinematic, "SL.Camera.Cinematic", "Kamera steht still, fuer Filmszenen");
 }

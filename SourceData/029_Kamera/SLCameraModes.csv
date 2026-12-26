@@ -1,0 +1,6 @@
+﻿Mode;Motion;DistanceCm;HeightCm;ShoulderCm;FovDeg;FastFovDeg;FastSpeedKmh;LagSec;HeightLagSec;RecenterDelaySec;RecenterSec;RecenterPitchDeg;MaxRollDeg;MinPitchDeg;MaxPitchDeg;LookFactor
+SL.Camera.OnFoot;Follow;320;60;40;75;75;200;0;0,08;0;0,25;-8;0;-70;70;1
+SL.Camera.Vehicle;Follow;650;80;0;80;95;200;0,35;0,08;2;0,25;-10;3;-45;35;1
+SL.Camera.Aim;Follow;140;60;45;60;60;200;0;0,04;0;0,25;0;0;-70;70;0,6
+SL.Camera.Interior;Follow;200;55;30;75;75;200;0;0,08;0;0,25;-8;0;-65;65;1
+SL.Camera.Cinematic;Free;0;0;0;75;75;200;0;0;0;0,25;0;0;-89;89;1

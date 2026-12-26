@@ -14,6 +14,7 @@
 
 #include "SLPlayerController.generated.h"
 
+class APlayerCameraManager;
 class UEnhancedInputLocalPlayerSubsystem;
 class USLInputContextStack;
 class USLKeybindSettings;
@@ -31,6 +32,9 @@ public:
 	virtual void SetupInputComponent() override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 	virtual void PlayerTick(float DeltaTime) override;
+
+	/** Nimmt die Klasse aus CameraManagerClass, wenn kein Blueprint eine andere vorgibt. */
+	virtual void SpawnPlayerCameraManager() override;
 
 	/** Die Engine ruft das auch auf, wenn das Fenster den Fokus verliert. */
 	virtual void FlushPressedKeys() override;
@@ -86,6 +90,10 @@ private:
 	/** Aus DefaultGame.ini. Fehlt das Asset, gilt die Standardbelegung aus dem Code. */
 	UPROPERTY(Config)
 	TSoftObjectPtr<USLInputConfig> InputConfigAsset;
+
+	/** Aus DefaultGame.ini, denn SLCore kennt SLRender nicht. */
+	UPROPERTY(Config)
+	TSoftClassPtr<APlayerCameraManager> CameraManagerClass;
 
 	UPROPERTY(Transient)
 	TObjectPtr<const USLInputConfig> InputConfig = nullptr;
