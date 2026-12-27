@@ -60,8 +60,6 @@ try {
 
     $ProjectFile = Resolve-SLProject -Path $Project
     $EngineRoot = Resolve-SLEngine -Path $Engine
-    $EditorExe = Join-Path $EngineRoot 'Engine/Binaries/Win64/UnrealEditor-Cmd.exe'
-    if (-not (Test-Path -LiteralPath $EditorExe)) { throw "UnrealEditor-Cmd.exe fehlt: $EditorExe" }
 
     $LfsOk = Test-SLLfs -ProjectDir $ProjectFile.DirectoryName
 
@@ -70,24 +68,12 @@ try {
     $ReportDir = Join-Path $ProjectFile.DirectoryName "Saved/Automation/$Stamp"
     New-Item -ItemType Directory -Path $ReportDir -Force | Out-Null
 
-    # Eine fertige Zeichenkette, weil Unreal die Anführungszeichen genau an dieser Stelle erwartet.
-    $Arguments = "`"$($ProjectFile.FullName)`" -ExecCmds=`"Automation RunTests $Filter;Quit`" -unattended -nopause -nosplash -log -stdout" +
-        " -abslog=`"$LogFile`" -ReportExportPath=`"$ReportDir`""
-    if ($Game) { $Arguments += ' -game -windowed -ForceRes -ResX=2560 -ResY=1440' }
-    elseif (-not $Graphics) { $Arguments += ' -nullrhi' }
-
-    Write-Host "Starte: $EditorExe $Arguments"
-    $StartInfo = New-Object System.Diagnostics.ProcessStartInfo($EditorExe, $Arguments)
-    $StartInfo.UseShellExecute = $false
-    $StartInfo.WorkingDirectory = $ProjectFile.DirectoryName
-    $Watch = [System.Diagnostics.Stopwatch]::StartNew()
-    $Process = [System.Diagnostics.Process]::Start($StartInfo)
-    if (-not $Process.WaitForExit($TimeoutMinutes * 60 * 1000)) {
-        $Process.Kill()
-        throw "Zeitgrenze von $TimeoutMinutes min überschritten, Editor beendet. Protokoll: $LogFile"
-    }
-    $Watch.Stop()
-    $ExitCode = $Process.ExitCode
+    $ExtraArguments = "-ReportExportPath=`"$ReportDir`""
+    if ($Game) { $ExtraArguments += ' -game -windowed -ForceRes -ResX=2560 -ResY=1440' }
+    elseif (-not $Graphics) { $ExtraArguments += ' -nullrhi' }
+    $Run = Invoke-SLEditor -EngineRoot $EngineRoot -ProjectFile $ProjectFile -Commands "Automation RunTests $Filter;Quit" `
+        -ExtraArguments $ExtraArguments -LogFile $LogFile -TimeoutMinutes $TimeoutMinutes
+    $ExitCode = $Run.ExitCode
 
     $All = @(Read-SLTestReport -ReportDir $ReportDir -LogFile $LogFile)
     $Own = @($All | Where-Object { $_.Name -like 'SL.*' } | Sort-Object Name)
@@ -109,7 +95,7 @@ try {
         $StartLine = $LogText | Where-Object { $_ -match '\(Engine Initialization\) Total time: ([\d.]+) seconds' } | Select-Object -First 1
         if ($StartLine) { Write-Host "Startzeit laut Log: $($StartLine -replace '.*Total time: ([\d.]+) seconds.*', '$1') s" }
     }
-    Write-Host ('Tests bestanden: {0}/{1} | Dauer: {2:N1} s | Editor-Exitcode: {3}' -f ($Own.Count - $Failed.Count), $Own.Count, $Watch.Elapsed.TotalSeconds, $ExitCode)
+    Write-Host ('Tests bestanden: {0}/{1} | Dauer: {2:N1} s | Editor-Exitcode: {3}' -f ($Own.Count - $Failed.Count), $Own.Count, $Run.Seconds, $ExitCode)
     Write-Host "Protokoll: $LogFile"
     Write-Host "Bericht: $ReportDir"
 

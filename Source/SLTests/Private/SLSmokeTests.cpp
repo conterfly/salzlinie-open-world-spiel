@@ -16,6 +16,7 @@
 #if WITH_EDITOR
 #include "Engine/World.h"
 #include "FileHelpers.h"
+#include "SLMapTool.h"
 #include "UObject/Package.h"
 #endif
 
@@ -149,12 +150,12 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(
 
 bool FSLMapLoadsTest::RunTest(const FString& Parameters)
 {
-	const FString MapPackage = TEXT("/Game/SL/World/L_M1");
+	const FString MapPackage = USLMapTool::MapPackageName;
 	constexpr double MaxLoadTimeSec = 10.0;
 
 	if (!FPackageName::DoesPackageExist(MapPackage))
 	{
-		AddError(TEXT("L_M1 fehlt. Im Editor: File > New Level > Open World, speichern als /Game/SL/World/L_M1"));
+		AddError(TEXT("L_M1 fehlt. Editor schliessen und Tools/CreateMap.ps1 ausfuehren"));
 		return false;
 	}
 
@@ -162,7 +163,7 @@ bool FSLMapLoadsTest::RunTest(const FString& Parameters)
 
 	// Fehler im Log während des Ladens zählt das Testsystem selbst als Testfehler.
 	const double StartTimeSec = FPlatformTime::Seconds();
-	const UWorld* const World = UEditorLoadingAndSavingUtils::LoadMap(MapFile);
+	UWorld* const World = UEditorLoadingAndSavingUtils::LoadMap(MapFile);
 	const double LoadTimeSec = FPlatformTime::Seconds() - StartTimeSec;
 
 	if (!TestNotNull(TEXT("L_M1 wurde geladen"), World))
@@ -175,6 +176,11 @@ bool FSLMapLoadsTest::RunTest(const FString& Parameters)
 		FString::Printf(TEXT("Ladezeit %.2f s liegt unter %.0f s"), LoadTimeSec, MaxLoadTimeSec),
 		LoadTimeSec < MaxLoadTimeSec);
 	AddInfo(FString::Printf(TEXT("Ladezeit L_M1: %.2f s"), LoadTimeSec));
+
+	for (const FString& Problem : USLMapTool::FindProblems(*World))
+	{
+		AddError(Problem);
+	}
 
 	return !HasAnyErrors();
 }

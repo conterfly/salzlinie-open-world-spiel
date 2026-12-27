@@ -210,15 +210,16 @@ Datum | Modul | Änderung | betroffene Module
 2026-12-27 | 050 | Tests: FSLEntryTestRig stellt Figur und Auto zusammen auf, FSLTestPlayer kann in eine vorhandene Testwelt kommen, USLTestListener sammelt FSLCrimeEvent | 056, 061, 093
 2026-12-27 | 001 | Neu: `Pruefen.bat` im Hauptordner (Doppelklick) und Tools/Check.ps1. Baut, legt Assets an, startet alle Tests und packt die Protokolle nach Saved/Protokolle/Protokoll_<Zeit>.zip. Mit `-Measure` laufen auch die Grafik- und Messtests | alle
 2026-12-27 | 001 | Alle Skripte finden Unreal Engine 5.9 aus dem Epic Games Launcher jetzt selbst. SL_ENGINE ist nur noch bei einem anderen Ordner nötig | alle
+2026-12-27 | 001 | Neu: `sl.Map.Create` (USLMapTool in SLEditor) und Tools/CreateMap.ps1. Legen L_M1 mit World Partition an, füllen sie mit Gelände (009), Straßenblock (013), Beleuchtung (021) und Startplatz bei X 0, Y 3150, Z 120 und speichern. Eine vorhandene L_M1 bleibt unverändert. Pruefen.bat ruft das Skript nach den Assets auf. SL.Core.001.MapLoads prüft zusätzlich den Inhalt der Karte. USLBlockTool: RoadAboveGroundCm und GetPrototypeCenter() sind jetzt öffentlich | 008, 010
 
 ## Handarbeit offen
 Modul | Schritt | Stand
 --- | --- | ---
-M1 | Alles auf einmal: Editor schließen, im Hauptordner `Pruefen.bat` doppelklicken, das ZIP aus Saved/Protokolle schicken. Ersetzt in allen Zeilen darunter Build.ps1, CreateAssets.ps1 und Test.ps1 | offen
-M1 | Danach L_M1 anlegen und füllen (Schritte bei 001, 009, 013, 021), dann `Pruefen.bat -Measure` in einem Terminal starten und das neue ZIP schicken | offen
+M1 | Alles auf einmal: Editor schließen, im Hauptordner `Pruefen.bat` doppelklicken, das ZIP aus Saved/Protokolle schicken. Legt auch die Karte L_M1 an und füllt sie. Ersetzt in allen Zeilen darunter Build.ps1, CreateAssets.ps1, CreateMap.ps1 und Test.ps1 | offen
+M1 | Wenn dieser Lauf grün ist: `Pruefen.bat -Measure` in einem Terminal starten (Messungen auf der Grafikkarte) und das neue ZIP schicken | offen
 001 | Unreal Engine 5.9 mit „Engine Source“ installieren. `setx SL_ENGINE "<Engine-Ordner>"` nur, wenn die Skripte sie nicht finden | offen
 001 | `git lfs install`, dann Tools/Build.ps1 ausführen | offen
-001 | Karte /Game/SL/World/L_M1 anlegen (File > New Level > Open World) | offen
+001 | Karte /Game/SL/World/L_M1 anlegen (File > New Level > Open World) | entfällt, macht Tools/CreateMap.ps1
 001 | Project Settings prüfen: Maps & Modes auf L_M1, Rendering mit Lumen, Virtual Shadow Maps und Substrate | offen
 001 | Tools/Test.ps1 und Tools/Package.ps1 ausführen, Protokolle schicken | offen
 002 | DA_ClockSettings legt jetzt Tools/CreateAssets.ps1 an (siehe 003). Von Hand: /Game/SL/Core/002_Architektur > Rechtsklick > Miscellaneous > Data Asset > SLClockSettings, Werte 8 und 48 | offen
@@ -234,25 +235,25 @@ M1 | Danach L_M1 anlegen und füllen (Schritte bei 001, 009, 013, 021), dann `Pr
 006 | Content Browser > Rechtsklick auf /Game/SL > Validate Assets in Folder, Ergebnis muss 0 Fehler sein | offen
 006 | Tools/Test.ps1 -Filter SL.Core.006 ausführen, Protokoll schicken | offen
 009 | Tools/Build.ps1, Editor schließen, dann Tools/CreateAssets.ps1. Legt 8 PM_*, 8 LI_*, DA_SurfaceTable in /Game/SL/World/009_Terrain an, das Bodenmaterial kommt seit 025 aus /Game/SL/Render/025_Materialien | offen
-009 | L_M1 öffnen. Outliner > Suche „Landscape“ > alle Treffer löschen (die Vorlage „Open World“ bringt ein eigenes Gelände mit) | offen
-009 | Unten in der Konsole (Cmd) `sl.Heightmap.Import` eingeben, dann Build > Build Nanite Data, dann File > Save All | offen
-009 | PlayerStart in L_M1 auf X 0, Y 0, Z 100 setzen, speichern | offen
+009 | L_M1 öffnen. Outliner > Suche „Landscape“ > alle Treffer löschen (die Vorlage „Open World“ bringt ein eigenes Gelände mit) | entfällt, macht Tools/CreateMap.ps1
+009 | Unten in der Konsole (Cmd) `sl.Heightmap.Import` eingeben, dann Build > Build Nanite Data, dann File > Save All | entfällt, macht Tools/CreateMap.ps1
+009 | PlayerStart in L_M1 auf X 0, Y 0, Z 100 setzen, speichern | entfällt, macht Tools/CreateMap.ps1
 009 | In der Konsole `sl.Heightmap.Check` eingeben, Ergebnis muss „Gelaende in Ordnung“ sein | offen
 009 | Play drücken, `sl.Surface.Debug 1` eingeben, die 8 Testfelder abfliegen (X -80 bis 80 m, Y 115 bis 135 m, je 20 m von Asphalt bis Schlamm) | offen
 009 | Tools/Test.ps1 -Filter SL.World.009 ausführen, Protokoll schicken | offen
 009 | Freiwillig: 8 Megascans-Böden über Fab laden (2K, je BaseColor, Normal, ORM), Lizenz in Docs/LICENSES.csv eintragen, in MI_Landscape (025) bei `<Name>_BaseColor`, `_Normal`, `_ORM` zuweisen, `<Name>_Color` auf Weiß. Vorher Punkt 16 lesen (öffentliches Repository) | freiwillig, seit 025 gibt es berechnete Texturen
 009 | Figur und Auto erreichen jeden Punkt der Bauzone | offen, sinnvoll ab Modul 029 und 041
 013 | Tools/Build.ps1, Editor schließen, dann Tools/CreateAssets.ps1. Legt 97 Assets in /Game/SL/World/013_Gebaeude an: 62 SM_*, 22 MI_*, DA_BuildingKit und DA_Building_PH_01 bis _12 | offen
-013 | L_M1 öffnen (Gelände aus 009 muss schon da sein). In der Konsole `sl.Block.Build` eingeben, dann File > Save All | offen
-013 | PlayerStart in L_M1 auf X 0, Y 3150, Z 120 setzen, speichern. Der alte Platz aus 009 liegt jetzt im geschlossenen Innenhof | offen
+013 | L_M1 öffnen (Gelände aus 009 muss schon da sein). In der Konsole `sl.Block.Build` eingeben, dann File > Save All | entfällt, macht Tools/CreateMap.ps1
+013 | PlayerStart in L_M1 auf X 0, Y 3150, Z 120 setzen, speichern. Der alte Platz aus 009 liegt jetzt im geschlossenen Innenhof | entfällt, macht Tools/CreateMap.ps1
 013 | Play drücken und einmal um den Block fliegen: keine Lücke, keine schwebenden Teile, Zimmer hinter den Fenstern verschieben sich richtig mit der Kamera | offen
 013 | Ansichtsmodus > Nanite Visualization > Overview: alle Teile außer der Schrift auf den Schildern müssen erscheinen | offen
 013 | Tools/Test.ps1 -Filter SL.World.013 -Graphics ausführen, Protokoll schicken. Ohne -Graphics prüft NaniteCoverage nur die Einstellung, nicht die Nanite-Daten | offen
 013 | Freiwillig: Megascans für Backstein, Putz, Beton, Asphalt und Gehweg laden (2K), Lizenz in Docs/LICENSES.csv eintragen, in den MI_* bei BaseColor, Normal und ORM zuweisen, Color und SecondColor auf Weiß. Vorher Punkt 16 lesen (öffentliches Repository) | freiwillig, seit 025 gibt es berechnete Texturen
 013 | Türen und Bordsteine mit Figur und Auto vergleichen | offen, sinnvoll ab Modul 029 und 041
 021 | Tools/Build.ps1, Editor schließen, dann Tools/CreateAssets.ps1. Legt DA_LightSettings und BP_SkyRig in /Game/SL/Render/021_Beleuchtung an | offen
-021 | L_M1 öffnen. Im Outliner alle vorhandenen Lichter löschen (die Vorlage „Open World“ bringt sie mit): DirectionalLight, SkyLight, SkyAtmosphere, ExponentialHeightFog, VolumetricCloud, SM_SkySphere | offen
-021 | In der Konsole `sl.Light.Setup` eingeben, dann File > Save All. Der Befehl stellt BP_SkyRig und PostProcessBase auf. Stehen noch fremde Lichter in der Karte, nennt er ihre Namen | offen
+021 | L_M1 öffnen. Im Outliner alle vorhandenen Lichter löschen (die Vorlage „Open World“ bringt sie mit): DirectionalLight, SkyLight, SkyAtmosphere, ExponentialHeightFog, VolumetricCloud, SM_SkySphere | entfällt, macht Tools/CreateMap.ps1
+021 | In der Konsole `sl.Light.Setup` eingeben, dann File > Save All. Der Befehl stellt BP_SkyRig und PostProcessBase auf. Stehen noch fremde Lichter in der Karte, nennt er ihre Namen | entfällt, macht Tools/CreateMap.ps1
 021 | Project Settings > Rendering prüfen: „Extend default luminance range in Auto Exposure settings“ ist an (steht schon in DefaultEngine.ini) | offen
 021 | Play drücken, `sl.Time.Scale 60` eingeben, einen Spieltag (48 s) ansehen: kein Flackern, keine schwarzen Bilder. Danach `sl.Time.Scale 1` | offen
 021 | Innenhof: `sl.Time.Set 12`, dann `sl.Time.Set 19`. Das indirekte Licht muss in höchstens 0,5 s folgen | offen
@@ -475,8 +476,10 @@ Nr | [PRÜFEN] oder Fehler | Modul | Entscheidung
 166 | Zwei Tests mehr als verlangt: RescueExit (Dach, Brücke) und Endurance (50 Ein- und Ausstiege, Rechenzeit) | 050 | Zählen nicht zu den 6 Tests des Moduls
 167 | M1 ist fertig geschrieben, aber nichts davon lief bisher in Unreal | 001 bis 050 | Laut Master müssen alle M1-Module gebaut und getestet sein, bevor M2 beginnt. Zuerst Tools/Build.ps1, dann Tools/CreateAssets.ps1, dann Tools/Test.ps1
 168 | Vor dem ersten Build ist der M1-Code mit den Headern von UE 5.8.4 verglichen: 214 Header, 213 Überschreibungen, 1.087 Funktionen (799 eindeutig gleich), 1.032 Zugriffsrechte, 826 Exporte, 224 Textausgaben | 001 bis 050 | Gefunden und behoben: ein Header, den es nicht gibt (Algo/LowerBound.h in SLLightSettings.cpp), zwei fehlende Includes, drei verdeckte Namen, die im Unity Build Fehler wären. 282 der Funktionen hatten im Vergleich kein Gegenstück, meist FString, FVector und Container. 5.9 kann trotzdem abweichen, das zeigt erst der echte Build
-169 | „Weiter“ kam am Ende von M1 ohne Protokoll | 004 | Modul 004 bleibt offen. Teil 1, Regel 5 verlangt zuerst Build und Tests aller M1-Module
-170 | Tools/Check.ps1 lief hier nur mit einer nachgestellten Engine unter PowerShell 7 auf Linux: alles grün, Build rot, Test rot, Engine fehlt, Leerzeichen im Pfad | 001 | Unter Windows PowerShell 5.1 zeigt es der erste Lauf
+169 | „Weiter“ kam am Ende von M1 zweimal ohne Protokoll | 004 | Modul 004 bleibt offen. Teil 1, Regel 5 verlangt zuerst Build und Tests aller M1-Module
+170 | Tools/Check.ps1 und Tools/CreateMap.ps1 liefen hier nur mit einer nachgestellten Engine unter PowerShell 7 auf Linux: alles grün, Build rot, Test rot, Karte rot, Engine fehlt, Leerzeichen im Pfad | 001 | Unter Windows PowerShell 5.1 zeigt es der erste Lauf
+171 | In L_M1 ist das Nachladen (Enable Streaming) ausgeschaltet, weil M1 eine vollständig geladene Karte verlangt (Teil 2, 3.1). Die Vorlage „Open World“ hätte es eingeschaltet | 010 | Modul 010 schaltet es ein und passt dann USLMapTool::FindProblems an, sonst wird SL.Core.001.MapLoads rot
+172 | `sl.Map.Create` lief nur in der Nachbildung: 17 Actors, Startplatz frei und 11 cm über dem Gehweg, alle Fehlerfälle gemeldet | 001, 009, 013, 021 | [PRÜFEN] in 5.9: Bau der Nanite-Daten des Geländes direkt nach dem Import und Speichern der Karte ohne Rückfrage. Fehlen die Nanite-Daten, nennt das Protokoll die zwei Klicks dafür
 
 ## Nächster Schritt
-M1 ist komplett geschrieben und mit den Engine-Headern verglichen. Jetzt auf dem Rechner mit Unreal `Pruefen.bat` starten und das ZIP aus Saved/Protokolle schicken. Fehler daraus kommen zuerst. Danach beginnt M2 mit Modul 004.
+M1 ist komplett geschrieben und mit den Engine-Headern verglichen. Jetzt auf dem Rechner mit Unreal `Pruefen.bat` starten (baut, legt Assets und Karte an, testet) und das ZIP aus Saved/Protokolle schicken. Fehler daraus kommen zuerst. Danach beginnt M2 mit Modul 004.

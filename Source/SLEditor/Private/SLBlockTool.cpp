@@ -14,9 +14,6 @@
 
 namespace
 {
-	/** So hoch liegt die Fahrbahn über dem Gelände, sonst flimmern beide Flächen. */
-	constexpr double RoadAboveGroundCm = 3.0;
-
 	void RunBuild(UWorld* World)
 	{
 		if (World == nullptr || World->WorldType != EWorldType::Editor)
@@ -26,7 +23,7 @@ namespace
 		}
 		const TArray<const USLBuildingDef*> Buildings = USLBlockTool::LoadBuildings();
 		FString Problem = TEXT("Assets fehlen. Editor schliessen und Tools/CreateAssets.ps1 ausfuehren");
-		if (Buildings.IsEmpty() || USLBlockTool::Build(*World, FVector(0.0, 0.0, RoadAboveGroundCm), Buildings, Problem) == nullptr)
+		if (Buildings.IsEmpty() || USLBlockTool::Build(*World, USLBlockTool::GetPrototypeCenter(), Buildings, Problem) == nullptr)
 		{
 			UE_LOG(LogSLEditor, Error, TEXT("Strassenblock nicht angelegt: %s"), *Problem);
 			return;

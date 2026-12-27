@@ -1,0 +1,242 @@
+#include "SLMapTool.h"
+
+#include "CollisionQueryParams.h"
+#include "CollisionShape.h"
+#include "Components/CapsuleComponent.h"
+#include "Editor.h"
+#include "Engine/World.h"
+#include "EngineUtils.h"
+#include "FileHelpers.h"
+#include "GameFramework/PlayerStart.h"
+#include "HAL/IConsoleManager.h"
+#include "HAL/PlatformMisc.h"
+#include "HAL/PlatformTime.h"
+#include "Landscape.h"
+#include "LandscapeEditTypes.h"
+#include "LandscapeSubsystem.h"
+#include "Misc/App.h"
+#include "SLAssetWriter.h"
+#include "SLBlockTool.h"
+#include "SLBuilding.h"
+#include "SLBuildingTypes.h"
+#include "SLHeightmapTool.h"
+#include "SLLightAssets.h"
+#include "SLLightTool.h"
+#include "SLLog.h"
+#include "SLPostProcessBase.h"
+#include "SLSkyRig.h"
+#include "SLStreetBlock.h"
+#include "UObject/WeakObjectPtrTemplates.h"
+#include "WorldPartition/WorldPartition.h"
+
+namespace
+{
+	/** Halbe Höhe der Kapsel von APlayerStart und Luft darunter, damit der Editor keinen Platzmangel meldet. */
+	constexpr double StartHalfHeightCm = 92.0;
+	constexpr double StartGapCm = 11.0;
+
+	/** So tief sucht die Prüfung den Boden unter dem Startplatz. */
+	constexpr double MaxStartDropCm = 50.0;
+
+	const TCHAR* const RunAssetScript = TEXT("Editor schliessen und Tools/CreateAssets.ps1 ausfuehren");
+
+	void RunCreateMap(const TArray<FString>& Arguments)
+	{
+		const double StartTimeSec = FPlatformTime::Seconds();
+		FString Problem;
+		const bool bCreated = USLMapTool::Create(Problem);
+		if (bCreated)
+		{
+			UE_LOG(LogSLEditor, Display, TEXT("Karte angelegt: %s, Dauer %.1f s"), USLMapTool::MapPackageName, FPlatformTime::Seconds() - StartTimeSec);
+		}
+		else
+		{
+			UE_LOG(LogSLEditor, Error, TEXT("Karte nicht angelegt: %s"), *Problem);
+		}
+
+		if (Arguments.Contains(TEXT("Quit")))
+		{
+			FPlatformMisc::RequestExitWithStatus(/*Force*/ false, bCreated ? 0 : 1, TEXT("sl.Map.Create"));
+		}
+	}
+
+	const FAutoConsoleCommand CreateMapCommand(
+		TEXT("sl.Map.Create"),
+		TEXT("Legt L_M1 mit Gelaende, Strassenblock und Beleuchtung an, wenn es sie noch nicht gibt. Quit beendet danach den Editor"),
+		FConsoleCommandWithArgsDelegate::CreateStatic(&RunCreateMap));
+
+	/** Baut die Nanite-Daten wie Build > Build Nanite Data. */
+	void BuildLandscapeNanite(UWorld& World, const ALandscape& Landscape)
+	{
+		// [PRÜFEN: Aufruf in 5.9] Ohne Nanite-Daten bleibt das Gelände sichtbar, nur gröber.
+		if (ULandscapeSubsystem* const Subsystem = World.GetSubsystem<ULandscapeSubsystem>())
+		{
+			Subsystem->BuildNanite(UE::Landscape::EBuildFlags::None);
+		}
+		if (!Landscape.IsNaniteMeshUpToDate())
+		{
+			UE_LOG(LogSLEditor, Warning, TEXT("Nanite-Daten des Gelaendes fehlen. In L_M1 Build > Build Nanite Data, dann File > Save All"));
+		}
+	}
+
+	bool AddPlayerStart(UWorld& World)
+	{
+		APlayerStart* const Start = World.SpawnActor<APlayerStart>(USLMapTool::GetStartLocation(), FRotator::ZeroRotator);
+		if (Start == nullptr)
+		{
+			return false;
+		}
+		// Der Startplatz muss geladen sein, bevor es eine Figur gibt, um die herum die Karte nachlädt.
+		Start->SetIsSpatiallyLoaded(false);
+		Start->SetActorLabel(TEXT("PlayerStart"));
+		return true;
+	}
+
+	template <typename ActorType>
+	void CheckCount(UWorld& World, const TCHAR* Name, int32 ExpectedCount, TArray<FString>& OutProblems)
+	{
+		int32 Count = 0;
+		for (TActorIterator<ActorType> It(&World); It; ++It)
+		{
+			++Count;
+		}
+		if (Count != ExpectedCount)
+		{
+			OutProblems.Add(FString::Printf(TEXT("%s: %d in der Karte, erwartet %d"), Name, Count, ExpectedCount));
+		}
+	}
+
+	void CheckPlayerStart(UWorld& World, const APlayerStart& Start, TArray<FString>& OutProblems)
+	{
+		const FVector Location = Start.GetActorLocation();
+		const FCollisionShape Body = Start.GetCapsuleComponent()->GetCollisionShape();
+		const FCollisionQueryParams Params(SCENE_QUERY_STAT(SLPlayerStart), /*bTraceComplex*/ false, &Start);
+		if (World.OverlapBlockingTestByChannel(Location, FQuat::Identity, ECC_Pawn, Body, Params))
+		{
+			OutProblems.Add(FString::Printf(TEXT("%s steckt in einem Hindernis"), *Start.GetActorLabel()));
+		}
+		const FVector Lowest = Location - FVector(0.0, 0.0, Body.GetCapsuleHalfHeight() + MaxStartDropCm);
+		if (!World.LineTraceTestByChannel(Location, Lowest, ECC_Pawn, Params))
+		{
+			OutProblems.Add(FString::Printf(TEXT("%s hat keinen Boden unter sich"), *Start.GetActorLabel()));
+		}
+	}
+}
+
+FVector USLMapTool::GetStartLocation()
+{
+	const double OutwardCm = FSLStreetDims::BlockWidthCm / 2.0 + FSLStreetDims::SidewalkWidthCm / 2.0;
+	const double GroundCm = USLBlockTool::RoadAboveGroundCm + FSLStreetDims::CurbHeightCm;
+	return FVector(0.0, OutwardCm, GroundCm + StartHalfHeightCm + StartGapCm);
+}
+
+bool USLMapTool::Fill(UWorld& World, FString& OutProblem)
+{
+	FSLTerrainMaps Maps;
+	if (!USLHeightmapTool::LoadPrototypeMaps(Maps, OutProblem))
+	{
+		return false;
+	}
+	const ALandscape* const Landscape = USLHeightmapTool::Import(World, Maps, FSLTerrainSpec(), OutProblem);
+	if (Landscape == nullptr)
+	{
+		return false;
+	}
+	BuildLandscapeNanite(World, *Landscape);
+
+	const TArray<const USLBuildingDef*> Buildings = USLBlockTool::LoadBuildings();
+	if (Buildings.IsEmpty())
+	{
+		OutProblem = FString::Printf(TEXT("Gebaeude fehlen. %s"), RunAssetScript);
+		return false;
+	}
+	if (USLBlockTool::Build(World, USLBlockTool::GetPrototypeCenter(), Buildings, OutProblem) == nullptr)
+	{
+		return false;
+	}
+
+	UClass* const SkyRigClass = FSLLightAssets::LoadSkyRigClass();
+	if (SkyRigClass == nullptr)
+	{
+		OutProblem = FString::Printf(TEXT("BP_SkyRig fehlt. %s"), RunAssetScript);
+		return false;
+	}
+	if (!USLLightTool::SetUp(World, *SkyRigClass, OutProblem))
+	{
+		return false;
+	}
+
+	if (!AddPlayerStart(World))
+	{
+		OutProblem = TEXT("Der Editor legt keinen PlayerStart an");
+		return false;
+	}
+	return true;
+}
+
+bool USLMapTool::Create(FString& OutProblem)
+{
+	if (FSLAssetWriter::Exists(MapPackageName))
+	{
+		OutProblem = TEXT("L_M1 gibt es schon, sie bleibt unveraendert");
+		return false;
+	}
+	if (GEditor == nullptr || GEditor->PlayWorld != nullptr)
+	{
+		OutProblem = TEXT("Nur im Editor und bei beendetem Spieltest moeglich");
+		return false;
+	}
+
+	// Mit Rückfrage, falls in der geöffneten Karte noch ungespeicherte Arbeit steckt.
+	const TWeakObjectPtr<UWorld> OldWorld = GEditor->GetEditorWorldContext().World();
+	GEditor->CreateNewMapForEditing(/*bPromptUserToSave*/ !FApp::IsUnattended(), /*bIsPartitionedWorld*/ true);
+	UWorld* const World = GEditor->GetEditorWorldContext().World();
+	if (World == nullptr || OldWorld == World || !World->IsPartitionedWorld())
+	{
+		OutProblem = TEXT("Der Editor hat keine neue Karte geoeffnet");
+		return false;
+	}
+	// In M1 ist die Karte vollständig geladen, Modul 010 schaltet das Nachladen ein (Master 3.1).
+	World->GetWorldPartition()->SetEnableStreaming(false);
+
+	if (!Fill(*World, OutProblem))
+	{
+		return false;
+	}
+	if (!UEditorLoadingAndSavingUtils::SaveMap(World, MapPackageName))
+	{
+		OutProblem = TEXT("L_M1 ist nicht speicherbar. Schreibrechte und freien Speicherplatz pruefen");
+		return false;
+	}
+	return true;
+}
+
+TArray<FString> USLMapTool::FindProblems(UWorld& World)
+{
+	TArray<FString> Problems;
+	const UWorldPartition* const Partition = World.GetWorldPartition();
+	if (Partition == nullptr)
+	{
+		Problems.Add(TEXT("Die Karte hat kein World Partition"));
+	}
+	else if (Partition->IsStreamingEnabled())
+	{
+		Problems.Add(TEXT("In M1 muss die Karte ganz geladen sein. World Settings > World Partition Setup > Enable Streaming ausschalten"));
+	}
+
+	CheckCount<ALandscape>(World, TEXT("Gelaende"), 1, Problems);
+	CheckCount<ASLStreetBlock>(World, TEXT("Strassenblock"), 1, Problems);
+	CheckCount<ASLBuilding>(World, TEXT("Gebaeude"), USLBlockTool::BuildingCount, Problems);
+	CheckCount<ASLSkyRig>(World, TEXT("BP_SkyRig"), 1, Problems);
+	CheckCount<ASLPostProcessBase>(World, TEXT("PostProcessBase"), 1, Problems);
+	CheckCount<APlayerStart>(World, TEXT("PlayerStart"), 1, Problems);
+	for (const FString& Name : USLLightTool::FindForeignLights(World))
+	{
+		Problems.Add(FString::Printf(TEXT("Fremdes Licht: %s"), *Name));
+	}
+	for (TActorIterator<APlayerStart> It(&World); It; ++It)
+	{
+		CheckPlayerStart(World, **It, Problems);
+	}
+	return Problems;
+}

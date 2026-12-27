@@ -17,6 +17,7 @@
 #include "PhysicalMaterials/PhysicalMaterial.h"
 #include "PhysicsEngine/PhysicsSettings.h"
 #include "SLHeightmapTool.h"
+#include "SLMapTool.h"
 #include "SLServices.h"
 #include "SLSurfaceSubsystem.h"
 #include "SLSurfaceTypes.h"
@@ -263,10 +264,10 @@ bool FSLHeightMatchTest::RunTest(const FString& Parameters)
 		AddError(MapProblem);
 	}
 
-	const FString MapPackage = TEXT("/Game/SL/World/L_M1");
+	const FString MapPackage = USLMapTool::MapPackageName;
 	if (!FPackageName::DoesPackageExist(MapPackage))
 	{
-		AddError(TEXT("L_M1 fehlt. Im Editor: File > New Level > Open World, speichern als /Game/SL/World/L_M1"));
+		AddError(TEXT("L_M1 fehlt. Editor schliessen und Tools/CreateMap.ps1 ausfuehren"));
 		return false;
 	}
 	UWorld* const World = UEditorLoadingAndSavingUtils::LoadMap(

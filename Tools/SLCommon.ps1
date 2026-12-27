@@ -1,4 +1,4 @@
-﻿# Gemeinsame Funktionen für Build.ps1, Test.ps1, Check.ps1, Package.ps1, CreateAssets.ps1 und ImportCsv.ps1.
+﻿# Gemeinsame Funktionen aller Skripte in diesem Ordner.
 # Läuft in Windows PowerShell 5.1 und PowerShell 7. Datei als UTF-8 mit BOM speichern,
 # sonst liest PowerShell 5.1 die Umlaute falsch.
 
@@ -165,6 +165,34 @@ function Invoke-SLCommandlet {
         ExitCode = $Result.ExitCode
         Summary  = if ($Summary) { [regex]::Match($Summary, $SummaryPattern).Value } else { '' }
         Errors   = $Result.Errors
+    }
+}
+
+function Invoke-SLEditor {
+    # Startet den ganzen Editor, führt Konsolenbefehle aus und wartet auf sein Ende. Liefert Exitcode und Dauer.
+    param([string]$EngineRoot, [System.IO.FileInfo]$ProjectFile, [string]$Commands, [string]$ExtraArguments = '',
+        [string]$LogFile, [int]$TimeoutMinutes)
+
+    $EditorExe = Join-Path $EngineRoot 'Engine/Binaries/Win64/UnrealEditor-Cmd.exe'
+    if (-not (Test-Path -LiteralPath $EditorExe)) { throw "UnrealEditor-Cmd.exe fehlt: $EditorExe" }
+
+    # Eine fertige Zeichenkette, weil Unreal die Anführungszeichen genau an dieser Stelle erwartet.
+    $Arguments = "`"$($ProjectFile.FullName)`" -ExecCmds=`"$Commands`" -unattended -nopause -nosplash -log -stdout" +
+        " -abslog=`"$LogFile`" $ExtraArguments".TrimEnd()
+    Write-Host "Starte: $EditorExe $Arguments"
+    $StartInfo = New-Object System.Diagnostics.ProcessStartInfo($EditorExe, $Arguments)
+    $StartInfo.UseShellExecute = $false
+    $StartInfo.WorkingDirectory = $ProjectFile.DirectoryName
+    $Watch = [System.Diagnostics.Stopwatch]::StartNew()
+    $Process = [System.Diagnostics.Process]::Start($StartInfo)
+    if (-not $Process.WaitForExit($TimeoutMinutes * 60 * 1000)) {
+        $Process.Kill()
+        throw "Zeitgrenze von $TimeoutMinutes min überschritten, Editor beendet. Protokoll: $LogFile"
+    }
+    $Watch.Stop()
+    return [pscustomobject]@{
+        ExitCode = $Process.ExitCode
+        Seconds  = $Watch.Elapsed.TotalSeconds
     }
 }
 

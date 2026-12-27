@@ -22,6 +22,12 @@ public:
 	/** Gebäude des Blocks (Modul 013). */
 	static constexpr int32 BuildingCount = 12;
 
+	/** So hoch liegt die Fahrbahn über dem Gelände, sonst flimmern beide Flächen. */
+	static constexpr double RoadAboveGroundCm = 3.0;
+
+	/** Mitte des Blocks in L_M1. */
+	static FVector GetPrototypeCenter() { return FVector(0.0, 0.0, RoadAboveGroundCm); }
+
 	/** Lädt DA_Building_PH_01 bis _12. Leer mit Log-Fehler, wenn eins fehlt. */
 	static TArray<const USLBuildingDef*> LoadBuildings();
 

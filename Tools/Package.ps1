@@ -63,7 +63,7 @@ try {
 
     $MapFile = Join-Path $ProjectFile.DirectoryName ($Map -replace '^/Game/', 'Content/')
     if (-not (Test-Path -LiteralPath "$MapFile.umap")) {
-        throw "Karte fehlt: $MapFile.umap. Im Editor: File > New Level > Open World, speichern als $Map"
+        throw "Karte fehlt: $MapFile.umap. L_M1 legt Tools\CreateMap.ps1 an."
     }
 
     $Name = "Package_$Configuration"

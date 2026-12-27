@@ -1,6 +1,6 @@
 ﻿<#
 .SYNOPSIS
-    Baut das Projekt, legt fehlende Assets an, startet die Tests und packt alle Protokolle in ein ZIP.
+    Baut das Projekt, legt fehlende Assets und die Karte L_M1 an, startet die Tests und packt alle Protokolle in ein ZIP.
     Bricht beim ersten Fehler ab, das ZIP entsteht trotzdem. Exitcode 0, wenn alles grün ist, sonst 1.
 .EXAMPLE
     powershell -ExecutionPolicy Bypass -File Tools\Check.ps1
@@ -13,7 +13,7 @@ param(
     [string]$Engine = $env:SL_ENGINE,
     # .uproject-Datei, Standard ist Salzlinie.uproject
     [string]$Project = '',
-    # Zusätzlich die Tests mit Grafikkarte und die Messflüge. Braucht L_M1 und rund 20 min.
+    # Zusätzlich die Tests mit Grafikkarte und die Messflüge, rund 20 min länger.
     [switch]$Measure
 )
 
@@ -47,6 +47,7 @@ try {
     $Steps = @(
         @{ Name = 'Bauen'; Script = 'Build.ps1'; Arguments = @(); Required = $true }
         @{ Name = 'Assets anlegen'; Script = 'CreateAssets.ps1'; Arguments = @(); Required = $true }
+        @{ Name = 'Karte anlegen'; Script = 'CreateMap.ps1'; Arguments = @(); Required = $false }
         @{ Name = 'Tests'; Script = 'Test.ps1'; Arguments = @(); Required = $false }
     )
     if ($Measure) {
