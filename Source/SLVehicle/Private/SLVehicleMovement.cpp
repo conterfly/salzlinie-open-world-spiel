@@ -1,0 +1,355 @@
+#include "SLVehicleMovement.h"
+
+#include "Camera/PlayerCameraManager.h"
+#include "Components/PrimitiveComponent.h"
+#include "DrawDebugHelpers.h"
+#include "Engine/World.h"
+#include "GameFramework/PlayerController.h"
+#include "HAL/IConsoleManager.h"
+#include "Interfaces/SLSurfaceQuery.h"
+#include "Interfaces/SLWeather.h"
+#include "Physics/PhysicsInterfaceCore.h"
+#include "PhysicalMaterials/PhysicalMaterial.h"
+#include "PhysicsEngine/BodyInstance.h"
+#include "SLEventBus.h"
+#include "SLGameplayTags.h"
+#include "SLServices.h"
+#include "SLVehicleCsv.h"
+#include "SLVehiclePhys.h"
+#include "SLVehicleSimulation.h"
+#include "SLVehicleUnits.h"
+#include "SLWheelFront.h"
+#include "SLWheelRear.h"
+#include "StructUtils/InstancedStruct.h"
+
+namespace
+{
+	/** Teilschritte je Physik-Schritt. Unter 2 wird der Reifenschlupf beim Anfahren zu grob. */
+	constexpr int32 NearSubsteps = 4;
+	constexpr int32 FarSubsteps = 2;
+
+	/** Ferne Autos suchen den Boden in jedem zweiten Physik-Schritt und den Untergrund seltener. */
+	constexpr int32 FarTraceInterval = 2;
+	constexpr int32 FarSurfaceInterval = 4;
+
+	/** Steht das Auto so lange so still, legt die Physik es schlafen. Dann kostet es nichts. */
+	constexpr float SleepAfterSec = 1.0f;
+	constexpr double StillCmPerSec = 2.0;
+	constexpr double StillRadPerSec = 0.02;
+
+	/** Kleinere Eingaben wecken ein stehendes Auto nicht. */
+	constexpr double WakeThrottle = 0.02;
+	constexpr double WakeSteer = 0.005;
+
+#if ENABLE_DRAW_DEBUG
+	TAutoConsoleVariable<int32> CVarDebug(
+		TEXT("sl.Vehicle.Debug"), 0,
+		TEXT("1 zeichnet Radlast, Reifenkraft und Rutschen je Rad"),
+		ECVF_Cheat);
+
+	/** So lang ist der Pfeil für eine Last von 1000 N. */
+	constexpr double DebugCmPerKn = 15.0;
+#endif
+
+	float CleanInput(float Value, float Min)
+	{
+		return FMath::IsFinite(Value) ? FMath::Clamp(Value, Min, 1.0f) : 0.0f;
+	}
+}
+
+USLVehicleMovement::USLVehicleMovement(const FObjectInitializer& ObjectInitializer)
+	: Super(ObjectInitializer)
+	, Exchange(MakeShared<FSLVehicleExchange>())
+{
+	// Einzelspieler, es gibt nichts abzugleichen.
+	SetIsReplicatedByDefault(false);
+
+	// Motor, Federung und Reibung des Plugins bleiben aus, FSLVehicleDynamics rechnet sie.
+	bMechanicalSimEnabled = false;
+	bSuspensionEnabled = false;
+	bWheelFrictionEnabled = false;
+
+	// Reihenfolge wie in FSLVehicleSpec: vorn links, vorn rechts, hinten links, hinten rechts
+	AddWheel(USLWheelFront::StaticClass(), TEXT("Wheel_FL"));
+	AddWheel(USLWheelFront::StaticClass(), TEXT("Wheel_FR"));
+	AddWheel(USLWheelRear::StaticClass(), TEXT("Wheel_RL"));
+	AddWheel(USLWheelRear::StaticClass(), TEXT("Wheel_RR"));
+}
+
+void USLVehicleMovement::AddWheel(const TSubclassOf<UChaosVehicleWheel>& Class, const FName& Bone)
+{
+	FChaosWheelSetup& Setup = WheelSetups.AddDefaulted_GetRef();
+	Setup.WheelClass = Class;
+	Setup.BoneName = Bone;
+}
+
+void USLVehicleMovement::ApplyPhys(const USLVehiclePhys& NewPhys)
+{
+	Phys = &NewPhys;
+	Spec = FSLVehicleSpec::Make(NewPhys);
+	bAbs = NewPhys.bAbs;
+	bTractionControl = NewPhys.bTractionControl;
+	if (!ensureMsgf(Spec.Wheels.Num() == WheelSetups.Num(), TEXT("Zahl der Raeder in Kennwerten und Fahrphysik ist verschieden")))
+	{
+		return;
+	}
+	for (int32 Index = 0; Index < WheelSetups.Num(); ++Index)
+	{
+		WheelSetups[Index].AdditionalOffset = (Spec.MassCenterM + Spec.Wheels[Index].MountM) * SLVehicleUnits::CmPerM;
+	}
+	Surfaces.SetNum(Spec.Wheels.Num());
+	SurfaceMaterials.SetNum(Spec.Wheels.Num());
+	Mass = static_cast<float>(Spec.MassKg);
+
+	if (IsPhysicsStateCreated())
+	{
+		RecreatePhysicsState();
+	}
+}
+
+TUniquePtr<Chaos::FSimpleWheeledVehicle> USLVehicleMovement::CreatePhysicsVehicle()
+{
+	if (Phys == nullptr)
+	{
+		ApplyPhys(*GetDefault<USLVehiclePhys>());
+	}
+	SendOrders();
+
+	// Kein Super: Die Radklasse des Plugins würde hier ihre eigene Simulation anlegen.
+	VehicleSimulationPT = MakeUnique<FSLVehicleSimulation>(Spec, Exchange, GetOwner());
+	return UChaosVehicleMovementComponent::CreatePhysicsVehicle();
+}
+
+void USLVehicleMovement::SetupVehicleMass()
+{
+	// Kein Super: Das Plugin schätzt die Trägheit aus der Form, hier gelten die Werte aus USLVehiclePhys.
+	FBodyInstance* const Body = GetBodyInstance();
+	if (Body == nullptr)
+	{
+		return;
+	}
+	// Die Engine rechnet die Masse neu, z. B. wenn etwas angeschweißt wird. Danach gelten wieder unsere Werte.
+	Body->OnRecalculatedMassProperties().RemoveAll(this);
+	Body->OnRecalculatedMassProperties().AddUObject(this, &USLVehicleMovement::SetMassProperties);
+	SetMassProperties(Body);
+}
+
+void USLVehicleMovement::SetMassProperties(FBodyInstance* Body)
+{
+	if (Body == nullptr || !FPhysicsInterface::IsValid(Body->GetPhysicsActor()) || !FPhysicsInterface::IsRigidBody(Body->GetPhysicsActor()))
+	{
+		return;
+	}
+	FPhysicsCommand::ExecuteWrite(Body->GetPhysicsActor(), [this](const FPhysicsActorHandle& Actor)
+	{
+		FPhysicsInterface::SetComLocalPose_AssumesLocked(Actor, FTransform(Spec.MassCenterM * SLVehicleUnits::CmPerM));
+		FPhysicsInterface::SetMassSpaceInertiaTensor_AssumesLocked(Actor, Spec.InertiaKgM2 * SLVehicleUnits::ChaosPerNm);
+		FPhysicsInterface::SetMass_AssumesLocked(Actor, static_cast<float>(Spec.MassKg));
+	});
+}
+
+void USLVehicleMovement::FixupSkeletalMesh()
+{
+	// Kein Super: Es würde Federungen des Plugins an die Räder hängen.
+}
+
+void USLVehicleMovement::BeginPlay()
+{
+	Super::BeginPlay();
+	WindMs = USLServices::Find<ISLWeather>(this)->GetWeather().WindMs;
+	if (USLEventBus* const Bus = USLEventBus::Get(this))
+	{
+		WeatherHandle = Bus->Subscribe(SLTags::Event_Weather_Changed, FSLEventDelegate::CreateUObject(this, &USLVehicleMovement::HandleWeather));
+	}
+}
+
+void USLVehicleMovement::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	if (USLEventBus* const Bus = USLEventBus::Get(this))
+	{
+		Bus->Unsubscribe(WeatherHandle);
+	}
+	Super::EndPlay(EndPlayReason);
+}
+
+void USLVehicleMovement::HandleWeather(FGameplayTag Tag, const FInstancedStruct& Payload)
+{
+	if (const FSLWeatherState* const Weather = Payload.GetPtr<FSLWeatherState>())
+	{
+		WindMs = Weather->WindMs;
+	}
+}
+
+void USLVehicleMovement::SetInput(FSLVehicleInput Input)
+{
+	Wish.Throttle = CleanInput(Input.Throttle, -1.0f);
+	Wish.Brake = CleanInput(Input.Brake, 0.0f);
+	Wish.Steer = CleanInput(Input.Steer, -1.0f);
+	Wish.Handbrake = CleanInput(Input.Handbrake, 0.0f);
+}
+
+FSLVehicleState USLVehicleMovement::GetState() const
+{
+	const FBodyInstance* const Body = GetBodyInstance();
+	const FSLVehicleReadout Readout = Exchange->GetReadout();
+	FSLVehicleState State;
+	State.SpeedKmh = Body != nullptr ? static_cast<float>(Body->GetUnrealWorldVelocity().Size() * SLVehicleUnits::KmhPerCmPerSec) : 0.0f;
+	State.EngineRpm = static_cast<float>(Readout.EngineRpm);
+	State.Gear = Readout.Gear;
+
+	// Voller Tank und kein Schaden, bis Modul 042 den Verbrauch und Modul 048 den Schaden rechnet.
+	State.Fuel01 = 1.0f;
+	State.Damage01 = 0.0f;
+	return State;
+}
+
+FVector USLVehicleMovement::GetVelocityBeforeStep(const FVector& WorldPoint) const
+{
+	const FVector MassCenter = VehicleState.VehicleWorldTransform.TransformPositionNoScale(Spec.MassCenterM * SLVehicleUnits::CmPerM);
+	return VehicleState.VehicleWorldVelocity + (VehicleState.VehicleWorldAngularVelocity ^ (WorldPoint - MassCenter));
+}
+
+void USLVehicleMovement::ResetMotion()
+{
+	++ResetCount;
+	StillSec = 0.0f;
+	Wish = FSLVehicleInput();
+	if (UpdatedPrimitive != nullptr)
+	{
+		UpdatedPrimitive->SetPhysicsLinearVelocity(FVector::ZeroVector);
+		UpdatedPrimitive->SetPhysicsAngularVelocityInRadians(FVector::ZeroVector);
+		UpdatedPrimitive->WakeAllRigidBodies();
+	}
+	SendOrders();
+}
+
+bool USLVehicleMovement::IsAwake() const
+{
+	const FBodyInstance* const Body = GetBodyInstance();
+	return Body != nullptr && Body->IsInstanceAwake();
+}
+
+float USLVehicleMovement::GetSuspensionOffset(int WheelIndex)
+{
+	// Kein Super: Das Plugin rechnet mit den Federwegen aus USLWheelFront und USLWheelRear.
+	const FSLVehicleReadout Readout = Exchange->GetReadout();
+	return Readout.Wheels.IsValidIndex(WheelIndex) ? static_cast<float>(Readout.Wheels[WheelIndex].Motion.TravelM * SLVehicleUnits::CmPerM) : 0.0f;
+}
+
+void USLVehicleMovement::UpdateState(float DeltaTime)
+{
+	CSV_SCOPED_TIMING_STAT(SLVehicle, Update);
+
+	// Kein Super: Das Plugin würde Eingaben vom Controller holen, glätten und an einen Server schicken.
+	VehicleState.CaptureState(GetBodyInstance(), GetGravityZ(), DeltaTime);
+
+	const FSLVehicleReadout Readout = Exchange->GetReadout();
+	bFar = IsFar();
+	UpdateSleep(Readout, DeltaTime);
+	if (IsAwake())
+	{
+		UpdateSurfaces(Readout);
+		SendOrders();
+	}
+	DrawWheels(Readout);
+}
+
+void USLVehicleMovement::ProcessSleeping(const FControlInputs& ControlInputs)
+{
+	// Kein Super: Das Plugin kann nur Skeletal Meshes schlafen legen. Siehe UpdateSleep.
+}
+
+bool USLVehicleMovement::IsFar() const
+{
+	const APlayerController* const Player = GetWorld()->GetFirstPlayerController();
+	const APlayerCameraManager* const Camera = Player != nullptr ? Player->PlayerCameraManager : nullptr;
+	const double DetailCm = Phys->FullDetailM * SLVehicleUnits::CmPerM;
+	return Camera != nullptr && FVector::DistSquared(Camera->GetCameraLocation(), VehicleState.VehicleWorldTransform.GetLocation()) > FMath::Square(DetailCm);
+}
+
+void USLVehicleMovement::UpdateSurfaces(const FSLVehicleReadout& Readout)
+{
+	const int32 WheelCount = Surfaces.Num();
+	SurfaceTurn = (SurfaceTurn + 1) % (WheelCount * (bFar ? FarSurfaceInterval : 1));
+
+	const ISLSurfaceQuery* const Query = USLServices::Find<ISLSurfaceQuery>(this);
+	for (int32 Index = 0; Index < WheelCount; ++Index)
+	{
+		const FSLWheelReadout& Wheel = Readout.Wheels[Index];
+		if (Wheel.Motion.bGrounded && (Index == SurfaceTurn || Wheel.Material != SurfaceMaterials[Index]))
+		{
+			Surfaces[Index] = Query->QuerySurface(Wheel.ContactCm);
+			SurfaceMaterials[Index] = Wheel.Material;
+		}
+	}
+}
+
+void USLVehicleMovement::UpdateSleep(const FSLVehicleReadout& Readout, float DeltaTime)
+{
+	FBodyInstance* const Body = GetBodyInstance();
+	if (Body == nullptr)
+	{
+		return;
+	}
+	if (FMath::Abs(Wish.Throttle) > WakeThrottle || FMath::Abs(Wish.Steer - Readout.Steer) > WakeSteer)
+	{
+		StillSec = 0.0f;
+		if (!Body->IsInstanceAwake())
+		{
+			Body->WakeInstance();
+		}
+		return;
+	}
+	const bool bStill = VehicleState.VehicleWorldVelocity.SizeSquared() < FMath::Square(StillCmPerSec)
+		&& VehicleState.VehicleWorldAngularVelocity.SizeSquared() < FMath::Square(StillRadPerSec);
+	StillSec = bStill ? StillSec + DeltaTime : 0.0f;
+	if (StillSec >= SleepAfterSec && Body->IsInstanceAwake())
+	{
+		// Ohne Körper im Wachzustand ruht auch FSLVehicleSimulation, das Auto fällt also nicht durch.
+		Body->PutInstanceToSleep();
+	}
+}
+
+void USLVehicleMovement::DrawWheels(const FSLVehicleReadout& Readout) const
+{
+#if ENABLE_DRAW_DEBUG
+	if (CVarDebug.GetValueOnGameThread() == 0)
+	{
+		return;
+	}
+	const FQuat Rotation = VehicleState.VehicleWorldTransform.GetRotation();
+	for (const FSLWheelReadout& Wheel : Readout.Wheels)
+	{
+		if (!Wheel.Motion.bGrounded)
+		{
+			continue;
+		}
+		const FVector Heading = Rotation.RotateVector(FVector(FMath::Cos(Wheel.Motion.SteerRad), FMath::Sin(Wheel.Motion.SteerRad), 0.0));
+		const FVector Force = Heading * Wheel.Motion.ForceN.X + (Wheel.Normal ^ Heading) * Wheel.Motion.ForceN.Y;
+		const FColor Color = Wheel.Motion.SlipShare > 1.0 ? FColor::Red : FColor::Green;
+		DrawDebugLine(GetWorld(), Wheel.ContactCm, Wheel.ContactCm + Wheel.Normal * (Wheel.Motion.LoadN / 1000.0 * DebugCmPerKn), FColor::Blue, false, -1.0f, 0, 2.0f);
+		DrawDebugLine(GetWorld(), Wheel.ContactCm, Wheel.ContactCm + Force / 1000.0 * DebugCmPerKn, Color, false, -1.0f, 0, 2.0f);
+	}
+#endif
+}
+
+void USLVehicleMovement::SendOrders()
+{
+	FSLVehicleOrders Orders;
+	Orders.Controls.Throttle = Wish.Throttle;
+	Orders.Controls.Brake01 = Wish.Brake;
+	Orders.Controls.Steer = Wish.Steer;
+	Orders.Controls.Handbrake01 = Wish.Handbrake;
+	Orders.Controls.bAbs = bAbs;
+	Orders.Controls.bTractionControl = bTractionControl;
+	Orders.Controls.WindMs = WindMs;
+	Orders.Condition = Condition;
+	for (const FSLSurfaceState& Surface : Surfaces)
+	{
+		Orders.Surfaces.Add({ Surface.Friction, Surface.RollingResistance });
+	}
+	Orders.SubstepCount = bFar ? FarSubsteps : NearSubsteps;
+	Orders.TraceInterval = bFar ? FarTraceInterval : 1;
+	Orders.ResetCount = ResetCount;
+	Exchange->SetOrders(Orders);
+}

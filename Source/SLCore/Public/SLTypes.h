@@ -56,6 +56,10 @@ struct SLCORE_API FSLSurfaceState
 	/** Tiefe stehenden Wassers. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "SL|Surface")
 	float WaterDepthCm = 0.0f;
+
+	/** Rollwiderstand als Anteil der Radlast, 0,013 entspricht Asphalt. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "SL|Surface")
+	float RollingResistance = 0.013f;
 };
 
 /** Fahrspur in der Nähe eines Ortes. */
@@ -114,7 +118,7 @@ struct SLCORE_API FSLVehicleInput
 {
 	GENERATED_BODY()
 
-	/** 0 bis 1. */
+	/** -1 bis 1. Negativ heißt: bis zum Stand bremsen und danach rückwärts fahren. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "SL|Vehicle")
 	float Throttle = 0.0f;
 
@@ -176,6 +180,10 @@ struct SLCORE_API FSLHitInfo
 	/** Impuls in kg*cm/s, wie ihn Chaos erwartet. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "SL|Damage")
 	FVector Impulse = FVector::ZeroVector;
+
+	/** Tempo, mit dem beide aufeinandertreffen. 0, wenn es keine Rolle spielt. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "SL|Damage")
+	float SpeedKmh = 0.0f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "SL|Damage")
 	float Damage = 0.0f;

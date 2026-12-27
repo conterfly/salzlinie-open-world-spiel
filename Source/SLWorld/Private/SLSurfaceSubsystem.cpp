@@ -93,6 +93,7 @@ void USLSurfaceSubsystem::ApplyTable(const USLSurfaceTable& NewTable)
 		if (const FSLSurfaceRow* const Row = NewTable.FindRow(Type.Tag))
 		{
 			State.Friction = Row->FrictionFactor;
+			State.RollingResistance = Row->RollingResistanceFactor;
 		}
 		else if (!NewTable.HasAnyFlags(RF_ClassDefaultObject))
 		{

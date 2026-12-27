@@ -1,6 +1,6 @@
 ﻿<#
 .SYNOPSIS
-    Legt fehlende Data Assets an (Module 002, 003, 006, 009 und 013). Vorhandene bleiben unverändert.
+    Legt fehlende Data Assets aller bisherigen Module an. Vorhandene bleiben unverändert.
     Exitcode 0 bei Erfolg, 1 bei Fehler. Vorher Tools\Build.ps1 ausführen und den Editor schließen.
 .EXAMPLE
     powershell -ExecutionPolicy Bypass -File Tools\CreateAssets.ps1

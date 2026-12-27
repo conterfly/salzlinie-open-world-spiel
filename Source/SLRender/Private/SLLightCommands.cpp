@@ -34,7 +34,7 @@ namespace
 		}
 	}
 
-	const FAutoConsoleCommandWithWorld StatusCommand(
+	const FAutoConsoleCommandWithWorld LightStatusCommand(
 		TEXT("sl.Light.Status"),
 		TEXT("Schreibt Stand von Sonne und Mond und die Helligkeit am Boden ins Log"),
 		FConsoleCommandWithWorldDelegate::CreateStatic(&LogStatus));

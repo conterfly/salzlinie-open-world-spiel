@@ -50,6 +50,9 @@ private:
 	/** Modul 031: DA_Movement_Default und BP_Character_Mara. */
 	bool CreateCharacter();
 
+	/** Modul 041: DA_VehiclePhys_Limousine mit Reifenkurve und BP_Vehicle_Limousine. */
+	bool CreateVehicle();
+
 	/** Legt fehlende Definitionen aus <SourceFolder>/<Klasse>.csv an. */
 	bool ImportDefinitions(const FString& SourceFolder, UClass& Class, const FString& Folder);
 

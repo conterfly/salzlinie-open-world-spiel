@@ -26,6 +26,9 @@ public class SLEditor : ModuleRules
 		// Spielfigur: DA_Movement_Default und BP_Character_Mara
 		PrivateDependencyModuleNames.Add("SLCharacter");
 
+		// Fahrphysik: DA_VehiclePhys_Limousine, DA_TireCurve_Road und BP_Vehicle_Limousine
+		PrivateDependencyModuleNames.Add("SLVehicle");
+
 		// Gebäude: Static Meshes aus eigenen Formen
 		PrivateDependencyModuleNames.AddRange(new string[] { "MeshDescription", "StaticMeshDescription" });
 	}

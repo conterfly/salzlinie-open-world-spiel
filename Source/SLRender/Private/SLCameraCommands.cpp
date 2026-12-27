@@ -90,7 +90,7 @@ namespace
 		TEXT("Erschuettert die Kamera mit Staerke 0 bis 1, z. B. sl.Camera.TestShake 0.5"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&RunTestShake));
 
-	const FAutoConsoleCommandWithWorld StatusCommand(
+	const FAutoConsoleCommandWithWorld CameraStatusCommand(
 		TEXT("sl.Camera.Status"),
 		TEXT("Schreibt Modus, Abstand und Sichtfeld der Kamera ins Log"),
 		FConsoleCommandWithWorldDelegate::CreateStatic(&RunStatus));

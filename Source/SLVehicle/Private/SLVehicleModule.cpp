@@ -2,6 +2,9 @@
 
 #include "Modules/ModuleManager.h"
 #include "SLLog.h"
+#include "SLVehicleCsv.h"
+
+CSV_DEFINE_CATEGORY(SLVehicle, true);
 
 void FSLVehicleModule::StartupModule()
 {

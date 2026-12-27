@@ -16,7 +16,7 @@ Nr | Status | Tests bestanden | GPU ms | CPU ms | VRAM MB | RAM MB | Datum
 025 | ungeprüft | 0/5 | – | – | – | – | –
 029 | ungeprüft | 0/5 | – | – | – | – | –
 031 | ungeprüft | 0/6 | – | – | – | – | –
-041 | offen | 0/6 | – | – | – | – | –
+041 | ungeprüft | 0/6 | – | – | – | – | –
 050 | offen | 0/6 | – | – | – | – | –
 004 | offen | 0/6 | – | – | – | – | –
 005 | offen | 0/6 | – | – | – | – | –
@@ -184,6 +184,17 @@ Datum | Modul | Änderung | betroffene Module
 2026-12-27 | 031 | USLLocomotionAnimInstance ist die Elternklasse für ABP_Character: `Speed`, `Direction`, `Gait`, `bIsMoving`, `bIsFalling`. Die Füße setzt sie nach dem AnimGraph selbst auf den Boden | 032, 033, 034, 040
 2026-12-27 | 031 | Neue erlaubte Einheit `Mps` (Meter je Sekunde) für Zahlen in Data Assets | alle mit Data Assets
 2026-12-27 | 031 | FSLTestPlayer schickt Eingaben jetzt auch an die gesteuerte Figur, nicht nur an den Controller | alle Tests mit Figur oder Auto
+2026-12-27 | 041 | Neue Klasse ASLVehicle (APawn) für alle Fahrzeuge: `GetSim()` liefert ISLVehicleSim, `GetPhys()`, `ApplyPhys(Werte)`, `PlaceAt(Ort, Drehung)`. Boote und Flugzeuge lassen die Räder weg (`DoNotCreateDefaultSubobject(ASLVehicle::MovementName)`) und bringen eine eigene Komponente mit ISLVehicleSim mit | 042, 044, 045, 046, 047, 048, 050, 055, 061
+2026-12-27 | 041 | ISLVehicleSim hat den ersten Anbieter: USLVehicleMovement. `SetInput()` gilt, bis der nächste Aufruf kommt. `GetState()` liefert Tempo, Drehzahl, Gang. Tank und Schaden bleiben auf Startwert, bis 042 und 048 sie füllen | 042, 048, 055, 093, 097
+2026-12-27 | 041 | FSLVehicleInput::Throttle geht von -1 bis 1. Negativ heißt: bis zum Stand bremsen, danach rückwärts fahren | 042, 044, 055, 061
+2026-12-27 | 041 | FSLHitInfo hat neu `SpeedKmh`: Tempo, mit dem beide aufeinandertreffen | 048, 057, 060, 061, 093
+2026-12-27 | 041 | `SL.Event.Vehicle.Impact` kommt ab 5 km/h. Stoßen zwei Autos zusammen, melden beide, jedes mit sich selbst als Instigator. Dieselbe Berührung zählt 0,5 s lang nur einmal. `Type` und `Damage` bleiben leer | 048, 057, 060, 061, 093
+2026-12-27 | 041 | FSLSurfaceState hat neu `RollingResistance`. USLSurfaceSubsystem füllt sie aus DA_SurfaceTable | 026 und alle mit eigenem ISLSurfaceQuery
+2026-12-27 | 041 | Alle Werte eines Autos stehen in USLVehiclePhys, die Reifenkurve in USLTireCurve. Neue Autos bekommen ein eigenes DA_VehiclePhys_*. Tuning und Schaden ändern eine Kopie und rufen `ApplyPhys` | 042, 044, 048
+2026-12-27 | 041 | Die Fahrphysik rechnet selbst (FSLVehicleDynamics), Chaos liefert Körper, Kollision und Takt. Chaos-Vehicle-Klassen kommen nur in USLVehicleMovement, FSLVehicleSimulation und den beiden Radklassen vor. Federung, Reifen und Motor des Plugins sind aus | 042, 044, 055
+2026-12-27 | 041 | Physik läuft in Teilschritten von höchstens 8,4 ms (DefaultEngine.ini). Das gilt für alle Körper im Spiel | 038, 048, 058
+2026-12-27 | 041 | SL.Event.Weather.Changed setzt den Wind für alle Autos | 023
+2026-12-27 | 041 | FSLMeasureLog für Tests: prüft Messwerte gegen Grenzen und legt sie als CSV in Saved/Messwerte/<Modul>/ ab | alle Tests mit Messwerten
 
 ## Handarbeit offen
 Modul | Schritt | Stand
@@ -258,6 +269,14 @@ Modul | Schritt | Stand
 031 | Rechtsklick > Animation > Animation Blueprint, Parent Class SLLocomotionAnimInstance, Name ABP_Character. Im AnimGraph BS_Locomotion mit Direction und Speed an Output Pose anschließen. Ein Control Rig ist nicht nötig | offen, nach BS_Locomotion
 031 | BP_Character_Mara öffnen, Mesh anklicken: Skeletal Mesh = Mara, Anim Class = ABP_Character, speichern. Danach verschwindet die Gliederpuppe | offen, nach ABP_Character
 031 | 5 min durch den Block laufen: kein Hängenbleiben. Auf Bordstein und Treppe stehen beide Füße auf | offen
+041 | Tools/Build.ps1, Editor schließen, dann Tools/CreateAssets.ps1. Legt DA_VehiclePhys_Limousine, DA_TireCurve_Road und BP_Vehicle_Limousine in /Game/SL/Vehicle/041_Fahrphysik an | offen
+041 | L_M1 öffnen, Play drücken, Taste ö (deutsche Tastatur) oder ` öffnet die Konsole. `sl.Vehicle.Spawn 1`, dann `sl.Vehicle.Drive`: W Gas, S Bremse und Rückwärtsgang, A und D lenken, Leertaste Handbremse. `sl.Vehicle.Exit` steigt aus | offen
+041 | File > New Level > Basic, speichern als /Game/SL/Vehicle/041_Fahrphysik/L_Test_041. Den Boden der Vorlage löschen, SLTestTrack und BP_Vehicle_Limousine aus dem Content Browser hineinziehen, speichern. Geht auch ohne Karte: `sl.Vehicle.Track` in L_M1 | offen
+041 | Tools/Test.ps1 -Filter SL.Vehicle.041 ausführen, Protokoll und den Ordner Saved/Messwerte/041_Fahrphysik schicken | offen
+041 | 10 min fahren, einmal mit Gamepad, einmal mit Tastatur. Notieren: zu schwammig, zu giftig, bricht aus? `sl.Vehicle.Abs 0` und `sl.Vehicle.Tc 0` schalten die Hilfen ab, `sl.Vehicle.Debug 1` zeigt die Radkräfte | offen
+041 | Automodell ohne Marke importieren (Skeletal Mesh). Knochen: Root in der Mitte auf Straßenhöhe, Wheel_FL, Wheel_FR, Wheel_RL, Wheel_RR in der Radmitte, Nase nach +X. Lizenz in Docs/LICENSES.csv | offen, geht auch später, bis dahin fährt ein Platzhalter
+041 | Rechtsklick > Animation > Animation Blueprint, Parent Class VehicleAnimationInstance, Name ABP_Vehicle. Im AnimGraph Mesh Space Ref Pose > Wheel Controller > Component To Local > Output Pose | offen, nach dem Modell
+041 | BP_Vehicle_Limousine öffnen, Mesh anklicken: Skeletal Mesh = Modell, Anim Class = ABP_Vehicle, speichern. Meldet das Protokoll eine falsche Radlage, die Maße in DA_VehiclePhys_Limousine anpassen | offen, nach ABP_Vehicle
 
 ## Offene Punkte
 Nr | [PRÜFEN] oder Fehler | Modul | Entscheidung
@@ -266,7 +285,7 @@ Nr | [PRÜFEN] oder Fehler | Modul | Entscheidung
 2 | [PRÜFEN] Status von Nanite Foliage in 5.9 | 015 | offen
 3 | [PRÜFEN] Status des Water-Plugins in 5.9 | 024 | offen
 4 | [PRÜFEN] Status der Mass-Crowd- und Mass-Traffic-Bausteine in 5.9 | 051, 055 | offen
-5 | [PRÜFEN] 80 Fahrzeuge in 1,5 ms Physikzeit | 041 | in 041 messen, bevor 055 gebaut wird
+5 | [PRÜFEN] 80 Fahrzeuge in 1,5 ms Physikzeit | 041 | Test EightyCars misst es, siehe Punkt 141. Vor 055 klären
 6 | Die Cloud-Umgebung hat weder Unreal Engine noch Grafikkarte | alle | Builds, Tests, Editor-Schritte und Messungen laufen beim Nutzer (Regel 6.2)
 7 | [PRÜFEN] Namen der 14 Plugins in 5.9 | 001 | Der Build bricht bei falschem Namen ab, SL.Core.001.PluginsEnabled prüft den Rest
 8 | [PRÜFEN] CVar-Namen r.MegaLights.EnableForProject und r.Substrate in 5.9 | 001 | SL.Core.001.RendererConfig meldet einen fehlenden Namen
@@ -315,7 +334,7 @@ Nr | [PRÜFEN] oder Fehler | Modul | Entscheidung
 51 | Logik von Modul 006 lief nur mit nachgebauten Unreal-Typen, nicht mit der Engine | 006 | zählt nicht als bestandener Test
 52 | Das Gelände entsteht aus zwei PNG-Karten und einem Konsolenbefehl statt von Hand mit Sculpt und Paint | 009 | Annahme. Ergebnis und Maße sind gleich, der Weg ist wiederholbar. Nachbearbeiten von Hand geht danach wie im Modul beschrieben. Der Befehl überschreibt nie ein vorhandenes Gelände
 53 | Bauzone: Betonfläche 120 x 90 m in der Mitte (für 013), Rundstrecke aus Asphalt 8 m breit, 8 Testfelder im Süden, sonst Gras. Hügel bis 20 m, steile Stellen Erde | 009 | Annahme, änderbar in SourceArt/009_Terrain/make_terrain.py
-54 | Reibwert und Rollwiderstand je Untergrund sind geschätzte Startwerte aus üblichen Größenordnungen | 009 | Annahme, Feinabstimmung in 041. Werte in SourceData/009_Terrain/SLSurfaceTable.csv und DA_SurfaceTable
+54 | Reibwert und Rollwiderstand je Untergrund sind geschätzte Startwerte aus üblichen Größenordnungen | 009 | Annahme. Asphalt ist in 041 abgestimmt, die anderen Untergründe nach dem ersten Fahren. Werte in SourceData/009_Terrain/SLSurfaceTable.csv und DA_SurfaceTable
 55 | Der Reibwert steht nur in DA_SurfaceTable, nicht zusätzlich in den Physical Materials | 009 | Annahme, eine einzige Quelle. Die Physik der Engine rechnet lose Gegenstände weiter mit ihren Standardwerten
 56 | Suche nach dem Boden: 50 cm über bis 200 cm unter dem abgefragten Ort. Ein Ergebnis gilt je 25-cm-Zelle 0,5 s | 009 | Annahme, einstellbar in DA_SurfaceTable. An einer Grenze kann der Typ bis 25 cm daneben liegen
 57 | Boden sind nur WorldStatic und WorldDynamic. Personen, Fahrzeuge und lose Gegenstände zählen nicht | 009 | Annahme
@@ -401,6 +420,21 @@ Nr | [PRÜFEN] oder Fehler | Modul | Entscheidung
 137 | [PRÜFEN] Budget 0,20 ms Animation und 0,10 ms Physik. Spalten im CSV Profiler: SLCharacter/FootIK, GroundCheck, Interaction, PlaceholderBody | 031 | Messen, sobald die Figur ein Skelett hat
 138 | Logik von Modul 031 lief nur mit nachgebauten Unreal-Typen, nicht mit der Engine | 031 | zählt nicht als bestandener Test
 139 | Alle fertigen Module liegen als eigene Zweige `modul/<Nr>-<Name>` auf GitHub (öffentlich). Der Zweig main hat noch den ersten Stand, nur mit Docs | 001 | Zusammenführen erst nach grünem Build und grünen Tests
+140 | Logik von Modul 041 lief nur mit nachgebauten Unreal-Typen, nicht mit der Engine. Dort: 0–100 in 7,51 s, Spitze 209,9 km/h, Bremsweg 38,6 m trocken und 53,2 m nass, Kreis 0,895 g trocken und 0,627 g nass, Wanken 3,5 Grad | 041 | zählt nicht als bestandener Test
+141 | [PRÜFEN] 80 Autos in 1,50 ms: Im Nachbau auf einem Kern 1,7 bis 1,8 ms je Bild, wenn alle voll rechnen, und 1,1 ms, wenn sie sich auf 300 m Straße vor der Kamera verteilen. Ab 60 m Abstand rechnen Autos mit halb so vielen Teilschritten und fragen den Boden seltener ab (FullDetailM) | 041 | Der Test EightyCars misst den schlimmsten Fall ohne Kamera und kann deshalb rot sein. Zahl aus dem ersten Protokoll hier eintragen, vor 055 entscheiden
+142 | Reibwerte aus Master 1.4 (1,04 trocken, 0,72 nass) sind Mittelwerte über den Bremsweg. Der Reifen hat 1,165 in Fahrtrichtung und 0,935 quer, damit Bremsweg und Kreisfahrt zugleich passen. Nasser Asphalt zählt 0,69 davon | 026 | 026 muss für 100 % Nässe 0,69 liefern
+143 | Ohne ABS wird der Bremsweg trocken 13,6 % länger (Ziel 15 %), nass 19,7 % | 041 | Ergebnis der verlangten Kurve mit 25 % Abfall. Trocken liegt es in der Toleranz
+144 | Max Substep Delta Time ist 0,0084 statt 0,008 | 041 | Abweichung. 60 FPS brauchen so zwei Teilschritte statt drei, die Messwerte bleiben gleich
+145 | [PRÜFEN] Async Physics (Project Settings > Physics > Tick Physics Async) bleibt aus. Zusammen mit Substepping gilt nur eines von beiden | 041 | Einstellung nicht einschalten, die Fahrphysik ist auf Substepping abgestimmt
+146 | Antrieb hinten, sechs Gänge, 260 Nm, Trägheiten und Schwerpunkthöhe 55 cm stehen nicht im Modul | 041 | Annahme. Ändern in DA_VehiclePhys_Limousine
+147 | Zwei Werte über das Modul hinaus: Hinterräder mit 12 % mehr Seitenhalt und 1 Grad Nachgeben der Lenkung je g. Ohne sie dreht sich das Auto ab 150 km/h bei schnellem Lenken | 041 | Annahme. RearSideGripFactor und SteerYieldDeg in DA_VehiclePhys_*
+148 | Die Karosserie-Box ist die Wurzel des Autos, nicht das Skeletal Mesh. Ein Physics Asset am Modell ist fürs Fahren nicht nötig | 041, 048 | Abweichung von Handarbeit 2. So fährt das Auto ohne Modell, 048 entscheidet neu für Verformung
+149 | Räder federn ohne eigene Masse. Fahrende Untergründe (Fähre, Zug) bewegen das Auto nicht mit | 041, 045 | Bewusste Vereinfachung. Fähren brauchen eine Lösung, sobald ein Modul Autos darauf fahren lässt
+150 | Ein Auto schläft im Stand nach kurzer Zeit und kostet dann fast nichts. Gas, Lenkung oder ein Stoß weckt es | 055 | Geparkte Autos brauchen keine Sonderlösung
+151 | Vier Tests mehr als verlangt: Limits, FrameRates, TireCurve, Impact | 041 | Spitze, Nicken, ABS, Traktionshilfe, Lenkung, 30/60/120 FPS, Reifenkurve und Aufprallmeldung sind so auch geprüft
+152 | [PRÜFEN] In 5.9: UChaosWheeledVehicleMovementComponent (CreatePhysicsVehicle, SetupVehicleMass, FixupSkeletalMesh, UpdateState, ProcessSleeping), UChaosWheeledVehicleSimulation (UpdateState, ApplyInput, UpdateSimulation, FillOutputState), Lage der Header im Plugin | 041 | Namen stammen aus öffentlichem Code bis 5.8, der erste Build zeigt es
+153 | Zwei Befehle aus 021 und 029 hießen im Code gleich und hätten bei gemeinsamer Übersetzung (Unity Build) kollidiert. In SLDataTests.cpp (006) fehlte ein Include | 006, 021, 029 | Beides in 041 behoben, Verhalten unverändert
+154 | Ein- und Aussteigen geht bis 050 nur über Konsolenbefehle. Die Events Entered und Exited sendet erst 050 | 050 | 050 ersetzt sl.Vehicle.Drive und sl.Vehicle.Exit
 
 ## Nächster Schritt
-Modul 041 (Fahrphysik) umsetzen, die Module 001, 002, 003, 006, 009, 013, 021, 025, 029 und 031 bleiben bis zum ersten Protokoll ungeprüft.
+Modul 050 (Ein- und Aussteigen) umsetzen, die Module 001, 002, 003, 006, 009, 013, 021, 025, 029, 031 und 041 bleiben bis zum ersten Protokoll ungeprüft.

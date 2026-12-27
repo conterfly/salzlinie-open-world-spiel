@@ -25,6 +25,7 @@
 #include "SLLog.h"
 #include "SLMaterialAssets.h"
 #include "SLTerrainAssets.h"
+#include "SLVehicleAssets.h"
 #include "UObject/Package.h"
 
 USLCreateAssetsCommandlet::USLCreateAssetsCommandlet()
@@ -42,7 +43,7 @@ int32 USLCreateAssetsCommandlet::Main(const FString& Params)
 	ExistingCount = 0;
 
 	const bool bBuilt = CreateClockSettings() && CreateInput() && CreateDefinitions() && CreateTerrain() && CreateMaterials() && CreateBuildings() && CreateLight() && CreateCamera()
-		&& CreateCharacter();
+		&& CreateCharacter() && CreateVehicle();
 	if (!bBuilt || !SaveCreated())
 	{
 		UE_LOG(LogSLEditor, Error, TEXT("Assets nicht vollstaendig angelegt"));
@@ -149,6 +150,14 @@ bool USLCreateAssetsCommandlet::CreateCharacter()
 {
 	const FString Folder = FSLCharacterAssets::GetFolder();
 	return FSLCharacterAssets::Build(
+		[this, &Folder](UClass* Class, const FString& Name, bool& bOutFill) { return FindOrCreate(Folder, Class, Name, bOutFill); },
+		[this, &Folder](UClass* ParentClass, const FString& Name) { return FindOrCreateBlueprint(Folder, ParentClass, Name); });
+}
+
+bool USLCreateAssetsCommandlet::CreateVehicle()
+{
+	const FString Folder = FSLVehicleAssets::GetFolder();
+	return FSLVehicleAssets::Build(
 		[this, &Folder](UClass* Class, const FString& Name, bool& bOutFill) { return FindOrCreate(Folder, Class, Name, bOutFill); },
 		[this, &Folder](UClass* ParentClass, const FString& Name) { return FindOrCreateBlueprint(Folder, ParentClass, Name); });
 }

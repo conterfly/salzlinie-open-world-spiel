@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "GameplayTagContainer.h"
 #include "SLEventPayloads.h"
+#include "SLTypes.h"
 #include "StructUtils/InstancedStruct.h"
 #include "UObject/Object.h"
 
@@ -23,8 +24,16 @@ public:
 		{
 			LastHour = Hour->Hour;
 		}
+		if (const FSLHitInfo* const Hit = Payload.GetPtr<FSLHitInfo>())
+		{
+			Hits.Add(*Hit);
+		}
 	}
 
 	int32 CallCount = 0;
 	int32 LastHour = INDEX_NONE;
+
+	/** Alle gemeldeten Treffer der Reihe nach. */
+	UPROPERTY(Transient)
+	TArray<FSLHitInfo> Hits;
 };

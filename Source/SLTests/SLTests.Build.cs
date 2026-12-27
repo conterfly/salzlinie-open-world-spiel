@@ -10,7 +10,7 @@ public class SLTests : ModuleRules
 
 		// SLTests darf alle SL-Module kennen (Master 2.3).
 		PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "SLCore" });
-		PrivateDependencyModuleNames.AddRange(new string[] { "PhysicsCore", "SLCharacter", "SLRender", "SLWorld" });
+		PrivateDependencyModuleNames.AddRange(new string[] { "PhysicsCore", "SLCharacter", "SLRender", "SLVehicle", "SLWorld" });
 
 		// IPluginManager für den Plugin-Test
 		PrivateDependencyModuleNames.Add("Projects");

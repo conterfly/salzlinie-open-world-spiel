@@ -10,5 +10,11 @@ public class SLVehicle : ModuleRules
 
 		// Kennt nur SLCore und die Engine (Master 2.3).
 		PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "SLCore" });
+
+		// Öffentlich, weil SLVehicleMovement.h davon erbt. Alle anderen Header kommen ohne das Plugin aus.
+		PublicDependencyModuleNames.AddRange(new string[] { "ChaosVehicles", "ChaosVehiclesCore", "PhysicsCore" });
+
+		// Chaos selbst, denn die Fahrphysik rechnet im Physik-Schritt.
+		SetupModulePhysicsSupport(Target);
 	}
 }

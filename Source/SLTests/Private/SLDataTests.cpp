@@ -14,6 +14,7 @@
 #include "Data/SLRegionDef.h"
 #include "Data/SLShopDef.h"
 #include "Data/SLVehicleDef.h"
+#include "Engine/World.h"
 #include "HAL/PlatformTime.h"
 #include "Misc/App.h"
 #include "Misc/AutomationTest.h"
