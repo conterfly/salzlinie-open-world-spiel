@@ -1,7 +1,10 @@
 #include "SLCharacterModule.h"
 
 #include "Modules/ModuleManager.h"
+#include "SLCharacterCsv.h"
 #include "SLLog.h"
+
+CSV_DEFINE_CATEGORY(SLCharacter, true);
 
 void FSLCharacterModule::StartupModule()
 {

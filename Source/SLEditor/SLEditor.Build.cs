@@ -23,6 +23,9 @@ public class SLEditor : ModuleRules
 		// Beleuchtung: DA_LightSettings, BP_SkyRig und sl.Light.Setup
 		PrivateDependencyModuleNames.Add("SLRender");
 
+		// Spielfigur: DA_Movement_Default und BP_Character_Mara
+		PrivateDependencyModuleNames.Add("SLCharacter");
+
 		// Gebäude: Static Meshes aus eigenen Formen
 		PrivateDependencyModuleNames.AddRange(new string[] { "MeshDescription", "StaticMeshDescription" });
 	}

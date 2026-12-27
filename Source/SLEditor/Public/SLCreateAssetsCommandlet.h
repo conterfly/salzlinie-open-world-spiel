@@ -47,6 +47,9 @@ private:
 	/** Modul 029: DA_CameraSettings und je Modus ein DA_CameraMode_<Name>. */
 	bool CreateCamera();
 
+	/** Modul 031: DA_Movement_Default und BP_Character_Mara. */
+	bool CreateCharacter();
+
 	/** Legt fehlende Definitionen aus <SourceFolder>/<Klasse>.csv an. */
 	bool ImportDefinitions(const FString& SourceFolder, UClass& Class, const FString& Folder);
 

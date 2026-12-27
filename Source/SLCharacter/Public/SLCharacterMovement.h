@@ -1,0 +1,65 @@
+// Bewegung zu Fuß: Tempo je Gangart, Bremsweg, Sprung und Wirkung des Untergrunds.
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Delegates/Delegate.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "SLMovementTypes.h"
+#include "SLTypes.h"
+
+#include "SLCharacterMovement.generated.h"
+
+class USLMovementSettings;
+
+/** Die Figur steht auf etwas, das zu schnell fährt. Modul 038 macht daraus einen Sturz. */
+DECLARE_MULTICAST_DELEGATE_OneParam(FSLFastBase, const FVector& /*BaseVelocityCmPerSec*/);
+
+UCLASS()
+class SLCHARACTER_API USLCharacterMovement : public UCharacterMovementComponent
+{
+	GENERATED_BODY()
+
+public:
+	USLCharacterMovement();
+
+	/** Übernimmt alle Zahlen. Vorher gelten die Standardwerte der Klasse. */
+	void ApplySettings(const USLMovementSettings& NewSettings);
+
+	void SetGait(ESLGait NewGait) { Gait = NewGait; }
+	ESLGait GetGait() const { return Gait; }
+
+	/** Boden unter der Figur, höchstens SurfaceCheckSec alt. In der Luft der letzte Boden. */
+	const FSLSurfaceState& GetSurface() const { return Surface; }
+
+	bool IsInMode(ESLMovementMode Mode) const { return MovementMode == MOVE_Custom && CustomMovementMode == static_cast<uint8>(Mode); }
+
+	FSLFastBase OnFastBase;
+
+	virtual float GetMaxSpeed() const override;
+	virtual float GetMaxBrakingDeceleration() const override;
+	virtual void UpdateCharacterStateBeforeMovement(float DeltaSeconds) override;
+
+protected:
+	virtual void OnMovementModeChanged(EMovementMode PreviousMovementMode, uint8 PreviousCustomMode) override;
+	virtual void PhysCustom(float DeltaTime, int32 Iterations) override;
+
+private:
+	void CheckGround();
+	void CheckBase();
+
+	UPROPERTY(Transient)
+	TObjectPtr<const USLMovementSettings> Settings;
+
+	ESLGait Gait = ESLGait::Jog;
+	FSLSurfaceState Surface;
+
+	/** Wirkung von Surface auf das Tempo. */
+	float SurfaceFactor = 1.0f;
+
+	/** Zeit bis zur nächsten Abfrage des Bodens. */
+	float CheckDelaySec = 0.0f;
+
+	/** Damit OnFastBase je Fahrt nur einmal kommt. */
+	bool bOnFastBase = false;
+};

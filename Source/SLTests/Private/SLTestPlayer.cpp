@@ -5,6 +5,7 @@
 #include "Engine/LocalPlayer.h"
 #include "Engine/World.h"
 #include "EnhancedInputSubsystems.h"
+#include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerInput.h"
 #include "GameplayTagContainer.h"
 #include "Input/SLInputComponent.h"
@@ -85,7 +86,14 @@ void FSLTestPlayer::SendKey(const FKey& Key, bool bDown)
 
 void FSLTestPlayer::Step(float Seconds)
 {
-	const TArray<UInputComponent*> InputStack = { Controller->InputComponent.Get() };
+	// Wie im Spiel: Die Figur liegt unter der Steuerung und bekommt ihre Tasten danach.
+	TArray<UInputComponent*> InputStack;
+	const APawn* const Pawn = Controller->GetPawn();
+	if (Pawn != nullptr && Pawn->InputComponent != nullptr)
+	{
+		InputStack.Add(Pawn->InputComponent);
+	}
+	InputStack.Add(Controller->InputComponent);
 	const int32 Frames = FMath::Max(1, FMath::RoundToInt32(Seconds / FrameTime));
 	for (int32 Frame = 0; Frame < Frames; ++Frame)
 	{
