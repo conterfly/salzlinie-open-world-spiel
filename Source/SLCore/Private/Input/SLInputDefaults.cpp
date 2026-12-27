@@ -9,6 +9,7 @@
 #include "InputMappingContext.h"
 #include "InputModifiers.h"
 #include "PlayerMappableKeySettings.h"
+#include "UObject/EnumProperty.h"
 #include "UObject/Package.h"
 #include "UObject/UnrealType.h"
 

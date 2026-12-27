@@ -1,6 +1,6 @@
 #include "SLLightSettings.h"
 
-#include "Algo/LowerBound.h"
+#include "Algo/BinarySearch.h"
 
 #if WITH_EDITOR
 #include "Misc/DataValidation.h"

@@ -208,11 +208,15 @@ Datum | Modul | Änderung | betroffene Module
 2026-12-27 | 050 | Die Kamera ignoriert das Auto, an dem die Figur beim Einsteigen hängt | 029
 2026-12-27 | 050 | Konsole: `sl.Vehicle.Drive` und `sl.Vehicle.Exit` nutzen jetzt die echten Abläufe. Neu sind `sl.Vehicle.Foreign 1` und `sl.Vehicle.EntryDebug 1` | 041
 2026-12-27 | 050 | Tests: FSLEntryTestRig stellt Figur und Auto zusammen auf, FSLTestPlayer kann in eine vorhandene Testwelt kommen, USLTestListener sammelt FSLCrimeEvent | 056, 061, 093
+2026-12-27 | 001 | Neu: `Pruefen.bat` im Hauptordner (Doppelklick) und Tools/Check.ps1. Baut, legt Assets an, startet alle Tests und packt die Protokolle nach Saved/Protokolle/Protokoll_<Zeit>.zip. Mit `-Measure` laufen auch die Grafik- und Messtests | alle
+2026-12-27 | 001 | Alle Skripte finden Unreal Engine 5.9 aus dem Epic Games Launcher jetzt selbst. SL_ENGINE ist nur noch bei einem anderen Ordner nötig | alle
 
 ## Handarbeit offen
 Modul | Schritt | Stand
 --- | --- | ---
-001 | Unreal Engine 5.9 mit „Engine Source“ installieren, dann `setx SL_ENGINE "<Engine-Ordner>"` | offen
+M1 | Alles auf einmal: Editor schließen, im Hauptordner `Pruefen.bat` doppelklicken, das ZIP aus Saved/Protokolle schicken. Ersetzt in allen Zeilen darunter Build.ps1, CreateAssets.ps1 und Test.ps1 | offen
+M1 | Danach L_M1 anlegen und füllen (Schritte bei 001, 009, 013, 021), dann `Pruefen.bat -Measure` in einem Terminal starten und das neue ZIP schicken | offen
+001 | Unreal Engine 5.9 mit „Engine Source“ installieren. `setx SL_ENGINE "<Engine-Ordner>"` nur, wenn die Skripte sie nicht finden | offen
 001 | `git lfs install`, dann Tools/Build.ps1 ausführen | offen
 001 | Karte /Game/SL/World/L_M1 anlegen (File > New Level > Open World) | offen
 001 | Project Settings prüfen: Maps & Modes auf L_M1, Rendering mit Lumen, Virtual Shadow Maps und Substrate | offen
@@ -470,6 +474,9 @@ Nr | [PRÜFEN] oder Fehler | Modul | Entscheidung
 165 | [PRÜFEN] Budget 0,10 ms Animation und 30 MB RAM. Spalte im CSV Profiler: SLVehicle/Entry | 050 | Endurance misst die Rechenzeit, den RAM erst mit fertigen Animationen messen
 166 | Zwei Tests mehr als verlangt: RescueExit (Dach, Brücke) und Endurance (50 Ein- und Ausstiege, Rechenzeit) | 050 | Zählen nicht zu den 6 Tests des Moduls
 167 | M1 ist fertig geschrieben, aber nichts davon lief bisher in Unreal | 001 bis 050 | Laut Master müssen alle M1-Module gebaut und getestet sein, bevor M2 beginnt. Zuerst Tools/Build.ps1, dann Tools/CreateAssets.ps1, dann Tools/Test.ps1
+168 | Vor dem ersten Build ist der M1-Code mit den Headern von UE 5.8.4 verglichen: 214 Header, 213 Überschreibungen, 1.087 Funktionen (799 eindeutig gleich), 1.032 Zugriffsrechte, 826 Exporte, 224 Textausgaben | 001 bis 050 | Gefunden und behoben: ein Header, den es nicht gibt (Algo/LowerBound.h in SLLightSettings.cpp), zwei fehlende Includes, drei verdeckte Namen, die im Unity Build Fehler wären. 282 der Funktionen hatten im Vergleich kein Gegenstück, meist FString, FVector und Container. 5.9 kann trotzdem abweichen, das zeigt erst der echte Build
+169 | „Weiter“ kam am Ende von M1 ohne Protokoll | 004 | Modul 004 bleibt offen. Teil 1, Regel 5 verlangt zuerst Build und Tests aller M1-Module
+170 | Tools/Check.ps1 lief hier nur mit einer nachgestellten Engine unter PowerShell 7 auf Linux: alles grün, Build rot, Test rot, Engine fehlt, Leerzeichen im Pfad | 001 | Unter Windows PowerShell 5.1 zeigt es der erste Lauf
 
 ## Nächster Schritt
-M1 ist komplett geschrieben. Jetzt Build und Tests aller zwölf M1-Module (001, 002, 003, 006, 009, 013, 021, 025, 029, 031, 041, 050) auf dem Rechner mit Unreal ausführen und das Protokoll schicken. Fehler daraus kommen zuerst. Danach beginnt M2 mit Modul 004.
+M1 ist komplett geschrieben und mit den Engine-Headern verglichen. Jetzt auf dem Rechner mit Unreal `Pruefen.bat` starten und das ZIP aus Saved/Protokolle schicken. Fehler daraus kommen zuerst. Danach beginnt M2 mit Modul 004.

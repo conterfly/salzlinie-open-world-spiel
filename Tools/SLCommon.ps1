@@ -1,4 +1,4 @@
-﻿# Gemeinsame Funktionen für Build.ps1, Test.ps1, Package.ps1, CreateAssets.ps1 und ImportCsv.ps1.
+﻿# Gemeinsame Funktionen für Build.ps1, Test.ps1, Check.ps1, Package.ps1, CreateAssets.ps1 und ImportCsv.ps1.
 # Läuft in Windows PowerShell 5.1 und PowerShell 7. Datei als UTF-8 mit BOM speichern,
 # sonst liest PowerShell 5.1 die Umlaute falsch.
 
@@ -11,12 +11,25 @@ function Initialize-SLConsole {
     try { [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false) } catch { }
 }
 
+function Find-SLEngine {
+    # Sucht die mit dem Epic Games Launcher installierte Engine 5.9. Ohne Treffer leer.
+    $Key = 'HKLM:\SOFTWARE\EpicGames\Unreal Engine\5.9'
+    $Installed = Get-ItemProperty -Path $Key -Name 'InstalledDirectory' -ErrorAction SilentlyContinue
+    if ($Installed) { return $Installed.InstalledDirectory }
+    if ($env:ProgramFiles) {
+        $Default = Join-Path $env:ProgramFiles 'Epic Games\UE_5.9'
+        if (Test-Path -LiteralPath $Default) { return $Default }
+    }
+    return ''
+}
+
 function Resolve-SLEngine {
     # Liefert den Engine-Hauptordner, z. B. C:\Program Files\Epic Games\UE_5.9
     param([string]$Path)
 
+    if ([string]::IsNullOrWhiteSpace($Path)) { $Path = Find-SLEngine }
     if ([string]::IsNullOrWhiteSpace($Path)) {
-        throw 'Engine-Pfad fehlt. Einmalig setzen: setx SL_ENGINE "C:\Program Files\Epic Games\UE_5.9", danach ein neues Terminal öffnen.'
+        throw 'Unreal Engine 5.9 nicht gefunden. Einmalig setzen: setx SL_ENGINE "C:\Program Files\Epic Games\UE_5.9", danach ein neues Terminal öffnen.'
     }
 
     $Root = $Path.Trim().Trim('"').TrimEnd('\', '/')

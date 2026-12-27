@@ -4,13 +4,13 @@ namespace
 {
 	TArray<FSLPartInfo> MakeCatalog()
 	{
-		using FDims = FSLBuildingDims;
-		using FStreet = FSLStreetDims;
+		using FPartDims = FSLBuildingDims;
+		using FRoadDims = FSLStreetDims;
 		constexpr double RoofThicknessCm = 10.0;
-		const FVector Panel(FDims::BayWidthCm, FDims::WallThicknessCm, FDims::FloorHeightCm);
-		const FVector Parapet(FDims::BayWidthCm, FDims::WallThicknessCm, FDims::ParapetHeightCm);
-		const FVector Gable(FDims::BayWidthCm, FDims::WallThicknessCm, FDims::RoofRiseCm);
-		const FVector RoofTile(FDims::BayWidthCm, FDims::BayWidthCm, RoofThicknessCm);
+		const FVector Panel(FPartDims::BayWidthCm, FPartDims::WallThicknessCm, FPartDims::FloorHeightCm);
+		const FVector Parapet(FPartDims::BayWidthCm, FPartDims::WallThicknessCm, FPartDims::ParapetHeightCm);
+		const FVector Gable(FPartDims::BayWidthCm, FPartDims::WallThicknessCm, FPartDims::RoofRiseCm);
+		const FVector RoofTile(FPartDims::BayWidthCm, FPartDims::BayWidthCm, RoofThicknessCm);
 
 		TArray<FSLPartInfo> Parts;
 		for (const ESLBuildingStyle Style : FSLPartCatalog::GetStyles())
@@ -47,19 +47,19 @@ namespace
 			Parts.Add({ Name, ESLPartKind::Detail });
 		}
 
-		const FVector Sidewalk(FStreet::SidewalkLengthCm, FStreet::SidewalkWidthCm, FStreet::CurbHeightCm);
-		const double OuterCornerCm = FStreet::SidewalkWidthCm + FStreet::OuterCornerArmCm;
-		Parts.Add({ TEXT("Curb"), ESLPartKind::Street, FVector(FStreet::SidewalkLengthCm, FStreet::CurbWidthCm, FStreet::CurbHeightCm) });
+		const FVector Sidewalk(FRoadDims::SidewalkLengthCm, FRoadDims::SidewalkWidthCm, FRoadDims::CurbHeightCm);
+		const double OuterCornerCm = FRoadDims::SidewalkWidthCm + FRoadDims::OuterCornerArmCm;
+		Parts.Add({ TEXT("Curb"), ESLPartKind::Street, FVector(FRoadDims::SidewalkLengthCm, FRoadDims::CurbWidthCm, FRoadDims::CurbHeightCm) });
 		Parts.Add({ TEXT("Curb_Corner"), ESLPartKind::Street, Sidewalk });
-		Parts.Add({ TEXT("Sidewalk"), ESLPartKind::Street, Sidewalk - FVector(0.0, FStreet::CurbWidthCm, 0.0) });
+		Parts.Add({ TEXT("Sidewalk"), ESLPartKind::Street, Sidewalk - FVector(0.0, FRoadDims::CurbWidthCm, 0.0) });
 		Parts.Add({ TEXT("Sidewalk_Corner"), ESLPartKind::Street, Sidewalk });
-		Parts.Add({ TEXT("Sidewalk_OuterCorner"), ESLPartKind::Street, FVector(OuterCornerCm, OuterCornerCm, FStreet::CurbHeightCm) });
-		Parts.Add({ TEXT("Sidewalk_Lowered"), ESLPartKind::Street, FVector(Sidewalk.X, Sidewalk.Y, FStreet::LoweredCurbHeightCm) });
+		Parts.Add({ TEXT("Sidewalk_OuterCorner"), ESLPartKind::Street, FVector(OuterCornerCm, OuterCornerCm, FRoadDims::CurbHeightCm) });
+		Parts.Add({ TEXT("Sidewalk_Lowered"), ESLPartKind::Street, FVector(Sidewalk.X, Sidewalk.Y, FRoadDims::LoweredCurbHeightCm) });
 		Parts.Add({ TEXT("Sidewalk_RampDown"), ESLPartKind::Street, Sidewalk });
 		Parts.Add({ TEXT("Sidewalk_RampUp"), ESLPartKind::Street, Sidewalk });
-		Parts.Add({ TEXT("Road_Straight"), ESLPartKind::Street, FVector(FStreet::RoadLengthCm, FStreet::RoadWidthCm, 0.0) });
-		Parts.Add({ TEXT("Road_Corner"), ESLPartKind::Street, FVector(FStreet::RoadWidthCm + FStreet::SidewalkWidthCm, FStreet::RoadWidthCm + FStreet::SidewalkWidthCm, 0.0) });
-		Parts.Add({ TEXT("Yard"), ESLPartKind::Street, FVector(FStreet::YardTileCm, FStreet::YardTileCm, FStreet::CurbHeightCm) });
+		Parts.Add({ TEXT("Road_Straight"), ESLPartKind::Street, FVector(FRoadDims::RoadLengthCm, FRoadDims::RoadWidthCm, 0.0) });
+		Parts.Add({ TEXT("Road_Corner"), ESLPartKind::Street, FVector(FRoadDims::RoadWidthCm + FRoadDims::SidewalkWidthCm, FRoadDims::RoadWidthCm + FRoadDims::SidewalkWidthCm, 0.0) });
+		Parts.Add({ TEXT("Yard"), ESLPartKind::Street, FVector(FRoadDims::YardTileCm, FRoadDims::YardTileCm, FRoadDims::CurbHeightCm) });
 		return Parts;
 	}
 }

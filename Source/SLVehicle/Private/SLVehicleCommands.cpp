@@ -17,6 +17,7 @@
 
 #if !UE_BUILD_SHIPPING
 
+#include "Engine/HitResult.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/Character.h"

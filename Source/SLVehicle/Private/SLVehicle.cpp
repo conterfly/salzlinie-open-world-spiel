@@ -43,10 +43,10 @@ namespace
 		constexpr double RoofBackShare = 0.36;
 		constexpr double RoofWidthShare = 0.8;
 		const FVector Size = FVector(Phys.LengthM, Phys.WidthM, Phys.HeightM) * SLVehicleUnits::CmPerM;
-		const double FloorCm = Phys.ClearanceM * SLVehicleUnits::CmPerM;
+		const double ClearanceCm = Phys.ClearanceM * SLVehicleUnits::CmPerM;
 		const double BeltCm = Size.Z * BeltLineShare;
 		return {
-			FBox(FVector(-Size.X / 2.0, -Size.Y / 2.0, FloorCm), FVector(Size.X / 2.0, Size.Y / 2.0, BeltCm)),
+			FBox(FVector(-Size.X / 2.0, -Size.Y / 2.0, ClearanceCm), FVector(Size.X / 2.0, Size.Y / 2.0, BeltCm)),
 			FBox(FVector(-Size.X * RoofBackShare, -Size.Y / 2.0 * RoofWidthShare, BeltCm), FVector(Size.X * RoofFrontShare, Size.Y / 2.0 * RoofWidthShare, Size.Z)),
 		};
 	}
