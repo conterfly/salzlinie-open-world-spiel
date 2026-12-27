@@ -51,6 +51,16 @@ namespace SLTags
 	/** Speichern beendet. Payload: FSLSavePayload */
 	SLCORE_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Event_Save_Completed);
 
+	// Weitere Ereignisse
+
+	/** Kurze Meldung an den Spieler, z. B. „Kein Platz“ (Modul 050). Anzeigen soll sie Modul 097. Payload: FSLMessagePayload */
+	SLCORE_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Event_UI_Message);
+
+	// Taten, Wert von FSLCrimeEvent::Type. Modul 061 ergänzt die übrigen
+
+	/** Fremdes Fahrzeug genommen (Modul 050). */
+	SLCORE_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Crime_VehicleTheft);
+
 	// Untergrund (Modul 009), Wert von FSLSurfaceState::Type
 
 	SLCORE_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Surface_Asphalt);

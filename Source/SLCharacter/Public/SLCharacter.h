@@ -5,6 +5,8 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Character.h"
+#include "Interfaces/SLPosable.h"
+#include "SLBodyPose.h"
 #include "SLMovementTypes.h"
 #include "UObject/SoftObjectPtr.h"
 
@@ -19,7 +21,7 @@ class USLPlaceholderBody;
 struct FInputActionValue;
 
 UCLASS(Config = Game)
-class SLCHARACTER_API ASLCharacter : public ACharacter
+class SLCHARACTER_API ASLCharacter : public ACharacter, public ISLPosable
 {
 	GENERATED_BODY()
 
@@ -33,6 +35,14 @@ public:
 	virtual void UnPossessed() override;
 	virtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override;
 	virtual void Landed(const FHitResult& Hit) override;
+
+	virtual void SetBodyPose(const FSLBodyPose& Pose) override;
+	virtual void ClearBodyPose() override;
+	virtual FVector GetHandLocation(int32 Side) const override;
+	virtual FVector GetHipsLocation() const override;
+
+	/** Vorgegebene Haltung, vom Ort der Figur aus gerechnet. nullptr, solange sie sich normal bewegt. Für das Skelett. */
+	const FSLBodyPose* GetLocalPose() const { return bPosed ? &LocalPose : nullptr; }
 
 	/** Aus SettingsAsset. Fehlt das Asset, gelten die Standardwerte aus dem Code. */
 	const USLMovementSettings& GetSettings() const { return *Settings; }
@@ -78,6 +88,10 @@ private:
 
 	UPROPERTY(VisibleAnywhere, Category = "SL|Body")
 	TObjectPtr<USLPlaceholderBody> PlaceholderBody;
+
+	/** Vom Ort der Figur aus, damit sie auch in einem schnellen Auto stimmt, wenn das Skelett erst im nächsten Bild rechnet. */
+	FSLBodyPose LocalPose;
+	bool bPosed = false;
 
 	/** Ausschlag des Sticks, 0 bis 1. Tasten geben immer 1. */
 	double Stick01 = 0.0;

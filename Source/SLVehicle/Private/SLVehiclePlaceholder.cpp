@@ -1,10 +1,15 @@
 #include "SLVehiclePlaceholder.h"
 
+#include "Components/InstancedStaticMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
+#include "SLCabinShape.h"
+#include "SLSeatLayout.h"
+#include "SLVehicle.h"
 #include "SLVehicleCsv.h"
 #include "SLVehicleHull.h"
 #include "SLVehicleMovement.h"
+#include "SLVehicleSeatComponent.h"
 #include "SLVehicleUnits.h"
 #include "UObject/ConstructorHelpers.h"
 
@@ -18,6 +23,13 @@ namespace
 	/** Der Balken schaut so weit aus dem Reifen heraus, dass man ihn sieht. */
 	constexpr double SpokeWidthFactor = 1.1;
 	constexpr double SpokeLengthFactor = 0.85;
+
+	/** Reihenfolge in Blocks */
+	constexpr int32 SteeringBlock = 0;
+	constexpr int32 FirstDoorBlock = 1;
+
+	/** Kleinere Drehungen des Lenkrads sieht niemand. */
+	constexpr double WheelStepDeg = 0.5;
 }
 
 USLVehiclePlaceholder::USLVehiclePlaceholder()
@@ -33,9 +45,10 @@ USLVehiclePlaceholder::USLVehiclePlaceholder()
 	CylinderMesh = Cylinder.Object;
 }
 
-UStaticMeshComponent* USLVehiclePlaceholder::AddPart(UStaticMesh* Mesh)
+template <typename ComponentType>
+ComponentType* USLVehiclePlaceholder::AddPart(UStaticMesh* Mesh)
 {
-	UStaticMeshComponent* const Component = NewObject<UStaticMeshComponent>(GetOwner(), NAME_None, RF_Transient);
+	ComponentType* const Component = NewObject<ComponentType>(GetOwner(), NAME_None, RF_Transient);
 	Component->SetStaticMesh(Mesh);
 	Component->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Component->SetGenerateOverlapEvents(false);
@@ -45,31 +58,37 @@ UStaticMeshComponent* USLVehiclePlaceholder::AddPart(UStaticMesh* Mesh)
 	return Component;
 }
 
-void USLVehiclePlaceholder::Show(const USLVehicleHull& Hull, const USLVehicleMovement& InMovement, double TireWidthCm)
+void USLVehiclePlaceholder::Show(const USLVehicleHull& Hull, const USLVehicleMovement& InMovement, USLVehicleSeatComponent& InSeats, double TireWidthCm)
 {
 	Movement = &InMovement;
 	const FSLVehicleSpec& Spec = Movement->GetSpec();
 	const int32 WheelCount = Spec.Wheels.Num();
-	while (BodyParts.Num() < Hull.GetBoxes().Num())
+	if (Blocks == nullptr)
 	{
-		BodyParts.Add(AddPart(CubeMesh));
+		Blocks = AddPart<UInstancedStaticMeshComponent>(CubeMesh);
+		Seats = &InSeats;
+		InSeats.OnDoorMoved.AddUObject(this, &USLVehiclePlaceholder::HandleDoorMoved);
 	}
 	while (Tires.Num() < WheelCount)
 	{
-		Tires.Add(AddPart(CylinderMesh));
-		Spokes.Add(AddPart(CubeMesh));
+		Tires.Add(AddPart<UStaticMeshComponent>(CylinderMesh));
+		Spokes.Add(AddPart<UStaticMeshComponent>(CubeMesh));
 	}
 
-	// Der Aufbau ist so schmal, dass die Räder daneben sichtbar bleiben.
 	const double InnerTrackCm = (Spec.Wheels[1].MountM.Y - Spec.Wheels[0].MountM.Y) * SLVehicleUnits::CmPerM - TireWidthCm;
-	for (int32 Index = 0; Index < BodyParts.Num(); ++Index)
+	TArray<FTransform> Transforms;
+	Transforms.Add(SLCabinShape::MakeSteeringWheel(*Seats, DrawnWheelDeg));
+	for (int32 Door = 0; Door < Seats->GetLayout().Doors.Num(); ++Door)
 	{
-		const FBox& Box = Hull.GetBoxes()[Index];
-		FVector Size = Box.GetSize();
-		Size.Y = FMath::Min(Size.Y, InnerTrackCm);
-		BodyParts[Index]->SetRelativeLocation(Box.GetCenter());
-		BodyParts[Index]->SetRelativeScale3D(Size / ShapeCm);
+		Transforms.Add(SLCabinShape::MakeDoor(*Seats, Door, Seats->GetDoorDeg(Door)));
 	}
+	for (const FBox& Box : SLCabinShape::MakeBody(Hull, *Seats, InnerTrackCm))
+	{
+		Transforms.Add(SLCabinShape::ToCube(Box));
+	}
+	Blocks->ClearInstances();
+	Blocks->AddInstances(Transforms, /*bShouldReturnIndices*/ false);
+
 	for (int32 Index = 0; Index < WheelCount; ++Index)
 	{
 		const double DiameterCm = Spec.Wheels[Index].RadiusM * 2.0 * SLVehicleUnits::CmPerM;
@@ -85,6 +104,27 @@ FVector USLVehiclePlaceholder::GetWheelLocation(int32 Wheel) const
 	return Tires[Wheel]->GetComponentLocation();
 }
 
+FTransform USLVehiclePlaceholder::GetDoorTransform(int32 Door) const
+{
+	FTransform Result;
+	Blocks->GetInstanceTransform(FirstDoorBlock + Door, Result, /*bWorldSpace*/ true);
+	return Result;
+}
+
+void USLVehiclePlaceholder::HandleDoorMoved(int32 Door, double AngleDeg)
+{
+	Blocks->UpdateInstanceTransform(FirstDoorBlock + Door, SLCabinShape::MakeDoor(*Seats, Door, AngleDeg), /*bWorldSpace*/ false, /*bMarkRenderStateDirty*/ true);
+}
+
+void USLVehiclePlaceholder::UpdateSteeringWheel(double WheelDeg)
+{
+	if (FMath::Abs(WheelDeg - DrawnWheelDeg) >= WheelStepDeg)
+	{
+		DrawnWheelDeg = WheelDeg;
+		Blocks->UpdateInstanceTransform(SteeringBlock, SLCabinShape::MakeSteeringWheel(*Seats, WheelDeg), /*bWorldSpace*/ false, /*bMarkRenderStateDirty*/ true);
+	}
+}
+
 void USLVehiclePlaceholder::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
 {
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
@@ -92,6 +132,11 @@ void USLVehiclePlaceholder::TickComponent(float DeltaTime, ELevelTick TickType, 
 	{
 		CSV_SCOPED_TIMING_STAT(SLVehicle, Placeholder);
 		UpdateWheels();
+		if (Seats->GetOccupant(USLSeatLayout::DriverSeat) != nullptr)
+		{
+			const ASLVehicle* const Car = Cast<ASLVehicle>(GetOwner());
+			UpdateSteeringWheel(Car != nullptr ? Car->GetSteeringWheelDeg() : 0.0);
+		}
 	}
 }
 

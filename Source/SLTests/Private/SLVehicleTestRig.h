@@ -37,6 +37,9 @@ public:
 	/** Asphalt in Höhe 0 am Nullpunkt. Nach +X ist die Fahrbahn LengthM lang und steigt um SlopePct, zu allen anderen Seiten reicht sie 100 m. */
 	void AddRoad(double LengthM, double SlopePct = 0.0) const;
 
+	/** Fester Quader, z. B. eine Mauer neben dem Auto. */
+	AActor* AddBlock(const FVector& CenterCm, const FRotator& Rotation, const FVector& HalfSizeCm) const;
+
 	/** Feste Wand quer zur Fahrbahn. */
 	AActor* AddWall(double DistanceM) const;
 
@@ -66,14 +69,13 @@ public:
 	FCornering MeasureCornering(ASLVehicle& Vehicle, double RadiusM);
 
 	UWorld& GetWorld() const { return *Game.GetWorld(); }
+	FSLTestGame& GetGame() { return Game; }
 
 	/** Tempo in Fahrtrichtung. */
 	static double GetSpeedKmh(const ASLVehicle& Vehicle);
 	static void Drive(const ASLVehicle& Vehicle, double Throttle, double Brake01 = 0.0, double Steer = 0.0, double Handbrake01 = 0.0);
 
 private:
-	AActor* AddBlock(const FVector& CenterCm, const FRotator& Rotation, const FVector& HalfSizeCm) const;
-
 	FSLTestGame Game;
 	TStrongObjectPtr<USLTestSurface> TestSurface;
 	double FrameSec = 0.0;

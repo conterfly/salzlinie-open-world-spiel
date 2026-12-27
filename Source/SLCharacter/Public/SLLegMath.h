@@ -1,4 +1,4 @@
-// Rechnet ein Bein aus zwei Knochen, für die Platzhalter-Figur und für das Skelett.
+// Rechnet ein Bein aus zwei Knochen, für die Platzhalter-Figur und für das Skelett. Ein Arm geht genauso, mit dem Ellenbogen als Knie.
 
 #pragma once
 

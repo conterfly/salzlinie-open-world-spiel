@@ -14,6 +14,9 @@ public class SLVehicle : ModuleRules
 		// Öffentlich, weil SLVehicleMovement.h davon erbt. Alle anderen Header kommen ohne das Plugin aus.
 		PublicDependencyModuleNames.AddRange(new string[] { "ChaosVehicles", "ChaosVehiclesCore", "PhysicsCore" });
 
+		// Richtet die Montagen beim Einsteigen auf Türgriff und Sitz aus (Modul 050).
+		PrivateDependencyModuleNames.Add("MotionWarping");
+
 		// Chaos selbst, denn die Fahrphysik rechnet im Physik-Schritt.
 		SetupModulePhysicsSupport(Target);
 	}

@@ -1,15 +1,17 @@
-// Konsolenbefehle zum Prüfen der Fahrphysik. Ein- und Aussteigen mit Animation kommt in Modul 050.
+// Konsolenbefehle zum Prüfen von Fahrphysik (041) sowie Ein- und Aussteigen (050).
 //
 //   sl.Vehicle.Track         Prüfstrecke vor dem Spieler bauen und ein Auto an den Start stellen
 //   sl.Vehicle.Spawn 1       Autos vor den Spieler stellen, Zahl von 1 bis 80
-//   sl.Vehicle.Drive         ins nächste Auto setzen
-//   sl.Vehicle.Exit          aussteigen
+//   sl.Vehicle.Drive         sofort ins nächste Auto setzen, ohne Ablauf
+//   sl.Vehicle.Exit          aussteigen, wie mit der Taste Interagieren
+//   sl.Vehicle.Foreign 1     das nächste Auto gehört jemand anderem, 0 dem Spieler
 //   sl.Vehicle.Flip          Auto an Ort und Stelle auf die Räder stellen
 //   sl.Vehicle.Circle        Auto auf den Kreis der Prüfstrecke stellen
 //   sl.Vehicle.Abs 0         ABS aus, 1 wieder an
 //   sl.Vehicle.Tc 0          Traktionshilfe aus, 1 wieder an
 //   sl.Vehicle.Status        Tempo, Motor und Räder ins Log
 //   sl.Vehicle.Debug 1       Kräfte je Rad zeichnen, siehe SLVehicleMovement.cpp
+//   sl.Vehicle.EntryDebug 1  Weg zur Tür und Türgriff zeichnen, siehe SLVehicleEntryComponent.cpp
 
 #include "CoreMinimal.h"
 
@@ -17,16 +19,18 @@
 
 #include "Engine/World.h"
 #include "EngineUtils.h"
-#include "GameFramework/Pawn.h"
-#include "GameFramework/PawnMovementComponent.h"
+#include "GameFramework/Character.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
 #include "Interfaces/SLVehicleSim.h"
 #include "Misc/PackageName.h"
 #include "SLLog.h"
 #include "SLTestTrack.h"
+#include "SLSeatLayout.h"
 #include "SLVehicle.h"
+#include "SLVehicleEntryComponent.h"
 #include "SLVehicleMovement.h"
+#include "SLVehicleSeatComponent.h"
 #include "UObject/SoftObjectPath.h"
 
 namespace
@@ -39,10 +43,6 @@ namespace
 	constexpr double SpawnDistanceCm = 800.0;
 	constexpr double RowStepCm = 700.0;
 	constexpr double ColumnStepCm = 350.0;
-	constexpr double ExitSideCm = 200.0;
-
-	/** Figur, die im Auto sitzt, damit Exit sie wieder herausholen kann. */
-	TWeakObjectPtr<APawn> SeatedPawn;
 
 	APlayerController* FindPlayer(UWorld* World)
 	{
@@ -112,20 +112,14 @@ namespace
 		UE_LOG(LogSLVehicle, Display, TEXT("%d Autos aufgestellt"), Count);
 	}
 
-	void RunDrive(UWorld* World)
+	/** nullptr, wenn kein Auto ohne Fahrer da ist. */
+	ASLVehicle* FindFreeCar(UWorld& World, const FVector& Location)
 	{
-		APlayerController* const Player = FindPlayer(World);
-		if (Player == nullptr || Player->GetPawn()->IsA<ASLVehicle>())
-		{
-			return;
-		}
-		APawn* const Pawn = Player->GetPawn();
 		ASLVehicle* Nearest = nullptr;
-		for (TActorIterator<ASLVehicle> It(World); It; ++It)
+		for (TActorIterator<ASLVehicle> It(&World); It; ++It)
 		{
-			const bool bCloser = Nearest == nullptr
-				|| FVector::DistSquared(It->GetActorLocation(), Pawn->GetActorLocation()) < FVector::DistSquared(Nearest->GetActorLocation(), Pawn->GetActorLocation());
-			if (It->GetController() == nullptr && bCloser)
+			const bool bCloser = Nearest == nullptr || FVector::DistSquared(It->GetActorLocation(), Location) < FVector::DistSquared(Nearest->GetActorLocation(), Location);
+			if (It->GetController() == nullptr && It->GetSeats()->GetOccupant(USLSeatLayout::DriverSeat) == nullptr && bCloser)
 			{
 				Nearest = *It;
 			}
@@ -133,38 +127,40 @@ namespace
 		if (Nearest == nullptr)
 		{
 			UE_LOG(LogSLVehicle, Error, TEXT("Kein freies Auto. Erst sl.Vehicle.Spawn"));
-			return;
 		}
-		SeatedPawn = Pawn;
-		Player->Possess(Nearest);
-		Pawn->SetActorEnableCollision(false);
-		Pawn->SetActorHiddenInGame(true);
-		if (UPawnMovementComponent* const Movement = Pawn->GetMovementComponent())
+		return Nearest;
+	}
+
+	void RunDrive(UWorld* World)
+	{
+		const APlayerController* const Player = FindPlayer(World);
+		ACharacter* const Character = Player != nullptr ? Cast<ACharacter>(Player->GetPawn()) : nullptr;
+		ASLVehicle* const Car = Character != nullptr ? FindFreeCar(*World, Character->GetActorLocation()) : nullptr;
+		if (Car != nullptr)
 		{
-			// Ohne Kollision fiele die Figur sonst durch die Welt.
-			Movement->StopMovementImmediately();
-			Movement->SetComponentTickEnabled(false);
+			USLVehicleEntryComponent::FindOrAdd(*Character).EnterNow(*Car);
 		}
 	}
 
 	void RunExit(UWorld* World)
 	{
 		const ASLVehicle* const Car = FindDrivenCar(World);
-		APawn* const Pawn = SeatedPawn.Get();
-		if (Car == nullptr || Pawn == nullptr || Pawn->GetWorld() != World)
+		const AActor* const Driver = Car != nullptr ? Car->GetSeats()->GetOccupant(USLSeatLayout::DriverSeat) : nullptr;
+		if (USLVehicleEntryComponent* const Entry = Driver != nullptr ? Driver->FindComponentByClass<USLVehicleEntryComponent>() : nullptr)
 		{
-			return;
+			Entry->Exit();
 		}
-		const FVector Side = Car->GetActorTransform().TransformPositionNoScale(FVector(0.0, -ExitSideCm, Pawn->GetDefaultHalfHeight()));
-		Pawn->SetActorLocationAndRotation(Side, FRotator(0.0, Car->GetActorRotation().Yaw, 0.0), /*bSweep*/ false, nullptr, ETeleportType::TeleportPhysics);
-		Pawn->SetActorHiddenInGame(false);
-		Pawn->SetActorEnableCollision(true);
-		if (UPawnMovementComponent* const Movement = Pawn->GetMovementComponent())
+	}
+
+	void RunForeign(const TArray<FString>& Args, UWorld* World)
+	{
+		const APlayerController* const Player = FindPlayer(World);
+		if (ASLVehicle* const Car = Player != nullptr ? FindFreeCar(*World, Player->GetPawn()->GetActorLocation()) : nullptr)
 		{
-			Movement->SetComponentTickEnabled(true);
+			const bool bForeign = Args.IsEmpty() || FCString::Atoi(*Args[0]) != 0;
+			Car->GetSeats()->SetForeign(bForeign);
+			UE_LOG(LogSLVehicle, Display, TEXT("%s gehoert %s"), *Car->GetName(), bForeign ? TEXT("jemand anderem und ist verschlossen") : TEXT("dir"));
 		}
-		World->GetFirstPlayerController()->Possess(Pawn);
-		SeatedPawn.Reset();
 	}
 
 	void RunFlip(UWorld* World)
@@ -268,6 +264,11 @@ namespace
 		TEXT("sl.Vehicle.Exit"),
 		TEXT("Steigt aus"),
 		FConsoleCommandWithWorldDelegate::CreateStatic(&RunExit));
+
+	const FAutoConsoleCommandWithWorldAndArgs ForeignCommand(
+		TEXT("sl.Vehicle.Foreign"),
+		TEXT("Das naechste freie Auto gehoert jemand anderem: 1 ja, 0 nein"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&RunForeign));
 
 	const FAutoConsoleCommandWithWorld FlipCommand(
 		TEXT("sl.Vehicle.Flip"),

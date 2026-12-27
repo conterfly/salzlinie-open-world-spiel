@@ -2,6 +2,7 @@
 
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/World.h"
+#include "GameFramework/Character.h"
 #include "Input/SLInputComponent.h"
 #include "Input/SLInputTags.h"
 #include "InputActionValue.h"
@@ -12,12 +13,15 @@
 #include "SLGameplayTags.h"
 #include "SLLog.h"
 #include "SLPlayerController.h"
+#include "SLSeatLayout.h"
 #include "SLServices.h"
 #include "SLTypes.h"
+#include "SLVehicleEntryComponent.h"
 #include "SLVehicleHull.h"
 #include "SLVehicleMovement.h"
 #include "SLVehiclePhys.h"
 #include "SLVehiclePlaceholder.h"
+#include "SLVehicleSeatComponent.h"
 #include "SLVehicleUnits.h"
 
 namespace
@@ -66,11 +70,16 @@ ASLVehicle::ASLVehicle(const FObjectInitializer& ObjectInitializer)
 	Placeholder = CreateDefaultSubobject<USLVehiclePlaceholder>(TEXT("Placeholder"));
 	Placeholder->SetupAttachment(Hull);
 
+	Seats = CreateDefaultSubobject<USLVehicleSeatComponent>(TEXT("Seats"));
 	Movement = CreateOptionalDefaultSubobject<USLVehicleMovement>(MovementName);
 }
 
 void ASLVehicle::PreRegisterAllComponents()
 {
+	if (SeatLayout == nullptr)
+	{
+		LoadSeats();
+	}
 	// Der Körper braucht seine Form, bevor die Engine ihn in der Physik anlegt.
 	if (Movement != nullptr && Phys == nullptr)
 	{
@@ -95,6 +104,23 @@ void ASLVehicle::LoadPhys()
 	ApplyPhys(*Loaded);
 }
 
+void ASLVehicle::LoadSeats()
+{
+	const USLSeatLayout* Loaded = nullptr;
+	if (!SeatLayoutAsset.IsNull() && FPackageName::DoesPackageExist(SeatLayoutAsset.GetLongPackageName()))
+	{
+		// Synchron wie die Fahrwerte: winziges Asset, die Türen gehören von Anfang an zum Auto.
+		Loaded = SeatLayoutAsset.LoadSynchronous();
+	}
+	if (Loaded == nullptr || Loaded->GetDoorsFor(USLSeatLayout::DriverSeat).IsEmpty())
+	{
+		UE_LOG(LogSLVehicle, Warning, TEXT("DA_SeatLayout fehlt oder hat keine Tuer (%s), es gelten Standardwerte. Tools/CreateAssets.ps1 legt es an"), *SeatLayoutAsset.ToString());
+		Loaded = GetDefault<USLSeatLayout>();
+	}
+	SeatLayout = Loaded;
+	Seats->Setup(*SeatLayout, Mesh);
+}
+
 void ASLVehicle::ApplyPhys(const USLVehiclePhys& NewPhys)
 {
 	if (!ensureMsgf(Movement != nullptr, TEXT("%s hat keine Raeder"), *GetName()))
@@ -108,7 +134,7 @@ void ASLVehicle::ApplyPhys(const USLVehiclePhys& NewPhys)
 	Movement->ApplyPhys(NewPhys);
 	if (Placeholder->IsShown())
 	{
-		Placeholder->Show(*Hull, *Movement, Phys->WheelWidthCm);
+		Placeholder->Show(*Hull, *Movement, *Seats, Phys->WheelWidthCm);
 	}
 }
 
@@ -123,7 +149,7 @@ void ASLVehicle::BeginPlay()
 	UE_LOG(LogSLVehicle, Warning, TEXT("%s hat noch kein Skeletal Mesh, bis dahin faehrt ein Platzhalter"), *GetClass()->GetName());
 	if (Movement != nullptr)
 	{
-		Placeholder->Show(*Hull, *Movement, Phys->WheelWidthCm);
+		Placeholder->Show(*Hull, *Movement, *Seats, Phys->WheelWidthCm);
 	}
 }
 
@@ -149,6 +175,25 @@ void ASLVehicle::CheckMesh() const
 			UE_LOG(LogSLVehicle, Warning, TEXT("%s: %s liegt bei %s, laut DA_VehiclePhys bei %s"), *GetClass()->GetName(), *Bone.ToString(), *Actual.ToCompactString(), *Wanted.ToCompactString());
 		}
 	}
+}
+
+bool ASLVehicle::CanInteract(AActor* Actor) const
+{
+	const ACharacter* const Character = Cast<ACharacter>(Actor);
+	return Character != nullptr && USLVehicleEntryComponent::CanEnter(*this, *Character);
+}
+
+void ASLVehicle::BeginInteract(AActor* Actor)
+{
+	if (ACharacter* const Character = Cast<ACharacter>(Actor))
+	{
+		USLVehicleEntryComponent::FindOrAdd(*Character).Enter(*this);
+	}
+}
+
+FText ASLVehicle::GetPrompt() const
+{
+	return Seats->IsLocked() ? NSLOCTEXT("SLVehicle", "ForceOpen", "Auto aufbrechen") : NSLOCTEXT("SLVehicle", "Enter", "Einsteigen");
 }
 
 ISLVehicleSim* ASLVehicle::GetSim() const
@@ -180,6 +225,8 @@ void ASLVehicle::PawnClientRestart()
 		return;
 	}
 	bPlayerSettled = true;
+	// Löst auch die Handbremse vom letzten Aussteigen.
+	ReleaseControls();
 	Player->OnInputInterrupted.AddUObject(this, &ASLVehicle::ReleaseControls);
 	Player->PushInputContext(ESLInputContext::Vehicle);
 	USLServices::Find<ISLCameraDirector>(this)->PushMode(SLTags::Camera_Vehicle, CameraBlendSec);
@@ -216,6 +263,7 @@ void ASLVehicle::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent
 		Input->BindByTag(SLInputTags::Steer, Event, this, &ASLVehicle::HandleSteer);
 		Input->BindByTag(SLInputTags::Handbrake, Event, this, &ASLVehicle::HandleHandbrake);
 	}
+	Input->BindByTag(SLInputTags::Interact, ETriggerEvent::Started, this, &ASLVehicle::HandleInteract);
 }
 
 void ASLVehicle::HandleThrottle(const FInputActionValue& Value)
@@ -242,6 +290,40 @@ void ASLVehicle::HandleHandbrake(const FInputActionValue& Value)
 	SendInput();
 }
 
+void ASLVehicle::HandleInteract()
+{
+	if (ASLPlayerController* const Player = GetLocalPlayer())
+	{
+		Player->ConsumeBufferedInput(SLInputTags::Interact);
+	}
+	const AActor* const Occupant = Seats->GetOccupant(USLSeatLayout::DriverSeat);
+	if (USLVehicleEntryComponent* const Entry = Occupant != nullptr ? Occupant->FindComponentByClass<USLVehicleEntryComponent>() : nullptr)
+	{
+		Entry->Exit();
+	}
+}
+
+double ASLVehicle::GetSteeringWheelDeg() const
+{
+	return Movement != nullptr ? Movement->GetReadout().Steer * Phys->SteeringWheelDeg : 0.0;
+}
+
+void ASLVehicle::SetControlsLocked(bool bLocked)
+{
+	if (bLocked && !bControlsLocked)
+	{
+		ReleaseControls();
+	}
+	bControlsLocked = bLocked;
+}
+
+void ASLVehicle::Park()
+{
+	ReleaseControls();
+	Handbrake01 = 1.0f;
+	SendInput();
+}
+
 void ASLVehicle::ReleaseControls()
 {
 	Gas01 = 0.0f;
@@ -254,7 +336,7 @@ void ASLVehicle::ReleaseControls()
 void ASLVehicle::SendInput()
 {
 	ISLVehicleSim* const Sim = GetSim();
-	if (Sim == nullptr)
+	if (Sim == nullptr || bControlsLocked)
 	{
 		return;
 	}

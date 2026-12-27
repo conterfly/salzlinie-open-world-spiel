@@ -23,13 +23,26 @@ namespace
 }
 
 FSLTestPlayer::FSLTestPlayer()
+	: OwnGame(MakeUnique<FSLTestGame>())
+	, Game(*OwnGame)
+{
+	// Ohne diesen Aufruf bleiben neue Akteure der leeren Testwelt uninitialisiert.
+	Game.GetWorld()->InitializeActorsForPlay(FURL());
+	Join();
+}
+
+FSLTestPlayer::FSLTestPlayer(FSLTestGame& ExistingGame)
+	: Game(ExistingGame)
+{
+	Join();
+}
+
+void FSLTestPlayer::Join()
 {
 	// Nicht über CreateLocalPlayer, das verlangt ein Spielfenster.
 	LocalPlayer.Reset(NewObject<ULocalPlayer>(GEngine));
 	LocalPlayer->PlayerAdded(nullptr, FPlatformUserId::CreateFromInternalId(0));
 
-	// Ohne diesen Aufruf bleiben neue Akteure der leeren Testwelt uninitialisiert.
-	Game.GetWorld()->InitializeActorsForPlay(FURL());
 	Controller = Game.GetWorld()->SpawnActor<ASLPlayerController>();
 	Controller->SetPlayer(LocalPlayer.Get());
 
@@ -97,7 +110,10 @@ void FSLTestPlayer::Step(float Seconds)
 	const int32 Frames = FMath::Max(1, FMath::RoundToInt32(Seconds / FrameTime));
 	for (int32 Frame = 0; Frame < Frames; ++Frame)
 	{
-		Game.GetWorld()->RealTimeSeconds += FrameTime;
+		if (OwnGame.IsValid())
+		{
+			Game.GetWorld()->RealTimeSeconds += FrameTime;
+		}
 		Controller->PlayerInput->Tick(FrameTime);
 		Controller->PlayerInput->ProcessInputStack(InputStack, FrameTime, /*bGamePaused*/ false);
 	}

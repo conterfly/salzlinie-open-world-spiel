@@ -53,6 +53,9 @@ private:
 	/** Modul 041: DA_VehiclePhys_Limousine mit Reifenkurve und BP_Vehicle_Limousine. */
 	bool CreateVehicle();
 
+	/** Modul 050: DA_SeatLayout_Sedan. */
+	bool CreateSeats();
+
 	/** Legt fehlende Definitionen aus <SourceFolder>/<Klasse>.csv an. */
 	bool ImportDefinitions(const FString& SourceFolder, UClass& Class, const FString& Folder);
 

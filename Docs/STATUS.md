@@ -17,7 +17,7 @@ Nr | Status | Tests bestanden | GPU ms | CPU ms | VRAM MB | RAM MB | Datum
 029 | ungeprüft | 0/5 | – | – | – | – | –
 031 | ungeprüft | 0/6 | – | – | – | – | –
 041 | ungeprüft | 0/6 | – | – | – | – | –
-050 | offen | 0/6 | – | – | – | – | –
+050 | ungeprüft | 0/6 | – | – | – | – | –
 004 | offen | 0/6 | – | – | – | – | –
 005 | offen | 0/6 | – | – | – | – | –
 007 | offen | 0/6 | – | – | – | – | –
@@ -195,6 +195,19 @@ Datum | Modul | Änderung | betroffene Module
 2026-12-27 | 041 | Physik läuft in Teilschritten von höchstens 8,4 ms (DefaultEngine.ini). Das gilt für alle Körper im Spiel | 038, 048, 058
 2026-12-27 | 041 | SL.Event.Weather.Changed setzt den Wind für alle Autos | 023
 2026-12-27 | 041 | FSLMeasureLog für Tests: prüft Messwerte gegen Grenzen und legt sie als CSV in Saved/Messwerte/<Modul>/ ab | alle Tests mit Messwerten
+2026-12-27 | 050 | Neue Schnittstelle ISLPosable (SLCore) mit `SetBodyPose`, `ClearBodyPose`, `GetHandLocation`, `GetHipsLocation`. Andere Systeme geben einer Figur damit Hüfte, Hände und Füße vor, ohne SLCharacter zu kennen. ASLCharacter bietet sie an | 034, 038, 055, 062, 069, 073, 087
+2026-12-27 | 050 | ASLVehicle bietet ISLInteractable an. Ein- und Aussteigen steuert USLVehicleEntryComponent an der Figur: `FindOrAdd(Figur)`, dann `Enter(Auto)`, `EnterNow(Auto)` ohne Bewegung, `Exit()`, `GetPhase()`. Gilt auch für KI-Figuren | 034, 055, 056, 061, 087
+2026-12-27 | 050 | USLVehicleSeatComponent am Auto kennt Sitze, Insassen und Türen: `Occupy`, `Vacate`, `GetOccupant`, `SetForeign`. Die Maße stehen in USLSeatLayout. Jedes neue Automodell bekommt ein eigenes DA_SeatLayout_* | 042, 044, 046, 048, 055, 061, 062, 094
+2026-12-27 | 050 | ESLEntryPhase hat neben den sechs Phasen aus dem Modul `None` (zu Fuß) und `Slide` (rutscht auf den anderen Sitz) | alle, die GetPhase() lesen
+2026-12-27 | 050 | SL.Event.Vehicle.Entered und .Exited kommen jetzt, aber nur für den Spieler. Passanten im Verkehr senden sie nicht | 029, 055, 093, 097
+2026-12-27 | 050 | SL.Event.Crime.Committed hat den ersten Absender: Aufbrechen eines fremden Autos, Typ `SL.Crime.VehicleTheft`, Schwere 2, Suspect ist die Figur. Er kommt, sobald die Tür offen ist | 061, 093, 094
+2026-12-27 | 050 | Neuer Tag `SL.Event.UI.Message` mit FSLMessagePayload (`Text`) für kurze Meldungen wie „Kein Platz“. Bis 097 steht der Text als Debug-Meldung im Bild | 097 und alle mit kurzen Meldungen
+2026-12-27 | 050 | ASLVehicle: `Park()` löst Pedale und zieht die Handbremse, `SetControlsLocked()` sperrt die Eingabe beim Ein- und Aussteigen | 042, 055
+2026-12-27 | 050 | Der Platzhalter des Autos ist jetzt hohl, mit Türen, Sitzen und Lenkrad. `Show()` braucht dafür die USLVehicleSeatComponent | 041, 048
+2026-12-27 | 050 | DA_Movement_Default hat neu `VehicleRangeM` = 3 m. So weit weg lässt sich ein Auto benutzen, alles andere wie bisher | 031, 098
+2026-12-27 | 050 | Die Kamera ignoriert das Auto, an dem die Figur beim Einsteigen hängt | 029
+2026-12-27 | 050 | Konsole: `sl.Vehicle.Drive` und `sl.Vehicle.Exit` nutzen jetzt die echten Abläufe. Neu sind `sl.Vehicle.Foreign 1` und `sl.Vehicle.EntryDebug 1` | 041
+2026-12-27 | 050 | Tests: FSLEntryTestRig stellt Figur und Auto zusammen auf, FSLTestPlayer kann in eine vorhandene Testwelt kommen, USLTestListener sammelt FSLCrimeEvent | 056, 061, 093
 
 ## Handarbeit offen
 Modul | Schritt | Stand
@@ -277,6 +290,15 @@ Modul | Schritt | Stand
 041 | Automodell ohne Marke importieren (Skeletal Mesh). Knochen: Root in der Mitte auf Straßenhöhe, Wheel_FL, Wheel_FR, Wheel_RL, Wheel_RR in der Radmitte, Nase nach +X. Lizenz in Docs/LICENSES.csv | offen, geht auch später, bis dahin fährt ein Platzhalter
 041 | Rechtsklick > Animation > Animation Blueprint, Parent Class VehicleAnimationInstance, Name ABP_Vehicle. Im AnimGraph Mesh Space Ref Pose > Wheel Controller > Component To Local > Output Pose | offen, nach dem Modell
 041 | BP_Vehicle_Limousine öffnen, Mesh anklicken: Skeletal Mesh = Modell, Anim Class = ABP_Vehicle, speichern. Meldet das Protokoll eine falsche Radlage, die Maße in DA_VehiclePhys_Limousine anpassen | offen, nach ABP_Vehicle
+050 | Tools/Build.ps1, Editor schließen, dann Tools/CreateAssets.ps1. Legt DA_SeatLayout_Sedan in /Game/SL/Vehicle/050_Ein-und-Aussteigen an. Das Plugin Motion Warping ist schon eingeschaltet | offen
+050 | L_M1 öffnen, Play drücken, Konsole (Taste ö): `sl.Vehicle.Spawn 1`. Zum Auto gehen, E drückt die Figur hinein, E wieder hinaus. 50-mal hintereinander, dabei auf Hänger achten | offen
+050 | Auto dicht an eine Wand stellen (Fahrerseite unter 80 cm) und mit E einsteigen: Die Figur muss zur Beifahrertür laufen und hinüberrutschen | offen
+050 | `sl.Vehicle.Foreign 1`, dann E: Das Öffnen dauert 2,5 s. Bei 25 km/h E drücken: Die Figur springt und rollt ab | offen
+050 | Tools/Test.ps1 -Filter SL.Vehicle.050 ausführen, Protokoll und den Ordner Saved/Messwerte/050_Ein-und-Aussteigen schicken | offen
+050 | Automodell aus Modul 041: Sockets Seat_Driver, Handle_FL, Handle_FR, Steering_L, Steering_R setzen und Türen als Knochen Door_FL und Door_FR anlegen, die Griff-Sockets hängen daran. In ABP_Vehicle dreht je ein Transform (Modify) Bone den Türknochen um Seats > Get Door Deg. Steering_L und Steering_R gehören an die Lenksäule, nicht ans drehende Lenkrad | offen, nach dem Modell. Bis dahin gelten die Maße aus DA_SeatLayout_Sedan
+050 | Animationen aufnehmen oder lizenzieren und als AM_Enter_L, AM_Enter_R, AM_Exit_L, AM_Exit_R, AM_Drive_Idle in den Ordner 050_Ein-und-Aussteigen legen. Abschnitte: OpenDoor, Sit, CloseDoor beim Einsteigen, Exit beim Aussteigen. Lizenz in Docs/LICENSES.csv | offen, geht auch später, bis dahin bewegt der Code die Figur
+050 | In AM_Enter_L und AM_Enter_R: Notifies > Add Notify State > Motion Warping, Ziel DoorHandle im Abschnitt OpenDoor und Seat im Abschnitt Sit. Danach alle fünf in DA_SeatLayout_Sedan eintragen | offen, nach den Animationen
+050 | Türgeräusche (auf, zu, Schloss) aufnehmen | offen, zusammen mit 087
 
 ## Offene Punkte
 Nr | [PRÜFEN] oder Fehler | Modul | Entscheidung
@@ -403,7 +425,7 @@ Nr | [PRÜFEN] oder Fehler | Modul | Entscheidung
 120 | Fußgänger halten die Kamera nicht auf, andere Fahrzeuge schon. Das eigene Auto und alles, was an der Figur hängt, zählt nicht | 029 | Annahme
 121 | Steht die Figur mit dem Rücken direkt an einer Wand, rückt die Kamera bis an ihren Kopf heran und sieht in die Figur | 031 | Erledigt in 031: Unter 50 cm Abstand zur Kamera wird der Körper unsichtbar, der Schatten bleibt
 122 | „Cinematic frei“ heißt: Die Kamera bleibt stehen und nimmt keine Eingabe an, bis eine Filmkamera übernimmt | 087 | Annahme
-123 | Die Ereignisse Vehicle.Entered und .Exited schalten nur den Modus um. Welchem Actor die Kamera folgt, bestimmt der Controller über die gesteuerte Figur | 050 | Annahme
+123 | Die Ereignisse Vehicle.Entered und .Exited schalten nur den Modus um. Welchem Actor die Kamera folgt, bestimmt der Controller über die gesteuerte Figur | 050 | Erledigt in 050: Der Controller wechselt beim Hinsetzen ins Auto, der Blick bleibt gleich
 124 | Für die Tasten „Kamera wechseln“ (C) und „Nach hinten sehen“ (Maus Mitte) gibt es in keinem Modul eine Beschreibung | 098 | Offen. Sie bleiben ohne Wirkung, bis ein Modul sie beschreibt
 125 | [PRÜFEN] In 5.9: APlayerCameraManager (UpdateViewTargetInternal, AddCachedPPBlend, PendingViewTarget), FSceneViewExtensionBase, GetLastEyeAdaptationExposure, UCameraShakePattern | 029 | Namen stammen aus öffentlichem Code bis 5.8, der erste Build zeigt es
 126 | [PRÜFEN] Namen der GPU-Spalten „MotionBlur“ und „Postprocessing“ im CSV Profiler | 029 | GpuCost nennt fehlende Spalten
@@ -434,7 +456,20 @@ Nr | [PRÜFEN] oder Fehler | Modul | Entscheidung
 151 | Vier Tests mehr als verlangt: Limits, FrameRates, TireCurve, Impact | 041 | Spitze, Nicken, ABS, Traktionshilfe, Lenkung, 30/60/120 FPS, Reifenkurve und Aufprallmeldung sind so auch geprüft
 152 | [PRÜFEN] In 5.9: UChaosWheeledVehicleMovementComponent (CreatePhysicsVehicle, SetupVehicleMass, FixupSkeletalMesh, UpdateState, ProcessSleeping), UChaosWheeledVehicleSimulation (UpdateState, ApplyInput, UpdateSimulation, FillOutputState), Lage der Header im Plugin | 041 | Namen stammen aus öffentlichem Code bis 5.8, der erste Build zeigt es
 153 | Zwei Befehle aus 021 und 029 hießen im Code gleich und hätten bei gemeinsamer Übersetzung (Unity Build) kollidiert. In SLDataTests.cpp (006) fehlte ein Include | 006, 021, 029 | Beides in 041 behoben, Verhalten unverändert
-154 | Ein- und Aussteigen geht bis 050 nur über Konsolenbefehle. Die Events Entered und Exited sendet erst 050 | 050 | 050 ersetzt sl.Vehicle.Drive und sl.Vehicle.Exit
+154 | Ein- und Aussteigen geht bis 050 nur über Konsolenbefehle. Die Events Entered und Exited sendet erst 050 | 050 | Erledigt in 050: Taste E. Die Befehle bleiben für Tests
+155 | Logik von Modul 050 lief nur mit nachgebauten Unreal-Typen, nicht mit der Engine. Dort: Einsteigen 1,81 s, Kontrolle 0,28 s nach dem Hinsetzen, Aussteigen 1,51 s, fremdes Auto öffnen 2,51 s, Hand am Griff in allen Bildern unter 0,1 cm, Hüfte am Sitz unter 0,1 cm, Ausstieg vom Dach 3,01 s, 50 Durchgänge ohne Hänger | 050 | zählt nicht als bestandener Test
+156 | Die Türen dreht der Code, statt sie als eigene Körper mit Hinge Constraint an das Physics Asset zu hängen (Handarbeit 4) | 050, 048 | Abweichung. Die Wurzel des Autos ist die Box (Punkt 148), und so stimmt der Türwinkel in jedem Bild mit der Hand überein. 048 entscheidet neu für abreißende Türen
+157 | Ohne Skelett und Montagen bewegt der Code die Figur nach festen Kurven (FSLEntryPoses). Mit Montagen führen Root Motion und Motion Warping, der Code gleicht nur Hände und Sitz aus | 050 | Annahme. HandContact gilt für beide Wege, mit Montagen erneut messen
+158 | Der Sturz ab 15 km/h ist ein einfacher Überschlag, danach steht die Figur in 1,2 s auf. Schaden gibt es noch keinen | 038, 057 | 038 ersetzt ihn durch den Ragdoll
+159 | „Losfahrendes Auto“ heißt: über 3 km/h oder mehr als 15 cm weit gerollt. Nach dem Hinsetzen bricht nichts mehr ab | 050 | Annahme. Ändern in DA_SeatLayout_Sedan
+160 | Lenkt der Spieler beim Hingehen selbst, bricht der Einstieg ab. Eine schon beim Drücken von E gehaltene Taste zählt erst nach dem Loslassen | 050 | Annahme
+161 | Sitzt jemand am Steuer, geht das Auto nicht auf. Herausziehen kommt mit 061 | 061 | Annahme
+162 | Aussteigen über mehr als 1 m Tiefe oder in mehr als 1 m tiefes Wasser gilt als gefährlich. Dann prüft der Code 6 Punkte rund ums Auto, danach das Dach. Dieser Weg dauert 3,0 s wie das Fenster | 050 | Annahme
+163 | Fremd ist ein Auto nur nach `SetForeign(true)`. Verkehr und Händler melden ihre Autos so an. Autos im Level haben den Haken bForeign | 046, 094 | Annahme
+164 | [PRÜFEN] In 5.9: UMotionWarpingComponent::AddOrUpdateWarpTargetFromLocationAndRotation, SetJumpAllowed, IgnoreActorWhenMoving, Reihenfolge der Ticks zwischen Controller, Figur und Komponente, Kapsel nur mit Abfragen im Auto | 050 | Namen stammen aus öffentlichem Code bis 5.8, der erste Build zeigt es
+165 | [PRÜFEN] Budget 0,10 ms Animation und 30 MB RAM. Spalte im CSV Profiler: SLVehicle/Entry | 050 | Endurance misst die Rechenzeit, den RAM erst mit fertigen Animationen messen
+166 | Zwei Tests mehr als verlangt: RescueExit (Dach, Brücke) und Endurance (50 Ein- und Ausstiege, Rechenzeit) | 050 | Zählen nicht zu den 6 Tests des Moduls
+167 | M1 ist fertig geschrieben, aber nichts davon lief bisher in Unreal | 001 bis 050 | Laut Master müssen alle M1-Module gebaut und getestet sein, bevor M2 beginnt. Zuerst Tools/Build.ps1, dann Tools/CreateAssets.ps1, dann Tools/Test.ps1
 
 ## Nächster Schritt
-Modul 050 (Ein- und Aussteigen) umsetzen, die Module 001, 002, 003, 006, 009, 013, 021, 025, 029, 031 und 041 bleiben bis zum ersten Protokoll ungeprüft.
+M1 ist komplett geschrieben. Jetzt Build und Tests aller zwölf M1-Module (001, 002, 003, 006, 009, 013, 021, 025, 029, 031, 041, 050) auf dem Rechner mit Unreal ausführen und das Protokoll schicken. Fehler daraus kommen zuerst. Danach beginnt M2 mit Modul 004.

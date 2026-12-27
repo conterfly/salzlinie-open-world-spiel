@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "SLTestGame.h"
+#include "Templates/UniquePtr.h"
 #include "UObject/StrongObjectPtr.h"
 
 class ASLPlayerController;
@@ -16,7 +17,12 @@ struct FKey;
 class FSLTestPlayer
 {
 public:
+	/** Mit eigener Welt. */
 	FSLTestPlayer();
+
+	/** In einer vorhandenen Welt, die länger lebt und schon für das Spiel vorbereitet ist. Ihr Tick zählt dann die Zeit. */
+	explicit FSLTestPlayer(FSLTestGame& ExistingGame);
+
 	~FSLTestPlayer();
 
 	FSLTestPlayer(const FSLTestPlayer&) = delete;
@@ -41,9 +47,12 @@ public:
 	void ApplyContexts();
 
 private:
+	void Join();
 	void SendKey(const FKey& Key, bool bDown);
 
-	FSLTestGame Game;
+	/** Leer, wenn die Welt jemand anderem gehört. */
+	TUniquePtr<FSLTestGame> OwnGame;
+	FSLTestGame& Game;
 	TStrongObjectPtr<ULocalPlayer> LocalPlayer;
 
 	/** Gehört der Testwelt. */

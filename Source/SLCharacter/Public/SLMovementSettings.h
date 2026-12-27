@@ -116,6 +116,10 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SL|Interaction", meta = (ClampMin = "0.5", ClampMax = "10"))
 	float InteractRangeM = 2.0f;
 
+	/** Ein Auto ist groß, und die Figur läuft selbst zu seiner Tür (Modul 050). Gilt für den Objekttyp Vehicle. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SL|Interaction", meta = (ClampMin = "0.5", ClampMax = "10"))
+	float VehicleRangeM = 3.0f;
+
 	/** Voller Winkel um die Blickrichtung, also je zur Hälfte nach links und rechts. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SL|Interaction", meta = (ClampMin = "10", ClampMax = "360"))
 	float InteractAngleDeg = 60.0f;

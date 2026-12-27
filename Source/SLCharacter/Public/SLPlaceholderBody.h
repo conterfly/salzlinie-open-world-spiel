@@ -1,9 +1,10 @@
-// Gliederpuppe aus einfachen Formen, solange die Figur kein Skelett hat. Sie läuft ohne Animationsdaten.
+// Gliederpuppe aus einfachen Formen, solange die Figur kein Skelett hat. Sie läuft und sitzt ohne Animationsdaten.
 
 #pragma once
 
 #include "Components/SceneComponent.h"
 #include "CoreMinimal.h"
+#include "SLBodyPose.h"
 #include "SLStepCycle.h"
 
 #include "SLPlaceholderBody.generated.h"
@@ -36,6 +37,16 @@ public:
 
 	const FSLStepCycle& GetSteps() const { return Steps; }
 
+	/** Zeichnet die Puppe sofort in dieser Haltung, siehe ISLPosable. */
+	void SetPose(const FSLBodyPose& NewPose);
+	void ClearPose();
+
+	/** Mitte der Handfläche in der Welt, so wie sie gerade gezeichnet wird. Hand 0 ist links. */
+	const FVector& GetHandLocation(int32 Hand) const { return Hands[Hand]; }
+
+	/** Mitte zwischen den Hüftgelenken in der Welt. */
+	const FVector& GetHipsLocation() const { return HipsLocation; }
+
 private:
 	enum EPart : int32
 	{
@@ -58,11 +69,15 @@ private:
 	{
 		FVector Hips = FVector::ZeroVector;
 
-		/** Blickrichtung ohne Neigung */
-		FQuat Yaw = FQuat::Identity;
+		/** Hüfte und Kopf. Beim Gehen die Blickrichtung ohne Neigung */
+		FQuat Pelvis = FQuat::Identity;
 
 		/** Nach vorn geneigter Oberkörper */
 		FQuat Chest = FQuat::Identity;
+
+		FVector Soles[FSLStepCycle::FootCount] = { FVector::ZeroVector, FVector::ZeroVector };
+		FVector SoleNormals[FSLStepCycle::FootCount] = { FVector::UpVector, FVector::UpVector };
+		FVector Toes[FSLStepCycle::FootCount] = { FVector::ForwardVector, FVector::ForwardVector };
 
 		/** 0 im Stand, 1 im Sprint */
 		double Pace01 = 0.0;
@@ -71,8 +86,21 @@ private:
 	UStaticMeshComponent* AddPart(UStaticMesh* Mesh);
 
 	void UpdateSteps(const ACharacter& Character, double DeltaTime);
-	void UpdateLegs(const ACharacter& Character, FBody& Body);
-	void UpdateUpperBody(const FBody& Body);
+
+	/** Setzt alle Teile, im Gehen oder nach Pose. */
+	void Draw();
+
+	/** Hüfte, Sohlen und Oberkörper im Gehen. */
+	FBody GetWalkingBody(const ACharacter& Character) const;
+
+	/** Mischt die vorgegebene Haltung dazu. */
+	void ApplyPose(FBody& Body) const;
+
+	/** Beugt den Oberkörper so weit vor, dass die Hände ihr Ziel erreichen. */
+	void LeanToHands(FBody& Body) const;
+
+	void DrawLegs(const FBody& Body);
+	void DrawUpperBody(const FBody& Body);
 
 	/** Quader oder Kugel mit dieser Größe. */
 	void SetBlock(int32 Part, const FVector& Center, const FQuat& Rotation, const FVector& SizeCm);
@@ -97,7 +125,14 @@ private:
 	TObjectPtr<UStaticMesh> CylinderMesh;
 
 	FSLStepCycle Steps;
+
+	/** Nur gültig, solange bPosed gilt. */
+	FSLBodyPose Pose;
+	bool bPosed = false;
+
 	FVector Soles[FSLStepCycle::FootCount] = { FVector::ZeroVector, FVector::ZeroVector };
+	FVector Hands[FSLBodyPose::SideCount] = { FVector::ZeroVector, FVector::ZeroVector };
+	FVector HipsLocation = FVector::ZeroVector;
 	FVector LastLocation = FVector::ZeroVector;
 	bool bStarted = false;
 };

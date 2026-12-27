@@ -16,6 +16,9 @@ namespace SLTags
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Event_Money_Changed, "SL.Event.Money.Changed", "Kontobewegung. Payload: FSLMoneyPayload");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Event_Mission_StateChanged, "SL.Event.Mission.StateChanged", "Mission hat einen neuen Zustand. Payload: FSLMissionPayload");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Event_Save_Completed, "SL.Event.Save.Completed", "Speichern beendet. Payload: FSLSavePayload");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Event_UI_Message, "SL.Event.UI.Message", "Kurze Meldung an den Spieler. Payload: FSLMessagePayload");
+
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Crime_VehicleTheft, "SL.Crime.VehicleTheft", "Fremdes Fahrzeug genommen");
 
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Surface_Asphalt, "SL.Surface.Asphalt", "Asphalt");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Surface_Concrete, "SL.Surface.Concrete", "Beton");

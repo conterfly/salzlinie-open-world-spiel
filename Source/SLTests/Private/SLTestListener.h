@@ -28,6 +28,10 @@ public:
 		{
 			Hits.Add(*Hit);
 		}
+		if (const FSLCrimeEvent* const Crime = Payload.GetPtr<FSLCrimeEvent>())
+		{
+			Crimes.Add(*Crime);
+		}
 	}
 
 	int32 CallCount = 0;
@@ -36,4 +40,8 @@ public:
 	/** Alle gemeldeten Treffer der Reihe nach. */
 	UPROPERTY(Transient)
 	TArray<FSLHitInfo> Hits;
+
+	/** Ebenso alle Taten. */
+	UPROPERTY(Transient)
+	TArray<FSLCrimeEvent> Crimes;
 };

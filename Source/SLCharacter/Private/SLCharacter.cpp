@@ -13,6 +13,7 @@
 #include "SLFootIKComponent.h"
 #include "SLGameplayTags.h"
 #include "SLInteractionComponent.h"
+#include "SLLocomotionAnimInstance.h"
 #include "SLLog.h"
 #include "SLMovementSettings.h"
 #include "SLPlaceholderBody.h"
@@ -239,6 +240,39 @@ void ASLCharacter::Landed(const FHitResult& Hit)
 		// Kurz vor der Landung gedrückt. Der Sprung beginnt im nächsten Bild.
 		Jump();
 	}
+}
+
+void ASLCharacter::SetBodyPose(const FSLBodyPose& Pose)
+{
+	const FTransform& Actor = GetActorTransform();
+	LocalPose = Pose;
+	LocalPose.Hips = Actor.InverseTransformPosition(Pose.Hips);
+	LocalPose.HipsRotation = Actor.InverseTransformRotation(Pose.HipsRotation);
+	for (int32 Side = 0; Side < FSLBodyPose::SideCount; ++Side)
+	{
+		LocalPose.Hands[Side] = Actor.InverseTransformPosition(Pose.Hands[Side]);
+		LocalPose.Feet[Side] = Actor.InverseTransformPosition(Pose.Feet[Side]);
+	}
+	bPosed = true;
+	PlaceholderBody->SetPose(Pose);
+}
+
+void ASLCharacter::ClearBodyPose()
+{
+	bPosed = false;
+	PlaceholderBody->ClearPose();
+}
+
+FVector ASLCharacter::GetHandLocation(int32 Side) const
+{
+	const USLLocomotionAnimInstance* const Anim = Cast<USLLocomotionAnimInstance>(GetMesh()->GetAnimInstance());
+	return Anim != nullptr ? Anim->GetPalmLocation(Side) : PlaceholderBody->GetHandLocation(Side);
+}
+
+FVector ASLCharacter::GetHipsLocation() const
+{
+	const USLLocomotionAnimInstance* const Anim = Cast<USLLocomotionAnimInstance>(GetMesh()->GetAnimInstance());
+	return Anim != nullptr ? (GetMesh()->GetSocketLocation(FootIK->LeftLeg.Thigh) + GetMesh()->GetSocketLocation(FootIK->RightLeg.Thigh)) / 2.0 : PlaceholderBody->GetHipsLocation();
 }
 
 void ASLCharacter::HandleInteract()

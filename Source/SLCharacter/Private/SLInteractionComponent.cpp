@@ -137,8 +137,9 @@ UObject* USLInteractionComponent::FindTarget() const
 	const FCollisionQueryParams Params(SCENE_QUERY_STAT(SLInteraction), /*bTraceComplex*/ false, Pawn);
 	const FVector Center = Pawn->GetActorLocation();
 	const double RangeCm = Settings->InteractRangeM * 100.0;
+	const double VehicleRangeCm = Settings->VehicleRangeM * 100.0;
 	TArray<FOverlapResult> Overlaps;
-	World->OverlapMultiByObjectType(Overlaps, Center, FQuat::Identity, TargetTypes, FCollisionShape::MakeSphere(static_cast<float>(RangeCm)), Params);
+	World->OverlapMultiByObjectType(Overlaps, Center, FQuat::Identity, TargetTypes, FCollisionShape::MakeSphere(static_cast<float>(FMath::Max(RangeCm, VehicleRangeCm))), Params);
 
 	const double LookYawDeg = Pawn->GetControlRotation().Yaw;
 	TArray<FSLInteractCandidate, TInlineAllocator<8>> Candidates;
@@ -152,17 +153,18 @@ UObject* USLInteractionComponent::FindTarget() const
 		}
 		const UPrimitiveComponent& Component = *Overlap.GetComponent();
 		const FVector Middle = Component.Bounds.Origin;
+		const double LimitCm = Component.GetCollisionObjectType() == ECC_Vehicle ? VehicleRangeCm : RangeCm;
 		Candidate.Actor = Overlap.GetActor();
 		Candidate.DistanceCm = Component.GetClosestPointOnCollision(Center, Candidate.Point);
 		if (Candidate.DistanceCm <= 0.0)
 		{
 			// Die Figur steht im Objekt, oder seine Form kennt keinen nächsten Punkt.
 			Candidate.Point = Middle;
-			Candidate.DistanceCm = FMath::Min(FVector::Dist(Center, Middle), RangeCm);
+			Candidate.DistanceCm = FMath::Min(FVector::Dist(Center, Middle), LimitCm);
 		}
 		// Neben einem langen Objekt liegt der nächste Punkt seitlich, obwohl die Figur auf seine Mitte schaut.
 		const double AngleDeg = FMath::Min(GetAngleDeg(Center, LookYawDeg, Candidate.Point), GetAngleDeg(Center, LookYawDeg, Middle));
-		if (AngleDeg <= Settings->InteractAngleDeg / 2.0)
+		if (Candidate.DistanceCm <= LimitCm && AngleDeg <= Settings->InteractAngleDeg / 2.0)
 		{
 			Candidates.Add(Candidate);
 		}

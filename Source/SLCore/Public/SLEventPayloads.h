@@ -1,4 +1,4 @@
-// Payloads der Ereignisse aus Master 4.3, die nur Einzelwerte oder Wertepaare tragen.
+// Payloads der Ereignisse, die nur Einzelwerte oder Wertepaare tragen.
 // Alle anderen Ereignisse verwenden die Structs aus SLTypes.h.
 
 #pragma once
@@ -75,4 +75,15 @@ struct SLCORE_API FSLSavePayload
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "SL|Event")
 	bool bSuccess = false;
+};
+
+/** SL.Event.UI.Message */
+USTRUCT(BlueprintType)
+struct SLCORE_API FSLMessagePayload
+{
+	GENERATED_BODY()
+
+	/** Schon übersetzt, höchstens ein kurzer Satz. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "SL|Event")
+	FText Text;
 };

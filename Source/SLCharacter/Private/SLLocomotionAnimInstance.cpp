@@ -1,5 +1,6 @@
 #include "SLLocomotionAnimInstance.h"
 
+#include "Components/SkeletalMeshComponent.h"
 #include "SLCharacter.h"
 #include "SLCharacterMovement.h"
 #include "SLFootIKComponent.h"
@@ -9,6 +10,24 @@ namespace
 {
 	/** Darunter steht die Figur, in cm/s. */
 	constexpr float StandSpeed = 3.0f;
+}
+
+USLLocomotionAnimInstance::USLLocomotionAnimInstance()
+{
+	LeftArm.UpperArm = TEXT("upperarm_l");
+	LeftArm.LowerArm = TEXT("lowerarm_l");
+	LeftArm.Hand = TEXT("hand_l");
+	RightArm.UpperArm = TEXT("upperarm_r");
+	RightArm.LowerArm = TEXT("lowerarm_r");
+	RightArm.Hand = TEXT("hand_r");
+}
+
+FVector USLLocomotionAnimInstance::GetPalmLocation(int32 Side) const
+{
+	const USkeletalMeshComponent* const Mesh = GetSkelMeshComponent();
+	const FSLArmBones& Arm = Side == 0 ? LeftArm : RightArm;
+	const FVector Wrist = Mesh->GetSocketLocation(Arm.Hand);
+	return Wrist + (Wrist - Mesh->GetSocketLocation(Arm.LowerArm)).GetSafeNormal() * FSLArmBones::PalmCm;
 }
 
 FAnimInstanceProxy* USLLocomotionAnimInstance::CreateAnimInstanceProxy()
@@ -21,7 +40,9 @@ void USLLocomotionAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 	Super::NativeUpdateAnimation(DeltaSeconds);
 
 	const ASLCharacter* const Character = Cast<ASLCharacter>(TryGetPawnOwner());
-	GetProxyOnGameThread<FSLLocomotionAnimProxy>().SetFeet(Character != nullptr ? Character->GetFootIK() : nullptr);
+	FSLLocomotionAnimProxy& Proxy = GetProxyOnGameThread<FSLLocomotionAnimProxy>();
+	Proxy.SetFeet(Character != nullptr ? Character->GetFootIK() : nullptr);
+	Proxy.SetPose(Character != nullptr ? Character->GetLocalPose() : nullptr, LeftArm, RightArm);
 	if (Character != nullptr)
 	{
 		const USLCharacterMovement& Movement = *Character->GetSLMovement();

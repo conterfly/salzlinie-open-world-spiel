@@ -74,6 +74,8 @@ namespace
 			TArray<AActor*> Attached;
 			Target.GetAttachedActors(Attached, /*bResetArray*/ true, /*bRecursivelyIncludeAttachedActors*/ true);
 			Params.AddIgnoredActors(Attached);
+			// Beim Einsteigen hängt die Figur am Auto. Dann steht die Kamera sonst sofort vor seinem Blech.
+			Params.AddIgnoredActor(Target.GetAttachParentActor());
 			// Passanten schieben die Kamera nicht vor sich her.
 			Response.CollisionResponse.SetResponse(ECC_Pawn, ECR_Ignore);
 		}
