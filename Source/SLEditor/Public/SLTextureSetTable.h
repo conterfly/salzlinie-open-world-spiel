@@ -18,7 +18,19 @@ enum class ESLTexturePattern : uint8
 	/** Unregelmäßige Steine: Pflaster, Kies, Asphalt. */
 	Stones,
 	/** Gekreuzte Fäden: Markisenstoff. */
-	Weave
+	Weave,
+	/** Dicke Schuppen mit tiefen Rissen: Rinde der Kiefer. V läuft bei allen Rinden am Stamm hoch. */
+	Plates,
+	/** Lange, verzweigte Risse: Rinde von Eiche, Mammutbaum und Zypresse. */
+	Furrows,
+	/** Glatte Flecken, wo sich Rinde abgelöst hat: Platane und Eukalyptus. */
+	Flakes,
+	/** Feine Fasern mit Ringen, wo Blätter saßen: Palme und Yucca. */
+	Fibers,
+	/** Mittelrippe und Seitenadern eines Blatts. Eine Textur ist genau ein Blatt. */
+	Veins,
+	/** Feine Längsrillen: Halme und Kakteen. */
+	Stripes
 };
 
 /** Ein Satz T_<Name>_BaseColor, _Normal und _ORM. Farbe bringt erst das Material dazu, die Textur ist fast grau. */
@@ -41,10 +53,11 @@ struct FSLTextureSetRow
 	UPROPERTY(EditAnywhere, Category = "SL|Material", meta = (ClampMin = "0.1", ClampMax = "20"))
 	float SizeM = 2.0f;
 
-	/** Steine, Platten oder Fäden je Kante. */
+	/** Steine, Platten, Fäden, Risse oder Fasern je Kante. */
 	UPROPERTY(EditAnywhere, Category = "SL|Material", meta = (ClampMin = "1", ClampMax = "1024"))
 	int32 ColumnCount = 1;
 
+	/** Bei Fasern die Ringe, bei Blättern die Paare der Seitenadern. */
 	UPROPERTY(EditAnywhere, Category = "SL|Material", meta = (ClampMin = "1", ClampMax = "1024"))
 	int32 RowCount = 1;
 

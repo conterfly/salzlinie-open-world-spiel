@@ -20,8 +20,8 @@ namespace
 		return ((Value % Count) + Count) % Count;
 	}
 
-	/** Weiches Rauschen aus fünf Stufen, 0 bis 1. U und V laufen über die Textur von 0 bis 1. */
-	float GetNoise(float U, float V, int32 Count, uint32 Salt)
+	/** Weiches Rauschen aus fünf Stufen, 0 bis 1. U und V laufen über die Textur von 0 bis 1. Verschiedene Zahlen strecken die Flecken. */
+	float GetNoise(float U, float V, int32 CountX, int32 CountY, uint32 Salt)
 	{
 		constexpr int32 LevelCount = 5;
 		float Sum = 0.0f;
@@ -29,20 +29,21 @@ namespace
 		float WeightSum = 0.0f;
 		for (int32 Level = 0; Level < LevelCount; ++Level)
 		{
-			const float X = U * Count;
-			const float Y = V * Count;
+			const float X = U * CountX;
+			const float Y = V * CountY;
 			const int32 CellX = FMath::FloorToInt32(X);
 			const int32 CellY = FMath::FloorToInt32(Y);
 			const float AlphaX = FMath::SmoothStep(0.0f, 1.0f, X - CellX);
 			const float AlphaY = FMath::SmoothStep(0.0f, 1.0f, Y - CellY);
-			const auto Corner = [CellX, CellY, Count, Salt, Level](int32 StepX, int32 StepY)
+			const auto Corner = [CellX, CellY, CountX, CountY, Salt, Level](int32 StepX, int32 StepY)
 			{
-				return Random01(Wrap(CellX + StepX, Count), Wrap(CellY + StepY, Count), Salt + Level);
+				return Random01(Wrap(CellX + StepX, CountX), Wrap(CellY + StepY, CountY), Salt + Level);
 			};
 			Sum += Weight * FMath::Lerp(FMath::Lerp(Corner(0, 0), Corner(1, 0), AlphaX), FMath::Lerp(Corner(0, 1), Corner(1, 1), AlphaX), AlphaY);
 			WeightSum += Weight;
 			Weight *= 0.5f;
-			Count *= 2;
+			CountX *= 2;
+			CountY *= 2;
 		}
 		return Sum / WeightSum;
 	}
@@ -128,10 +129,86 @@ namespace
 		Texel.HeightCm = Row.DepthCm * Texel.Top01;
 	}
 
-	FTexel GetTexel(const FSLTextureSetRow& Row, int32 X, int32 Y)
+	/** Rauschen liegt meist zwischen 0,2 und 0,8. */
+	float Stretch(float Noise01)
 	{
-		const float U = (X + 0.5f) / Row.SizeCount;
-		const float V = (Y + 0.5f) / Row.SizeCount;
+		return FMath::Clamp((Noise01 - 0.2f) / 0.6f, 0.0f, 1.0f);
+	}
+
+	void AddPlates(const FSLTextureSetRow& Row, float U, float V, FTexel& Texel)
+	{
+		// Schuppen wie Steine, aber mit krummen Rändern und mehreren Lagen.
+		const float WarpU = (GetNoise(U, V, 5, 5, 41) - 0.5f) * 0.9f / Row.ColumnCount;
+		const float WarpV = (GetNoise(U, V, 5, 5, 47) - 0.5f) * 0.9f / Row.RowCount;
+		AddStones(Row, U + WarpU, V + WarpV, Texel);
+		const float Layers = Stretch(GetNoise(U, V, Row.ColumnCount * 2, Row.RowCount * 2, 53)) * 4.0f;
+		const float Layer = FMath::FloorToFloat(Layers) + FMath::SmoothStep(0.7f, 1.0f, Layers - FMath::FloorToFloat(Layers));
+		Texel.HeightCm = Row.DepthCm * Texel.Top01 * (0.55f + 0.45f * Layer / 4.0f);
+	}
+
+	void AddFurrows(const FSLTextureSetRow& Row, float U, float V, FTexel& Texel)
+	{
+		// Risse laufen dort, wo gestrecktes Rauschen durch die Mitte geht. Zwei Lagen kreuzen sich wie Maschen.
+		const float WarpU = (GetNoise(U, V, 4, 4, 59) - 0.5f) * 0.12f;
+		const float Coarse = FMath::Abs(GetNoise(U + WarpU, V, Row.ColumnCount, Row.RowCount, 61) - 0.5f);
+		const float Fine = FMath::Abs(GetNoise(U - WarpU, V, Row.ColumnCount * 2, Row.RowCount * 2, 67) - 0.5f);
+		const float CoarseTop = FMath::SmoothStep(0.0f, 0.11f, Coarse);
+		const float FineTop = FMath::SmoothStep(0.0f, 0.08f, Fine);
+		Texel.Top01 = CoarseTop * FMath::Lerp(0.72f, 1.0f, FineTop);
+		Texel.Cell01 = Stretch(GetNoise(U, V, Row.ColumnCount, Row.RowCount, 71));
+		Texel.HeightCm = Row.DepthCm * Texel.Top01;
+	}
+
+	void AddFlakes(const FSLTextureSetRow& Row, float U, float V, FTexel& Texel)
+	{
+		// Drei Lagen: alte graue Rinde, darunter grünliche, ganz unten frische helle.
+		const float Layers = Stretch(GetNoise(U, V, Row.ColumnCount, Row.RowCount, 73)) * 3.0f;
+		const float Under = FMath::Min(FMath::FloorToFloat(Layers), 2.0f);
+		const float Rim = FMath::SmoothStep(0.0f, 0.12f, Layers - Under);
+		const float Layer = Under + (Under > 0.0f ? Rim - 1.0f : 0.0f);
+		Texel.Cell01 = FMath::Clamp(Layer / 2.0f, 0.0f, 1.0f);
+		Texel.Top01 = Under > 0.0f ? FMath::Lerp(0.6f, 1.0f, FMath::Abs(Rim * 2.0f - 1.0f)) : 1.0f;
+		Texel.HeightCm = Row.DepthCm * Texel.Cell01;
+	}
+
+	void AddFibers(const FSLTextureSetRow& Row, float U, float V, FTexel& Texel)
+	{
+		const float Fiber = Stretch(GetNoise(U, V, Row.ColumnCount, 3, 79));
+		// Ringe sind nie ganz gerade.
+		const float Ring = V * Row.RowCount + (GetNoise(U, V, 3, Row.RowCount, 83) - 0.5f) * 0.9f;
+		const int32 Number = FMath::FloorToInt32(Ring);
+		const float In = Ring - Number;
+		const float RingCm = Row.SizeM * 100.0f / Row.RowCount;
+		const float Groove = GetTop(Row, FMath::Min(In, 1.0f - In) * RingCm);
+		Texel.Top01 = Groove * FMath::Lerp(0.75f, 1.0f, Fiber);
+		Texel.Cell01 = Random01(Wrap(Number, Row.RowCount), 0, 89);
+		// Jeder Ring steht unten etwas vor.
+		Texel.HeightCm = Row.DepthCm * (Groove * (1.0f - 0.45f * In) + 0.2f * Fiber);
+	}
+
+	void AddVeins(const FSLTextureSetRow& Row, float U, float V, FTexel& Texel)
+	{
+		const float Aside01 = FMath::Abs(U - 0.5f) * 2.0f;
+		const float Rib = 1.0f - FMath::SmoothStep(0.02f, 0.07f, Aside01);
+		// Seitenadern laufen schräg zur Spitze und biegen am Rand um.
+		const float Phase = V * Row.RowCount - Aside01 * 1.3f + Aside01 * Aside01 * 0.35f;
+		const float In = FMath::Abs(Phase - FMath::FloorToFloat(Phase) - 0.5f) * 2.0f;
+		const float Vein = FMath::SmoothStep(0.86f, 0.98f, In) * (1.0f - 0.7f * Aside01);
+		const float Net = 1.0f - FMath::SmoothStep(0.0f, 0.05f, FMath::Abs(GetNoise(U, V, Row.RowCount * 2, Row.RowCount * 2, 97) - 0.5f));
+		// Adern sind heller als die Fläche: Top01 beschreibt hier die Ader selbst.
+		Texel.Top01 = FMath::Max(FMath::Max(Rib, Vein * 0.75f), Net * 0.25f);
+		Texel.HeightCm = -Row.DepthCm * FMath::Max(Rib, Vein * 0.6f);
+	}
+
+	void AddStripes(const FSLTextureSetRow& Row, float U, float V, FTexel& Texel)
+	{
+		const float Stripe = 0.5f + 0.5f * FMath::Cos(UE_TWO_PI * U * Row.ColumnCount);
+		Texel.Top01 = FMath::Lerp(Stripe, 1.0f, 0.3f * Stretch(GetNoise(U, V, Row.ColumnCount, 2, 101)));
+		Texel.HeightCm = Row.DepthCm * Texel.Top01;
+	}
+
+	FTexel GetTexel(const FSLTextureSetRow& Row, float U, float V)
+	{
 		FTexel Texel;
 		switch (Row.Pattern)
 		{
@@ -144,12 +221,36 @@ namespace
 		case ESLTexturePattern::Weave:
 			AddWeave(Row, U, V, Texel);
 			break;
+		case ESLTexturePattern::Plates:
+			AddPlates(Row, U, V, Texel);
+			break;
+		case ESLTexturePattern::Furrows:
+			AddFurrows(Row, U, V, Texel);
+			break;
+		case ESLTexturePattern::Flakes:
+			AddFlakes(Row, U, V, Texel);
+			break;
+		case ESLTexturePattern::Fibers:
+			AddFibers(Row, U, V, Texel);
+			break;
+		case ESLTexturePattern::Veins:
+			AddVeins(Row, U, V, Texel);
+			break;
+		case ESLTexturePattern::Stripes:
+			AddStripes(Row, U, V, Texel);
+			break;
 		default:
 			break;
 		}
-		Texel.Noise01 = GetNoise(U, V, Row.NoiseCount, 31);
+		Texel.Noise01 = GetNoise(U, V, Row.NoiseCount, Row.NoiseCount, 31);
 		Texel.HeightCm += Row.NoiseCm * Texel.Noise01;
 		return Texel;
+	}
+
+	/** Mitte eines Pixels. */
+	FTexel GetPixel(const FSLTextureSetRow& Row, int32 X, int32 Y)
+	{
+		return GetTexel(Row, (X + 0.5f) / Row.SizeCount, (Y + 0.5f) / Row.SizeCount);
 	}
 
 	uint8 ToByte(float Value01)
@@ -167,7 +268,7 @@ FSLTextureMaker::FImages FSLTextureMaker::MakeImages(const FSLTextureSetRow& Row
 	{
 		for (int32 X = 0; X < Size; ++X)
 		{
-			Texels[Y * Size + X] = GetTexel(Row, X, Y);
+			Texels[Y * Size + X] = GetPixel(Row, X, Y);
 		}
 	});
 
@@ -215,11 +316,16 @@ FImage FSLTextureMaker::MakeMask(const FSLTextureSetRow& Row)
 		for (int32 X = 0; X < Size; ++X)
 		{
 			// Rauschen liegt meist zwischen 0,2 und 0,8, die Maske soll den ganzen Bereich nutzen.
-			const uint8 Value = ToByte((GetTexel(Row, X, Y).Noise01 - 0.2f) / 0.6f);
+			const uint8 Value = ToByte((GetPixel(Row, X, Y).Noise01 - 0.2f) / 0.6f);
 			Pixels[Y * Size + X] = FColor(Value, Value, Value, 255);
 		}
 	});
 	return Image;
+}
+
+float FSLTextureMaker::GetReliefCm(const FSLTextureSetRow& Row, float U, float V)
+{
+	return GetTexel(Row, U - FMath::FloorToFloat(U), V - FMath::FloorToFloat(V)).HeightCm;
 }
 
 void FSLTextureMaker::Write(UTexture2D& Texture, const FImage& Image, EKind Kind)

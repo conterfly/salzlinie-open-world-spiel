@@ -19,9 +19,13 @@ enum class ESLPlantForm : uint8
 	Woody,
 	/** Stamm ohne Äste, oben ein Schopf aus Wedeln. */
 	Palm,
+	/** Gerippte Säule, auch mit Armen. */
+	Cactus,
+	/** Flache Glieder, eins wächst aus dem anderen, wie beim Feigenkaktus. */
+	Pads,
 	/** Büschel aus Halmen. */
 	Grass,
-	/** Blätter und Blüten auf eigenen Stielen. */
+	/** Blätter und Blüten auf eigenen Stielen aus einer Mitte. */
 	Rosette
 };
 
@@ -40,8 +44,12 @@ enum class ESLLeafForm : uint8
 	Succulent,
 	/** Dreizählig wie Klee. */
 	Trefoil,
-	/** Tief eingeschnitten wie Mohn. */
-	Feather
+	/** Gefiedert: Mohn, Farn und Palmwedel. */
+	Feather,
+	/** Fächer mit vielen Strahlen. */
+	Fan,
+	/** Steif und spitz, dicht um das Ende eines Asts, wie bei Yucca und Agave. */
+	Dagger
 };
 
 UENUM()
@@ -101,7 +109,7 @@ struct SLEDITOR_API FSLPlantShapeRow
 	UPROPERTY(EditAnywhere, Category = "SL|Vegetation", meta = (ClampMin = "0", ClampMax = "32"))
 	int32 StreetCount = 0;
 
-	UPROPERTY(EditAnywhere, Category = "SL|Vegetation", meta = (ClampMin = "0.02", ClampMax = "40"))
+	UPROPERTY(EditAnywhere, Category = "SL|Vegetation", meta = (ClampMin = "0.02", ClampMax = "90"))
 	float HeightM = 1.0f;
 
 	/** So weit weicht ein Exemplar von HeightM ab, als Anteil. */
@@ -127,9 +135,17 @@ struct SLEDITOR_API FSLPlantShapeRow
 	UPROPERTY(EditAnywhere, Category = "SL|Vegetation", meta = (ClampMin = "0", ClampMax = "0.6"))
 	float FluteShare01 = 0.0f;
 
-	/** Abgebrochene tote Äste unter der Krone. */
+	/** Abgebrochene tote Äste unter der Krone. Bei Palmen trockene Wedel, die am Stamm hängen. */
 	UPROPERTY(EditAnywhere, Category = "SL|Vegetation", meta = (ClampMin = "0", ClampMax = "60"))
 	int32 StubCount = 0;
+
+	/** Stelzwurzeln, die den Stamm über dem Boden halten. */
+	UPROPERTY(EditAnywhere, Category = "SL|Vegetation", meta = (ClampMin = "0", ClampMax = "60"))
+	int32 StiltCount = 0;
+
+	/** Glatter grüner Schaft zwischen Stamm und Wedeln, wie bei der Königspalme. */
+	UPROPERTY(EditAnywhere, Category = "SL|Vegetation", meta = (ClampMin = "0", ClampMax = "300"))
+	float ShaftCm = 0.0f;
 
 	UPROPERTY(EditAnywhere, Category = "SL|Vegetation")
 	ESLLeafForm LeafForm = ESLLeafForm::Blade;
@@ -205,7 +221,7 @@ struct SLEDITOR_API FSLPlantShapeRow
 	UPROPERTY(EditAnywhere, Category = "SL|Vegetation")
 	FName Flower;
 
-	/** Mitte der Blüte oder Haut der Frucht. */
+	/** Mitte der Blüte, Haut der Frucht oder trockene Palmwedel. */
 	UPROPERTY(EditAnywhere, Category = "SL|Vegetation")
 	FName Core;
 };

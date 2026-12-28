@@ -193,6 +193,65 @@ FSLPlantOrgan FSLPlantOrgans::MakeLobedLeaf(FSLPlantDice& Dice)
 	return Organ;
 }
 
+FSLPlantOrgan FSLPlantOrgans::MakeSucculent(double Width, double CurlDeg)
+{
+	FSLPlantOrgan Organ;
+	constexpr int32 StepCount = 4;
+	const double Bend = FMath::Tan(FMath::DegreesToRadians(CurlDeg)) * 0.5;
+	int32 Last[3] = {};
+	const int32 Tip = AddPoint(Organ, FVector(1.0, 0.0, -Bend), 0.5, 1.0);
+	for (int32 Step = 0; Step < StepCount; ++Step)
+	{
+		const double Along01 = static_cast<double>(Step) / StepCount;
+		const double Half = Width * 0.5 * (0.7 + 0.6 * Along01 - Along01 * Along01);
+		const FVector Middle(Along01, 0.0, -Bend * Along01 * Along01);
+		// Oben eine flache Seite, unten der Kiel
+		const int32 Ring[3] = {
+			AddPoint(Organ, Middle + FVector(0.0, -Half, Half * 0.55), 0.0, Along01),
+			AddPoint(Organ, Middle + FVector(0.0, Half, Half * 0.55), 1.0, Along01),
+			AddPoint(Organ, Middle + FVector(0.0, 0.0, -Half), 0.5, Along01) };
+		const FVector3f Outward[3] = { FVector3f(0.0f, 0.0f, 1.0f), FVector3f(0.0f, 1.0f, -0.6f), FVector3f(0.0f, -1.0f, -0.6f) };
+		for (int32 Side = 0; Step > 0 && Side < 3; ++Side)
+		{
+			const int32 Next = (Side + 1) % 3;
+			AddTriangle(Organ, Last[Side], Last[Next], Ring[Next], Outward[Side], ESLOrganPart::Leaf);
+			AddTriangle(Organ, Last[Side], Ring[Next], Ring[Side], Outward[Side], ESLOrganPart::Leaf);
+		}
+		for (int32 Side = 0; Step + 1 == StepCount && Side < 3; ++Side)
+		{
+			AddTriangle(Organ, Ring[Side], Ring[(Side + 1) % 3], Tip, Outward[Side], ESLOrganPart::Leaf);
+		}
+		for (int32 Side = 0; Side < 3; ++Side)
+		{
+			Last[Side] = Ring[Side];
+		}
+	}
+	Organ.UpdateNormals();
+	return Organ;
+}
+
+FSLPlantOrgan FSLPlantOrgans::MakeTrefoil(FSLPlantDice& Dice)
+{
+	FSLBladeForm Form;
+	Form.Width = 0.92;
+	Form.Belly01 = 0.68;
+	Form.TipPower = 0.55;
+	Form.FoldDeg = 12.0;
+	Form.CurlDeg = 22.0;
+	Form.Stalk = 0.03;
+	constexpr double LeafShare = 0.5;
+	FSLPlantOrgan Organ;
+	for (int32 Leaf = 0; Leaf < 3; ++Leaf)
+	{
+		const double Turn = 120.0 * Leaf + FMath::Lerp(-9.0, 9.0, Dice.Next());
+		// Die Blätter liegen quer zum Stiel. X der Vorlage läuft den Stiel entlang.
+		const FRotator Tilt(FMath::Lerp(-6.0, 16.0, Dice.Next()), Turn, 0.0);
+		const FQuat ToStalk = FQuat(FVector::RightVector, UE_DOUBLE_HALF_PI);
+		Organ.Append(MakeBlade(Form), FTransform(ToStalk * Tilt.Quaternion(), FVector(1.0 - LeafShare * 0.5, 0.0, 0.0), FVector(LeafShare)));
+	}
+	return Organ;
+}
+
 FSLPlantOrgan FSLPlantOrgans::MakeNeedles(FSLPlantDice& Dice, int32 NeedleCount, double ThicknessShare, double OpenDeg)
 {
 	FSLPlantOrgan Organ;

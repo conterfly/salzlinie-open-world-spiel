@@ -72,6 +72,12 @@ struct SLEDITOR_API FSLPlantOrgans
 	/** Handförmiges Blatt mit fünf Lappen, wie bei Platane und Ahorn. */
 	static FSLPlantOrgan MakeLobedLeaf(FSLPlantDice& Dice);
 
+	/** Dickes, saftiges Blatt mit dreieckigem Querschnitt, wie bei der Mittagsblume. */
+	static FSLPlantOrgan MakeSucculent(double Width, double CurlDeg);
+
+	/** Kleeblatt aus drei Herzen auf einem Stiel, der nach oben zeigt. */
+	static FSLPlantOrgan MakeTrefoil(FSLPlantDice& Dice);
+
 	/** Büschel aus Nadeln, die nach vorn abstehen. ThicknessShare ist die Breite einer Nadel im Verhältnis zur Länge. */
 	static FSLPlantOrgan MakeNeedles(FSLPlantDice& Dice, int32 NeedleCount, double ThicknessShare, double OpenDeg);
 
