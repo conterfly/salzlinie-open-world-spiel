@@ -50,6 +50,8 @@ Meer | 34 | 36 | Korallenriffe, Algenwald, Steilwand
 - Alles von Kleinwagen bis Sportwagen, dazu Flugzeuge, Boote und ein großer Verkehrsflughafen mit Terminal.
 - Kein Fahrzeug gleicht dem anderen: Farbe, Ausstattung, Kratzer, Schmutz und Kennzeichen sind verschieden.
 
+- Für den Anfang reichen kostenlose Modelle von Fab, siehe `Docs/FAB_LISTE.md`. Später werden sie gegen eigene getauscht.
+
 ## Physik
 
 - Dinge verhalten sich wie echt: Ein Basketball springt, rollt den Hang hinunter und platzt, wenn ein Auto darüberfährt.
