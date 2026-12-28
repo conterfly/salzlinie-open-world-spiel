@@ -9,6 +9,7 @@ Widerspricht er dieser Datei, gilt diese Datei. Stand: 28.12.2026
 - Vorbild ist eine Mischung aus Kalifornien und Florida: Küstenmetropolen, Wüste, rote Schluchten, hohe Berge, Sümpfe, tropische Inseln.
   Städte und Orte haben eigene Namen und sind nur angelehnt, nichts wird nachgebaut.
 - Jede Pflanze ist ein eigenes, einzeln gewachsenes 3D-Modell oder sieht an ihrem Platz einmalig aus.
+- Fertige Modelle kommen nur in bester Qualität ins Spiel. Low Poly, Comic-Stil und Ähnliches sind ausgeschlossen, siehe `Docs/FAB_LISTE.md`.
 - Gebaut wird zuerst ein Viertel mit voller Tiefe, danach die Fläche. Das ist ein Vorschlag, dem noch niemand widersprochen hat.
 
 ## Regionen (Vorschlag)
