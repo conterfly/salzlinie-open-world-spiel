@@ -33,8 +33,12 @@ public:
 
 	explicit ASLVehicle(const FObjectInitializer& ObjectInitializer = FObjectInitializer::Get());
 
+	virtual void PostActorCreated() override;
 	virtual void PreRegisterAllComponents() override;
 	virtual void BeginPlay() override;
+#if WITH_EDITOR
+	virtual void PostEditImport() override;
+#endif
 	virtual void PawnClientRestart() override;
 	virtual void UnPossessed() override;
 	virtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override;
@@ -68,6 +72,18 @@ public:
 	/** Stellt das Fahrzeug hier auf die Räder. Der Ort liegt auf der Straße unter der Mitte des Radstands. */
 	void PlaceAt(const FVector& RoadLocation, const FRotator& Rotation);
 
+	/** Setzt Lage und Tempo aus einem Spielstand. Das Auto fährt ohne Ruck weiter. */
+	void Restore(const FTransform& Transform, const FVector& Velocity, const FVector& AngularVelocity);
+
+	/** Unterscheidet Fahrzeuge im Spielstand (Modul 004). Immer gültig, sobald das Spiel läuft. */
+	const FGuid& GetSaveGuid() const { return SaveGuid; }
+
+	/** Nur für Autos, die ein Spielstand neu aufstellt. */
+	void SetSaveGuid(const FGuid& NewGuid) { SaveGuid = NewGuid; }
+
+	/** Fahrzeugmodell aus Modul 006, z. B. Vehicle.Limousine. */
+	FName GetDefinitionId() const { return DefinitionId; }
+
 	/** So weit ist das Lenkrad nach rechts gedreht. 0 bei Fahrzeugen ohne Räder. */
 	double GetSteeringWheelDeg() const;
 
@@ -97,6 +113,14 @@ private:
 
 	/** Spieler am eigenen Rechner, sonst nullptr. */
 	ASLPlayerController* GetLocalPlayer() const;
+
+	/** Aus DefaultGame.ini. Jedes Fahrzeug-Blueprint trägt hier die ID seiner USLVehicleDef ein, damit ein Spielstand es wiederfindet. */
+	UPROPERTY(Config, EditDefaultsOnly, Category = "SL|Vehicle")
+	FName DefinitionId;
+
+	/** Kopien im Editor bekommen eine eigene Kennung, Play in Editor behält sie. */
+	UPROPERTY(VisibleAnywhere, NonPIEDuplicateTransient, TextExportTransient, Category = "SL|Vehicle")
+	FGuid SaveGuid;
 
 	/** Aus DefaultGame.ini. Jedes Fahrzeug-Blueprint trägt hier seine eigenen Kennwerte ein. */
 	UPROPERTY(Config, EditDefaultsOnly, Category = "SL|Vehicle")

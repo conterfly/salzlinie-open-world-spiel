@@ -90,6 +90,17 @@ const USLDefinition* USLDataRegistry::FindDefinition(FName Id) const
 	return nullptr;
 }
 
+const USLDefinition* USLDataRegistry::LoadNow(FName Id) const
+{
+	const FSLDefinitionIndex::FEntry* const Entry = Index.Find(Index.Resolve(Id));
+	const USLDefinition* const Definition = Entry != nullptr ? Cast<USLDefinition>(Entry->Path.TryLoad()) : nullptr;
+	if (Definition == nullptr)
+	{
+		ReportOnce(Id, Entry != nullptr ? TEXT("ist nicht ladbar") : TEXT("ist unbekannt"));
+	}
+	return Definition;
+}
+
 FSLDataHandle USLDataRegistry::LoadAsync(TConstArrayView<FName> Ids, FSLDataLoaded OnLoaded)
 {
 	FSLDataHandle Handle;

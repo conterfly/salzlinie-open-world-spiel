@@ -52,7 +52,10 @@ public:
 	FVector GetVelocityBeforeStep(const FVector& WorldPoint) const;
 
 	/** Hält das Auto an Ort und Stelle an, Räder und Motor eingeschlossen. Nach jedem Versetzen aufrufen. */
-	void ResetMotion();
+	void ResetMotion() { ResetMotion(FVector::ZeroVector, FVector::ZeroVector); }
+
+	/** Lässt das Auto mit diesem Tempo weiterfahren, die Räder rollen schon mit. In cm/s und Radiant je Sekunde. */
+	void ResetMotion(const FVector& Velocity, const FVector& AngularVelocity);
 
 	/** false, solange das Auto steht und die Physik es nicht rechnet. */
 	bool IsAwake() const;
@@ -106,6 +109,7 @@ private:
 	int32 SurfaceTurn = 0;
 
 	uint32 ResetCount = 0;
+	double ResetForwardMs = 0.0;
 
 	/** So lange steht das Auto schon still. */
 	float StillSec = 0.0f;

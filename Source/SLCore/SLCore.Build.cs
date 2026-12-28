@@ -16,5 +16,8 @@ public class SLCore : ModuleRules
 
 		// Öffentlich, weil USLInputComponent und USLKeybindSettings von Enhanced Input erben und FKey in ihren Köpfen steht.
 		PublicDependencyModuleNames.AddRange(new string[] { "EnhancedInput", "InputCore" });
+
+		// Nur für das Vorschaubild im Spielstand (Modul 004).
+		PrivateDependencyModuleNames.AddRange(new string[] { "RenderCore", "RHI" });
 	}
 }

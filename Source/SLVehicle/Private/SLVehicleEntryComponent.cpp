@@ -10,6 +10,7 @@
 #include "GameFramework/Controller.h"
 #include "HAL/IConsoleManager.h"
 #include "Interfaces/SLPosable.h"
+#include "Save/SLSaveSubsystem.h"
 #include "SLEntryAnimation.h"
 #include "SLEntryPoses.h"
 #include "SLEntrySpace.h"
@@ -318,6 +319,41 @@ void USLVehicleEntryComponent::Release()
 	Route.Reset();
 	Phase = ESLEntryPhase::None;
 	SetComponentTickEnabled(false);
+	UpdateSaveLock();
+}
+
+void USLVehicleEntryComponent::LeaveNow()
+{
+	if (Phase == ESLEntryPhase::None)
+	{
+		return;
+	}
+	ASLVehicle* const Car = Vehicle.Get();
+	AController* const Controller = bDrove && Car != nullptr ? Car->GetController() : nullptr;
+	Release();
+	if (Controller != nullptr)
+	{
+		Possess(*Controller, GetCharacter());
+		SendVehicleEvent(SLTags::Event_Vehicle_Exited, *Car);
+	}
+}
+
+void USLVehicleEntryComponent::UpdateSaveLock() const
+{
+	USLSaveSubsystem* const Save = USLSaveSubsystem::Get(this);
+	const bool bPlayer = GetCharacter().IsPlayerControlled() || (Driver.IsValid() && Driver->IsPlayerController());
+	if (Save == nullptr)
+	{
+		return;
+	}
+	if (bPlayer && Phase != ESLEntryPhase::None && Phase != ESLEntryPhase::Seated)
+	{
+		Save->AddLock(ESLSaveLock::VehicleEntry, *this);
+	}
+	else
+	{
+		Save->RemoveLock(ESLSaveLock::VehicleEntry, *this);
+	}
 }
 
 void USLVehicleEntryComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
@@ -334,6 +370,7 @@ void USLVehicleEntryComponent::BeginPhase(ESLEntryPhase NewPhase)
 	Phase = NewPhase;
 	PhaseSec = 0.0;
 	ExitStage = EExitStage::Move;
+	UpdateSaveLock();
 
 	const USLSeatLayout& Layout = GetLayout();
 	ACharacter& Character = GetCharacter();

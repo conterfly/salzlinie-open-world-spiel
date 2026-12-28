@@ -82,6 +82,13 @@ public:
 	bool IsLocked() const { return bForeign && !bForced; }
 	void ForceOpen() { bForced = true; }
 
+	/** Zustand aus einem Spielstand. */
+	void RestoreOwnership(bool bNewForeign, bool bNewForced)
+	{
+		bForeign = bNewForeign;
+		bForced = bNewForced;
+	}
+
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 
 private:

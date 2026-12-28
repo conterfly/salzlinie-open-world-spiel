@@ -1,8 +1,9 @@
-// Weltuhr des Spiels, Anbieter von ISLWorldClock.
+// Weltuhr des Spiels, Anbieter von ISLWorldClock. Ihr Stand gehört in den Spielstand (Modul 004).
 
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Interfaces/SLSaveable.h"
 #include "Interfaces/SLWorldClock.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "UObject/SoftObjectPtr.h"
@@ -18,7 +19,7 @@ class USLClockSettings;
  * Zeitfaktor, Zeitlupe und Pause sofort wirken sollen. Ein Timer könnte das nicht.
  */
 UCLASS(Config = Game)
-class SLCORE_API USLWorldClockSubsystem final : public UTickableWorldSubsystem, public ISLWorldClock
+class SLCORE_API USLWorldClockSubsystem final : public UTickableWorldSubsystem, public ISLWorldClock, public ISLSaveable
 {
 	GENERATED_BODY()
 
@@ -37,6 +38,12 @@ public:
 	virtual int32 GetGameDay() const override;
 	virtual void SetTimeScale(float TimeScale) override;
 
+	virtual FName GetSaveId() const override { return TEXT("WorldClock"); }
+	virtual void WriteSave(FArchive& Ar) override;
+
+	/** Stellt die Uhr auch zurück und meldet die geladene Stunde, damit sich alle Empfänger darauf einstellen. */
+	virtual void ReadSave(FArchive& Ar, int32 Version) override;
+
 	/** Spielstunden seit Tag 0, 0 Uhr. */
 	double GetTotalGameHours() const { return TotalGameHours; }
 
@@ -54,6 +61,7 @@ protected:
 
 private:
 	void RegisterService();
+	void SendHour(int64 TotalHour) const;
 
 	/** Aus DefaultGame.ini. Fehlt das Asset, gelten die Standardwerte der Klasse. */
 	UPROPERTY(Config)

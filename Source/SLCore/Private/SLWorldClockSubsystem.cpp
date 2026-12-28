@@ -2,6 +2,7 @@
 
 #include "Engine/World.h"
 #include "Misc/PackageName.h"
+#include "Save/SLSaveSubsystem.h"
 #include "SLClockSettings.h"
 #include "SLCoreCsv.h"
 #include "SLEventBus.h"
@@ -50,6 +51,10 @@ void USLWorldClockSubsystem::Deinitialize()
 	{
 		Services->Unregister<ISLWorldClock>(this);
 	}
+	if (USLSaveSubsystem* const Save = USLSaveSubsystem::Get(this))
+	{
+		Save->UnregisterSaveable(*this);
+	}
 	Super::Deinitialize();
 }
 
@@ -63,6 +68,10 @@ void USLWorldClockSubsystem::RegisterService()
 	if (USLServices* const Services = USLServices::Get(this))
 	{
 		Services->Register<ISLWorldClock>(this);
+	}
+	if (USLSaveSubsystem* const Save = USLSaveSubsystem::Get(this))
+	{
+		Save->RegisterSaveable(*this);
 	}
 }
 
@@ -96,18 +105,36 @@ void USLWorldClockSubsystem::AdvanceHours(double Hours)
 		return;
 	}
 
-	USLEventBus* const EventBus = USLEventBus::Get(this);
-	if (EventBus == nullptr)
-	{
-		return;
-	}
-
 	// Bei hohem Zeitfaktor oder einem Ruckler können mehrere Stunden in einen Frame fallen. Keine auslassen.
 	for (int64 Hour = OldHour + 1; Hour <= NewHour; ++Hour)
 	{
+		SendHour(Hour);
+	}
+}
+
+void USLWorldClockSubsystem::SendHour(int64 TotalHour) const
+{
+	if (USLEventBus* const EventBus = USLEventBus::Get(this))
+	{
 		FSLHourPayload Payload;
-		Payload.Hour = static_cast<int32>(Hour % 24);
+		Payload.Hour = static_cast<int32>(TotalHour % 24);
 		EventBus->BroadcastStruct(SLTags::Event_Time_HourChanged, Payload);
+	}
+}
+
+void USLWorldClockSubsystem::WriteSave(FArchive& Ar)
+{
+	Ar << TotalGameHours;
+}
+
+void USLWorldClockSubsystem::ReadSave(FArchive& Ar, int32 Version)
+{
+	double SavedHours = 0.0;
+	Ar << SavedHours;
+	if (ensureMsgf(!Ar.IsError() && FMath::IsFinite(SavedHours) && SavedHours >= 0.0, TEXT("Ungueltige Uhrzeit im Spielstand: %f"), SavedHours))
+	{
+		TotalGameHours = SavedHours;
+		SendHour(FMath::FloorToInt64(TotalGameHours));
 	}
 }
 

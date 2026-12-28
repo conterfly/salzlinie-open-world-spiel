@@ -1,5 +1,5 @@
 # Projektstatus
-Engine: 5.9.x | Meilenstein: M1 | Letzter grüner Build: – | Commit: –
+Engine: 5.9.x | Meilenstein: M2 | Letzter grüner Build: – | Commit: –
 
 ## Module
 Zeilen in Baureihenfolge.
@@ -18,7 +18,7 @@ Nr | Status | Tests bestanden | GPU ms | CPU ms | VRAM MB | RAM MB | Datum
 031 | ungeprüft | 0/6 | – | – | – | – | –
 041 | ungeprüft | 0/6 | – | – | – | – | –
 050 | ungeprüft | 0/6 | – | – | – | – | –
-004 | offen | 0/6 | – | – | – | – | –
+004 | ungeprüft | 0/6 | – | – | – | – | –
 005 | offen | 0/6 | – | – | – | – | –
 007 | offen | 0/6 | – | – | – | – | –
 008 | offen | 0/5 | – | – | – | – | –
@@ -211,6 +211,17 @@ Datum | Modul | Änderung | betroffene Module
 2026-12-27 | 001 | Neu: `Pruefen.bat` im Hauptordner (Doppelklick) und Tools/Check.ps1. Baut, legt Assets an, startet alle Tests und packt die Protokolle nach Saved/Protokolle/Protokoll_<Zeit>.zip. Mit `-Measure` laufen auch die Grafik- und Messtests | alle
 2026-12-27 | 001 | Alle Skripte finden Unreal Engine 5.9 aus dem Epic Games Launcher jetzt selbst. SL_ENGINE ist nur noch bei einem anderen Ordner nötig | alle
 2026-12-27 | 001 | Neu: `sl.Map.Create` (USLMapTool in SLEditor) und Tools/CreateMap.ps1. Legen L_M1 mit World Partition an, füllen sie mit Gelände (009), Straßenblock (013), Beleuchtung (021) und Startplatz bei X 0, Y 3150, Z 120 und speichern. Eine vorhandene L_M1 bleibt unverändert. Pruefen.bat ruft das Skript nach den Assets auf. SL.Core.001.MapLoads prüft zusätzlich den Inhalt der Karte. USLBlockTool: RoadAboveGroundCm und GetPrototypeCenter() sind jetzt öffentlich | 008, 010
+2026-12-28 | 004 | USLSaveSubsystem (SLCore, Save/): `RegisterSaveable(Objekt, {Version, After})`, `UnregisterSaveable`, `SaveAsync`, `LoadAsync`, `RequestAutoSave`, `AddLock`, `RemoveLock`. Jedes Modul mit Zustand meldet sich hier an. ISLSaveable bleibt unverändert | alle mit Zustand
+2026-12-28 | 004 | Sperren mit Grund ESLSaveLock: Cinematic, Fall, CharacterSwitch, VehicleEntry. Module 039 und 087 setzen ihre Sperre selbst | 031, 039, 050, 087
+2026-12-28 | 004 | SL.Event.Save.Completed kommt nach jedem Speichern, mit Erfolg oder ohne. Laden sendet es nicht | 097
+2026-12-28 | 004 | USLWorldClockSubsystem ist ISLSaveable (Block WorldClock) und stellt die Zeit auf den Bruchteil genau wieder her | 021, 023, 083
+2026-12-28 | 004 | USLPlaceSaveSubsystem (SLVehicle, Block PlayerAndVehicles) speichert Figur und Autos zusammen: Ort, Blick, Sitz, Tempo, Drehung, fremd oder eigen | 039, 046, 055, 094
+2026-12-28 | 004 | ASLVehicle hat `GetSaveGuid`, `GetDefinitionId`, `Restore(Ort, Tempo, Drehung)`. Jedes platzierte oder aufgestellte Auto bekommt eine eigene FGuid | 042, 046, 055, 094
+2026-12-28 | 004 | USLVehicleDef hat neu `ActorClass`, das Blueprint zum Modell. Danach stellt der Spielstand ein fehlendes Auto auf | 006, 041, 046
+2026-12-28 | 004 | USLDataRegistry: `LoadNow(ID)` lädt eine Definition sofort, nur für Ladevorgänge gedacht | 006
+2026-12-28 | 004 | USLVehicleEntryComponent: `LeaveNow()` setzt die Figur ohne Bewegung neben das Auto | 040, 087
+2026-12-28 | 004 | Einheit MB ist in Datenfeldern erlaubt | 006
+2026-12-28 | 004 | Konsole: `sl.Save.Slot 1`, `sl.Load.Slot 1`, `sl.Save.List`. `a` steht für den ältesten automatischen Platz, `a2` für den zweiten | 007
 
 ## Handarbeit offen
 Modul | Schritt | Stand
@@ -304,6 +315,11 @@ M1 | Wenn dieser Lauf grün ist: `Pruefen.bat -Measure` in einem Terminal starte
 050 | Animationen aufnehmen oder lizenzieren und als AM_Enter_L, AM_Enter_R, AM_Exit_L, AM_Exit_R, AM_Drive_Idle in den Ordner 050_Ein-und-Aussteigen legen. Abschnitte: OpenDoor, Sit, CloseDoor beim Einsteigen, Exit beim Aussteigen. Lizenz in Docs/LICENSES.csv | offen, geht auch später, bis dahin bewegt der Code die Figur
 050 | In AM_Enter_L und AM_Enter_R: Notifies > Add Notify State > Motion Warping, Ziel DoorHandle im Abschnitt OpenDoor und Seat im Abschnitt Sit. Danach alle fünf in DA_SeatLayout_Sedan eintragen | offen, nach den Animationen
 050 | Türgeräusche (auf, zu, Schloss) aufnehmen | offen, zusammen mit 087
+004 | Tools/Build.ps1, Editor schließen, dann Tools/CreateAssets.ps1. Legt DA_SaveSettings in /Game/SL/Core/004_Speichern an: Automatik alle 300 s, 10 Plätze, 3 Sicherungen | offen
+004 | Project Settings > Packaging: Prüfen, dass Oodle eingeschaltet ist (Use Compressed Pak Files, Compression Format Oodle) | offen
+004 | L_M1 öffnen, Play, Konsole (Taste ö): `sl.Save.Slot 1`, ein Stück fahren, `sl.Load.Slot 1`. Auto und Figur müssen am alten Ort mit dem alten Tempo weiterfahren | offen
+004 | Ordner Saved/SaveGames öffnen: SL_Slot01.sav darf höchstens 20 MB haben | offen
+004 | Tools/Test.ps1 -Filter SL.Core.004 ausführen, Protokoll und den Ordner Saved/Messwerte/004_Speichern schicken | offen
 
 ## Offene Punkte
 Nr | [PRÜFEN] oder Fehler | Modul | Entscheidung
@@ -480,6 +496,20 @@ Nr | [PRÜFEN] oder Fehler | Modul | Entscheidung
 170 | Tools/Check.ps1 und Tools/CreateMap.ps1 liefen hier nur mit einer nachgestellten Engine unter PowerShell 7 auf Linux: alles grün, Build rot, Test rot, Karte rot, Engine fehlt, Leerzeichen im Pfad | 001 | Unter Windows PowerShell 5.1 zeigt es der erste Lauf
 171 | In L_M1 ist das Nachladen (Enable Streaming) ausgeschaltet, weil M1 eine vollständig geladene Karte verlangt (Teil 2, 3.1). Die Vorlage „Open World“ hätte es eingeschaltet | 010 | Modul 010 schaltet es ein und passt dann USLMapTool::FindProblems an, sonst wird SL.Core.001.MapLoads rot
 172 | `sl.Map.Create` lief nur in der Nachbildung: 17 Actors, Startplatz frei und 11 cm über dem Gehweg, alle Fehlerfälle gemeldet | 001, 009, 013, 021 | [PRÜFEN] in 5.9: Bau der Nanite-Daten des Geländes direkt nach dem Import und Speichern der Karte ohne Rückfrage. Fehlen die Nanite-Daten, nennt das Protokoll die zwei Klicks dafür
+173 | Auftrag „Mach nun 5 Module in einen Rutsch“ | 004, 005, 007, 008, 010 | Hebt für diese fünf Module zwei Regeln auf: ein Modul je „weiter“ und M1 vor M2 testen. M1 bleibt „ungeprüft“, der erste Build bringt also Fehler aus 17 Modulen auf einmal
+174 | Logik von Modul 004 lief nur mit nachgebauten Unreal-Typen, nicht mit der Engine. Dort: 500 Objekte ohne Abweichung, 100 Speichervorgänge ohne Fehler, längster Halt 0,83 ms, 6 Bitfehler und 40 Abbruchstellen ohne Datenverlust, Auto fährt nach dem Laden mit altem Tempo weiter | 004 | zählt nicht als bestandener Test
+175 | „Neustart setzt Wetter und Geld fort“ geht erst, wenn es beides gibt | 023, 077 | Beide Module melden ihren Block mit `RegisterSaveable` an. Ort, Zeit, Autos und Blick sind fertig
+176 | Figur und Autos stehen in einem gemeinsamen Block, damit Sitz und Tempo immer zusammenpassen. Laden setzt alle Blöcke in einem Bild | 004, 041, 050 | Annahme
+177 | Ein Auto ohne Eintrag im Spielstand verschwindet beim Laden, ein fehlendes wird neu aufgestellt | 046, 055 | Annahme. Verkehr aus 055 soll sich nicht speichern und braucht dann ein Kennzeichen
+178 | Zusätzliche Sperre beim Ein- und Aussteigen, sonst wäre die Figur nach dem Laden halb im Auto | 050 | Annahme
+179 | Die Automatik speichert frühestens 20 s nach dem letzten Speichern, auch nach einer Mission. Ohne Spielfigur wartet sie | 004, 085 | Annahme. MinAutoGapSec in DA_SaveSettings
+180 | Vorschaubild 512x288 ohne HUD, direkt aus dem fertigen Bild gelesen. Kommt es nach 0,5 s nicht, speichert das Spiel ohne Bild | 004, 095 | Annahme
+181 | Nach dem Laden wartet das Spiel noch nicht auf nachgeladene Weltzellen | 010 | Erledigt Modul 010 über ISLStreaming
+182 | [PRÜFEN] In 5.9: FOodleDataCompression, FWorldSceneViewExtension mit FRHIGPUTextureReadback, FTSTicker, UE::Tasks::Launch, IFileManager::Move, PostEditImport und TSoftClassPtr aus der CSV | 004 | Namen stammen aus öffentlichem Code bis 5.8, der erste Build zeigt es
+183 | [PRÜFEN] Budget 0,05 ms CPU im Mittel und 100 MB RAM. Spalte im CSV Profiler: SLCore/Save | 004 | Erst im Spiel messen
+184 | Ein Test mehr als verlangt: Rules (Sperren, Reihenfolge, Zeiger, Uhr, Vorschaubild) | 004 | Zählt nicht zu den 6 Tests des Moduls
 
 ## Nächster Schritt
-M1 ist komplett geschrieben und mit den Engine-Headern verglichen. Jetzt auf dem Rechner mit Unreal `Pruefen.bat` starten (baut, legt Assets und Karte an, testet) und das ZIP aus Saved/Protokolle schicken. Fehler daraus kommen zuerst. Danach beginnt M2 mit Modul 004.
+Fünf Module am Stück: 004, 005, 007, 008, 010 (Auftrag, Punkt 173). Geschrieben ist 004, weiter mit 005.
+
+Auf dem Rechner mit Unreal `Pruefen.bat` starten (baut, legt Assets und Karte an, testet) und das ZIP aus Saved/Protokolle schicken. Fehler daraus kommen zuerst.

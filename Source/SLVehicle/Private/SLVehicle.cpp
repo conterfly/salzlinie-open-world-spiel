@@ -74,6 +74,20 @@ ASLVehicle::ASLVehicle(const FObjectInitializer& ObjectInitializer)
 	Movement = CreateOptionalDefaultSubobject<USLVehicleMovement>(MovementName);
 }
 
+void ASLVehicle::PostActorCreated()
+{
+	Super::PostActorCreated();
+	SaveGuid = FGuid::NewGuid();
+}
+
+#if WITH_EDITOR
+void ASLVehicle::PostEditImport()
+{
+	Super::PostEditImport();
+	SaveGuid = FGuid::NewGuid();
+}
+#endif
+
 void ASLVehicle::PreRegisterAllComponents()
 {
 	if (SeatLayout == nullptr)
@@ -141,6 +155,10 @@ void ASLVehicle::ApplyPhys(const USLVehiclePhys& NewPhys)
 void ASLVehicle::BeginPlay()
 {
 	Super::BeginPlay();
+	if (!SaveGuid.IsValid())
+	{
+		SaveGuid = FGuid::NewGuid();
+	}
 	if (Mesh->GetSkeletalMeshAsset() != nullptr)
 	{
 		CheckMesh();
@@ -207,6 +225,15 @@ void ASLVehicle::PlaceAt(const FVector& RoadLocation, const FRotator& Rotation)
 	if (Movement != nullptr)
 	{
 		Movement->ResetMotion();
+	}
+}
+
+void ASLVehicle::Restore(const FTransform& Transform, const FVector& Velocity, const FVector& AngularVelocity)
+{
+	SetActorLocationAndRotation(Transform.GetLocation(), Transform.GetRotation(), /*bSweep*/ false, nullptr, ETeleportType::ResetPhysics);
+	if (Movement != nullptr)
+	{
+		Movement->ResetMotion(Velocity, AngularVelocity);
 	}
 }
 

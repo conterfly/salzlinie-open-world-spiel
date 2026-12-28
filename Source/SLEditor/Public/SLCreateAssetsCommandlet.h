@@ -26,6 +26,9 @@ private:
 	/** Modul 002: Einstellungen der Weltuhr. */
 	bool CreateClockSettings();
 
+	/** Modul 004: Abstände, Plätze und Grenzen beim Speichern. */
+	bool CreateSaveSettings();
+
 	/** Modul 003: Aktionen, Kontexte, Konfiguration und Tastensymbole. */
 	bool CreateInput();
 

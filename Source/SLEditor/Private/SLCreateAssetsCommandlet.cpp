@@ -14,6 +14,7 @@
 #include "Input/SLInputConfig.h"
 #include "Input/SLInputDefaults.h"
 #include "Misc/Paths.h"
+#include "Save/SLSaveSettings.h"
 #include "SLAssetWriter.h"
 #include "SLBuildingAssets.h"
 #include "SLBuildingDef.h"
@@ -43,8 +44,8 @@ int32 USLCreateAssetsCommandlet::Main(const FString& Params)
 	ImportedCount = 0;
 	ExistingCount = 0;
 
-	const bool bBuilt = CreateClockSettings() && CreateInput() && CreateDefinitions() && CreateTerrain() && CreateMaterials() && CreateBuildings() && CreateLight() && CreateCamera()
-		&& CreateCharacter() && CreateVehicle() && CreateSeats();
+	const bool bBuilt = CreateClockSettings() && CreateSaveSettings() && CreateInput() && CreateDefinitions() && CreateTerrain() && CreateMaterials() && CreateBuildings()
+		&& CreateLight() && CreateCamera() && CreateCharacter() && CreateVehicle() && CreateSeats();
 	if (!bBuilt || !SaveCreated())
 	{
 		UE_LOG(LogSLEditor, Error, TEXT("Assets nicht vollstaendig angelegt"));
@@ -59,6 +60,13 @@ bool USLCreateAssetsCommandlet::CreateClockSettings()
 	// Die Standardwerte der Klasse sind bereits die richtigen.
 	bool bIsNew = false;
 	return FindOrCreate(TEXT("/Game/SL/Core/002_Architektur"), USLClockSettings::StaticClass(), TEXT("DA_ClockSettings"), bIsNew) != nullptr;
+}
+
+bool USLCreateAssetsCommandlet::CreateSaveSettings()
+{
+	// Die Standardwerte der Klasse sind bereits die richtigen.
+	bool bIsNew = false;
+	return FindOrCreate(TEXT("/Game/SL/Core/004_Speichern"), USLSaveSettings::StaticClass(), TEXT("DA_SaveSettings"), bIsNew) != nullptr;
 }
 
 bool USLCreateAssetsCommandlet::CreateInput()

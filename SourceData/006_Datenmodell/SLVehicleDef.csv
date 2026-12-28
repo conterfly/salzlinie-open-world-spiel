@@ -1,2 +1,2 @@
-﻿Id;DisplayName;MassKg;ZeroTo100Sec;BrakingDryM;BrakingWetM
-Vehicle.Limousine;Referenz-Limousine;1500;7,5;38;55
+﻿Id;DisplayName;MassKg;ZeroTo100Sec;BrakingDryM;BrakingWetM;ActorClass
+Vehicle.Limousine;Referenz-Limousine;1500;7,5;38;55;/Game/SL/Vehicle/041_Fahrphysik/BP_Vehicle_Limousine.BP_Vehicle_Limousine_C

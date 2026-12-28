@@ -32,6 +32,9 @@ struct FSLVehicleOrders
 
 	/** Jede Änderung setzt Räder, Motor und Lenkung in den Stand zurück. */
 	uint32 ResetCount = 0;
+
+	/** Tempo nach vorn beim Zurücksetzen. Ein geladenes Auto rollt damit einfach weiter. */
+	double ResetForwardMs = 0.0;
 };
 
 /** Zustand eines Rades nach dem letzten Physik-Schritt. */

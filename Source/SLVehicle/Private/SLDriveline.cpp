@@ -39,10 +39,14 @@ double FSLDrivelineSpec::GetRatio(int32 Gear) const
 	return Ratios.IsValidIndex(Gear - 1) ? Ratios[Gear - 1] : 0.0;
 }
 
-void FSLDriveline::Reset(const FSLDrivelineSpec& Spec)
+void FSLDriveline::Reset(const FSLDrivelineSpec& Spec, double RoadWheelRadS)
 {
 	Gear = 1;
-	EngineRadS = Spec.IdleRadS;
+	while (Gear < Spec.Ratios.Num() && RoadWheelRadS * Spec.GetRatio(Gear) > Spec.UpshiftRadS)
+	{
+		++Gear;
+	}
+	EngineRadS = FMath::Clamp(RoadWheelRadS * Spec.GetRatio(Gear), Spec.IdleRadS, Spec.LimitRadS);
 	ShiftLeftSec = 0.0;
 	GearSec = 0.0;
 	bCoupled = false;

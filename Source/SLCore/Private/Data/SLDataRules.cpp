@@ -16,8 +16,8 @@ namespace
 	{
 		// Masse, Länge, Fläche, Volumen
 		TEXT("Kg"), TEXT("G"), TEXT("Km"), TEXT("M"), TEXT("Cm"), TEXT("Mm"), TEXT("Km2"), TEXT("M2"), TEXT("M3"), TEXT("L"),
-		// Zeit und Tempo
-		TEXT("Ms"), TEXT("Sec"), TEXT("Min"), TEXT("Hour"), TEXT("Hours"), TEXT("Day"), TEXT("Days"), TEXT("Kmh"), TEXT("Mps"), TEXT("Rpm"), TEXT("Hz"),
+		// Zeit, Tempo, Datenmenge
+		TEXT("Ms"), TEXT("Sec"), TEXT("Min"), TEXT("Hour"), TEXT("Hours"), TEXT("Day"), TEXT("Days"), TEXT("Kmh"), TEXT("Mps"), TEXT("Rpm"), TEXT("Hz"), TEXT("MB"),
 		// Kraft, Leistung, Licht, Klang, Wetter
 		TEXT("N"), TEXT("Nm"), TEXT("W"), TEXT("Kw"), TEXT("Lx"), TEXT("Lm"), TEXT("Ev100"), TEXT("Cd"), TEXT("Kelvin"), TEXT("Db"), TEXT("Deg"), TEXT("C"), TEXT("MmH"),
 		// Ohne Einheit

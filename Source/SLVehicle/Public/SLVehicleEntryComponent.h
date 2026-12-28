@@ -47,6 +47,9 @@ public:
 	/** Bricht das Einsteigen ab. Wer schon halb im Auto ist, steigt wieder aus. Am Steuer und beim Aussteigen ohne Wirkung. */
 	void Abort();
 
+	/** Beendet jeden Ablauf sofort, auch am Steuer. Die Figur steht frei, wo sie gerade ist, und der Spieler steuert sie. Für das Laden. */
+	void LeaveNow();
+
 	UFUNCTION(BlueprintPure, Category = "SL|Entry")
 	ESLEntryPhase GetPhase() const { return Phase; }
 
@@ -139,6 +142,9 @@ private:
 	void SendVehicleEvent(const FGameplayTag& Tag, ASLVehicle& Car) const;
 	void SendTheft() const;
 	void ShowNoRoom() const;
+
+	/** Beim Ein- und Aussteigen ist die Figur weder draußen noch am Steuer. So ein Stand wäre nicht ladbar. */
+	void UpdateSaveLock() const;
 
 	/** Übergibt die Steuerung und lässt den Blick, wo er war. */
 	static void Possess(AController& Controller, APawn& Pawn);

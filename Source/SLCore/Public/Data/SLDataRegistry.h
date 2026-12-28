@@ -49,6 +49,12 @@ public:
 		return Typed;
 	}
 
+	/**
+	 * Lädt eine einzelne Definition sofort und hält dafür das Spiel an. Nur beim Laden eines Spielstands und in Werkzeugen benutzen.
+	 * Niemand hält sie danach fest. nullptr mit Warnung bei unbekannter ID.
+	 */
+	const USLDefinition* LoadNow(FName Id) const;
+
 	/** OnLoaded kommt genau einmal, bei leerer Liste oder schon geladenen Assets eventuell noch vor der Rückkehr. */
 	FSLDataHandle LoadAsync(TConstArrayView<FName> Ids, FSLDataLoaded OnLoaded = FSLDataLoaded());
 

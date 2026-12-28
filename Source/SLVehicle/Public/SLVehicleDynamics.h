@@ -100,7 +100,8 @@ class SLVEHICLE_API FSLVehicleDynamics
 {
 public:
 	/** Auto steht in Ruhelage mit laufendem Motor. */
-	void Reset(const FSLVehicleSpec& Spec);
+	/** Räder, Motor und Lenkung stehen still. Bei ForwardMs ungleich 0 rollen die Räder schon mit diesem Tempo, sonst quietschten sie los. */
+	void Reset(const FSLVehicleSpec& Spec, double ForwardMs = 0.0);
 
 	/**
 	 * Rechnet DeltaSec in SubstepCount Teilschritten und liefert die mittlere Kraft und das mittlere Moment dieser Zeit, ohne Schwerkraft.

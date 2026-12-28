@@ -54,7 +54,8 @@ struct FSLDriveLoad
 class SLVEHICLE_API FSLDriveline
 {
 public:
-	void Reset(const FSLDrivelineSpec& Spec);
+	/** Bei RoadWheelRadS > 0 rollt das Auto schon. Dann passt der Gang gleich zum Tempo. */
+	void Reset(const FSLDrivelineSpec& Spec, double RoadWheelRadS = 0.0);
 
 	/** Wählt die Fahrtrichtung: 1 vorwärts, -1 rückwärts. */
 	void SetDirection(int32 Direction);

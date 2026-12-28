@@ -209,15 +209,16 @@ FVector USLVehicleMovement::GetVelocityBeforeStep(const FVector& WorldPoint) con
 	return VehicleState.VehicleWorldVelocity + (VehicleState.VehicleWorldAngularVelocity ^ (WorldPoint - MassCenter));
 }
 
-void USLVehicleMovement::ResetMotion()
+void USLVehicleMovement::ResetMotion(const FVector& Velocity, const FVector& AngularVelocity)
 {
 	++ResetCount;
+	ResetForwardMs = UpdatedPrimitive != nullptr ? (Velocity | UpdatedPrimitive->GetForwardVector()) / SLVehicleUnits::CmPerM : 0.0;
 	StillSec = 0.0f;
 	Wish = FSLVehicleInput();
 	if (UpdatedPrimitive != nullptr)
 	{
-		UpdatedPrimitive->SetPhysicsLinearVelocity(FVector::ZeroVector);
-		UpdatedPrimitive->SetPhysicsAngularVelocityInRadians(FVector::ZeroVector);
+		UpdatedPrimitive->SetPhysicsLinearVelocity(Velocity);
+		UpdatedPrimitive->SetPhysicsAngularVelocityInRadians(AngularVelocity);
 		UpdatedPrimitive->WakeAllRigidBodies();
 	}
 	SendOrders();
@@ -351,5 +352,6 @@ void USLVehicleMovement::SendOrders()
 	Orders.SubstepCount = bFar ? FarSubsteps : NearSubsteps;
 	Orders.TraceInterval = bFar ? FarTraceInterval : 1;
 	Orders.ResetCount = ResetCount;
+	Orders.ResetForwardMs = ResetForwardMs;
 	Exchange->SetOrders(Orders);
 }

@@ -1,6 +1,7 @@
 #include "SLCharacterMovement.h"
 
 #include "Interfaces/SLSurfaceQuery.h"
+#include "Save/SLSaveSubsystem.h"
 #include "SLCharacterCsv.h"
 #include "SLLog.h"
 #include "SLMovementSettings.h"
@@ -105,6 +106,19 @@ void USLCharacterMovement::OnMovementModeChanged(EMovementMode PreviousMovementM
 	Super::OnMovementModeChanged(PreviousMovementMode, PreviousCustomMode);
 	// Nach der Landung sofort nachsehen, worauf die Figur steht.
 	CheckDelaySec = 0.0f;
+
+	// Mitten im Sturz gespeichert, stürzte die Figur nach jedem Laden erneut.
+	if (USLSaveSubsystem* const Save = USLSaveSubsystem::Get(this))
+	{
+		if (IsFalling() && CharacterOwner != nullptr && CharacterOwner->IsPlayerControlled())
+		{
+			Save->AddLock(ESLSaveLock::Fall, *this);
+		}
+		else
+		{
+			Save->RemoveLock(ESLSaveLock::Fall, *this);
+		}
+	}
 }
 
 void USLCharacterMovement::PhysCustom(float DeltaTime, int32 Iterations)

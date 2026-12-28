@@ -74,13 +74,19 @@ struct FSLVehicleDynamics::FStep
 	FSLVehicleForces Forces{};
 };
 
-void FSLVehicleDynamics::Reset(const FSLVehicleSpec& Spec)
+void FSLVehicleDynamics::Reset(const FSLVehicleSpec& Spec, double ForwardMs)
 {
 	Wheels.Reset();
 	Wheels.SetNum(Spec.Wheels.Num());
+	double DrivenRadS = 0.0;
+	for (int32 Index = 0; Index < Wheels.Num(); ++Index)
+	{
+		Wheels[Index].SpinRadS = ForwardMs / Spec.Wheels[Index].RadiusM;
+		DrivenRadS += Wheels[Index].SpinRadS * Spec.Wheels[Index].DriveShare;
+	}
 	Torques.Reset();
 	Torques.SetNum(Spec.Wheels.Num());
-	Driveline.Reset(Spec.Driveline);
+	Driveline.Reset(Spec.Driveline, DrivenRadS);
 	Throttle01 = 0.0;
 	Brake01 = 0.0;
 	Handbrake01 = 0.0;

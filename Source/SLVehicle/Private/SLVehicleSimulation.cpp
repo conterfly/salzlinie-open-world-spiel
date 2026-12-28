@@ -55,7 +55,7 @@ void FSLVehicleSimulation::UpdateSimulation(float DeltaTime, const FChaosVehicle
 	if (Orders.ResetCount != ResetCount)
 	{
 		ResetCount = Orders.ResetCount;
-		Dynamics.Reset(Spec);
+		Dynamics.Reset(Spec, Orders.ResetForwardMs);
 		StepsSinceTrace = 0;
 	}
 
