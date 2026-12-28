@@ -31,6 +31,8 @@
 #include "SLMaterialAssets.h"
 #include "SLPartitionAssets.h"
 #include "SLPerfRouteTable.h"
+#include "SLRoadAssets.h"
+#include "SLRoadType.h"
 #include "SLSeatAssets.h"
 #include "SLTeleportTable.h"
 #include "SLTerrainAssets.h"
@@ -52,8 +54,8 @@ int32 USLCreateAssetsCommandlet::Main(const FString& Params)
 	ExistingCount = 0;
 
 	const bool bBuilt = CreateClockSettings() && CreateSaveSettings() && CreateEventPolicy() && CreateTeleports() && CreatePerfAssets() && CreateInput() && CreateDefinitions()
-		&& CreateTerrain() && CreateMaterials() && CreateBuildings() && CreateLight() && CreateCamera() && CreateCharacter() && CreateVehicle() && CreateSeats()
-		&& CreatePartition();
+		&& CreateTerrain() && CreateMaterials() && CreateBuildings() && CreateRoads() && CreateLight() && CreateCamera() && CreateCharacter() && CreateVehicle()
+		&& CreateSeats() && CreatePartition();
 	if (!bBuilt || !SaveCreated())
 	{
 		UE_LOG(LogSLEditor, Error, TEXT("Assets nicht vollstaendig angelegt"));
@@ -186,6 +188,15 @@ bool USLCreateAssetsCommandlet::CreateBuildings()
 		{
 			return FindOrCreate(Folder, Class, Name, bOutFill);
 		});
+}
+
+bool USLCreateAssetsCommandlet::CreateRoads()
+{
+	const FString Folder = FSLRoadAssets::GetFolder();
+	return ImportDefinitions(TEXT("SourceData/011_Strassennetz"), *USLRoadType::StaticClass(), Folder)
+		&& FSLRoadAssets::Build(
+			[this, &Folder](UClass* Class, const FString& Name, bool& bOutFill) { return FindOrCreate(Folder, Class, Name, bOutFill); },
+			[this, &Folder](UClass* ParentClass, const FString& Name) { return FindOrCreateBlueprint(Folder, ParentClass, Name); });
 }
 
 bool USLCreateAssetsCommandlet::CreateLight()

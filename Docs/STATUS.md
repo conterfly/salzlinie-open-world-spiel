@@ -23,7 +23,7 @@ Nr | Status | Tests bestanden | GPU ms | CPU ms | VRAM MB | RAM MB | Datum
 007 | ungeprüft | 0/6 | – | – | – | – | –
 008 | ungeprüft | 0/5 | – | – | – | – | –
 010 | ungeprüft | 0/6 | – | – | – | – | –
-011 | offen | 0/6 | – | – | – | – | –
+011 | ungeprüft | 0/6 | – | – | – | – | –
 015 | offen | 0/6 | – | – | – | – | –
 022 | offen | 0/6 | – | – | – | – | –
 023 | offen | 0/6 | – | – | – | – | –
@@ -259,6 +259,16 @@ Datum | Modul | Änderung | betroffene Module
 2026-12-28 | 010 | USLPartitionAudit: Prüfung jeder Karte mit World Partition, auch per Code | alle mit Karteninhalt
 2026-12-28 | 010 | Tools: neu BuildHlods.ps1. CreateMap.ps1 legt auch L_Veyara und die Teststrecke L_Test_010 an. Check.ps1 -Measure baut die Fernmodelle und fährt die Messfahrten | 098
 2026-12-28 | 010 | Konsole: `sl.Streaming.Status`, `sl.Streaming.Preload X Y [Umkreis]`, im Editor `sl.Map.CreateWorld`, `sl.Map.CreateTrack`, `sl.Map.ApplyGrids`, `sl.Partition.Audit` | –
+2026-12-28 | 011 | ISLRoadGraph hat jetzt einen echten Anbieter: USLRoadGraphSubsystem. Das Netz liegt im Actor ASLRoadNetwork, der immer geladen ist, die Straßen selbst laden nach. Ohne Netz (L_M1, Testwelten) ist LaneId -1 und jeder Weg leer | 010, 012, 041, 055, 092
+2026-12-28 | 011 | ISLRoadGraph: neu `RequestRoute(From, To, OnReady)`. Rechnet im Hintergrund und antwortet auf dem Spielthread. `FindRoute` rechnet sofort und bleibt für kurze Wege | 055, 056, 063, 092
+2026-12-28 | 011 | USLRoadGraphSubsystem: neu `GetSignal(Kreuzung, Arm)` und `GetTimeToChangeSec(Kreuzung)`. Vorfahrt steht in FSLRoadGraphData::YieldLanes | 055
+2026-12-28 | 011 | Neue Definition USLRoadType (Domäne RoadType) mit DA_RoadType_Highway, _Main, _Side, _Alley und _Dirt, dazu DA_RoadSettings, BP_RoadSpline, BP_Junction und BP_TrafficLight in /Game/SL/World/011_Strassennetz. Werte ändern in SourceData/011_Strassennetz/SLRoadType.csv | 012, 015, 055
+2026-12-28 | 011 | Config/DefaultPlugins.ini: ZoneGraph mit den Tags Car, Truck, Bus und Bike und sechs Lane Profiles SL_*. Wer eine Straße breiter macht, ändert beide Stellen, sonst wird SL.World.011.Types rot | 055, 056
+2026-12-28 | 011 | L_Veyara ist neu: 2 x 2 km Gelände, 8 km Straße, 30 Kreuzungen, 60 Ampeln, 20 Baublöcke mit 240 Gebäuden, Autobahnring, Feldweg und acht Testfelder für Bodenbeläge. Der Plan steht in SourceData/011_Strassennetz/SLPlanned*.csv, das Gelände in SourceArt/011_Strassennetz | alle mit Karteninhalt
+2026-12-28 | 011 | USLMapTool: `Fill()` gilt nur noch für L_M1 und hat wieder zwei Parameter, neu ist `FillWorld()` für L_Veyara. USLHeightmapTool: neu `GetWorldSpec()` und `LoadWorldMaps()` | 012, 015
+2026-12-28 | 011 | USLBlockTool::Place und ASLStreetBlock: neu `bWithRoad`. Ohne Fahrbahn bringt der Block nur Hof und Gehweg mit, die Straßen kommen aus 011. L_M1 und L_Test_010 bleiben, wie sie waren | 012, 013
+2026-12-28 | 011 | `sl.Map.ApplyGrids`: Angehängte Actors bekommen das Raster ihres Trägers, z. B. Ampeln das der Kreuzung. HLOD wird nur noch ausgeschaltet, nie wieder ein, Ampeln haben von sich aus keins | 010, 012, 027
+2026-12-28 | 011 | Konsole: im Editor `sl.Road.Rebuild`, `sl.Road.Check` und `sl.Road.FitTerrain` | –
 
 ## Handarbeit offen
 Modul | Schritt | Stand
@@ -385,7 +395,16 @@ M1 | Wenn dieser Lauf grün ist: `Pruefen.bat -Measure` in einem Terminal starte
 010 | Spielstand in L_Veyara laden (`sl.Save.Slot 1`, `sl.Load.Slot 1`): Das Bild steht kurz, dann geht es ohne Loch in der Straße weiter | offen
 010 | HL_Instanced, HL_Merged und HL_Approx öffnen und ansehen: Typ Instancing, Merged Mesh und Approximated Mesh, jeweils mit dem nächsten als Parent Layer | offen
 010 | Tools/Test.ps1 -Filter SL.World.010 ausführen, danach je einmal mit -Game: SL.World.010.Drive250, .Preload, .UnloadAll, .HlodSwap und .MemoryCap (30 min, dazu -TimeoutMinutes 75). Protokolle und den Ordner Saved/Messwerte/010_World-Partition schicken | offen
-010 | 30 min mit dem Auto durch L_Veyara fahren: kein Absturz, kein Ladebild | offen, sinnvoll ab Modul 012, jetzt gibt es nur einen Block
+010 | 30 min mit dem Auto durch L_Veyara fahren: kein Absturz, kein Ladebild | offen, ab Modul 011 gibt es dafür 8 km Straße
+011 | `Pruefen.bat` legt die Straßen-Assets an. L_Veyara wird nie überschrieben: Gibt es die Karte schon von vorher, im Content Browser unter SL/World löschen, dann `Pruefen.bat` neu starten. Das dauert einmalig etwa 5 bis 15 min länger | offen
+011 | Edit > Plugins: ZoneGraph ist an. Edit > Project Settings > Plugins > ZoneGraph: Unter Lane Profiles stehen SL_Highway, SL_Main, SL_Side, SL_Alley, SL_Dirt und SL_Turn, unter Tags Car, Truck, Bus und Bike | offen
+011 | L_Veyara öffnen, im World Partition Editor alles laden, Build > Build ZoneGraph, dann im Viewport Show > ZoneGraph: Über jeder Fahrspur liegt ein Streifen in ihrer Richtung. File > Save All | offen
+011 | Eine Straße von Hand: BP_RoadSpline aus /Game/SL/World/011_Strassennetz in die Karte ziehen, letzten Punkt anklicken, mit Alt+Ziehen verlängern, ein Ende an einen freien Arm schieben. Es rastet ein: gelb = mindestens ein Ende offen, grün = beide verbunden, rot = zu eng oder zu steil (Grund im Output Log) | freiwillig
+011 | Danach `sl.Road.Check` (Konsole im Editor, Taste ö): keine Mängel. `sl.Road.FitTerrain` zieht das Gelände an neue Straßen heran | freiwillig
+011 | Kreuzung anklicken, Details > SL > Light: bHasLights und LightOffsetSec prüfen. Play drücken und eine Ampel ansehen: 25 s Grün, 3 s Gelb, 1 s überall Rot | offen
+011 | Tools/Test.ps1 -Filter SL.World.011 ausführen, Protokoll und den Ordner Saved/Messwerte/011_Strassennetz mitschicken (macht auch `Pruefen.bat`) | offen
+011 | Mit dem Auto alle 8 km abfahren, auch Autobahnring und Feldweg: kein Schlag, kein Spalt an den Zellgrenzen | offen
+011 | Eine geänderte Karte speichert ihre Straßen-Meshes mit in den Dateien der Actors. Mit einchecken | offen
 
 ## Offene Punkte
 Nr | [PRÜFEN] oder Fehler | Modul | Entscheidung
@@ -608,8 +627,8 @@ Nr | [PRÜFEN] oder Fehler | Modul | Entscheidung
 216 | Tools/Test.ps1 -Game stellt Windows für die Dauer der Messung auf den Energieplan „Höchstleistung“ und danach zurück | 008 | Wird das Fenster vorher geschlossen, bleibt der Plan stehen. Zurück: Systemsteuerung > Energieoptionen
 217 | Quarantäne für wackelnde Tests: Tools/CI/Quarantine.csv, höchstens 5 Zeilen, zurzeit leer. Ein Test dort ist gelb statt rot | 008 | Jede Zeile braucht Datum und Grund, die Ursache kommt hier in die Tabelle
 218 | [PRÜFEN] In 5.9: Modul FunctionalTesting im Spielziel, Plugins FunctionalTestingEditor und CQTest, FAutomationTestFramework::StartTestByName und OnTestStartEvent, Spaltennamen im CSV Profiler, Ort von python.exe in der Engine | 008 | Namen stammen aus öffentlichem Code bis 5.8. Fehlt ein Plugin, startet das Projekt trotzdem
-219 | L_Veyara enthält dasselbe wie L_M1: einen Block, 505 m Gelände und den Himmel. Der ganze Staat (15 x 10 km) kommt mit 012 und den Modulen danach | 010, 012 | Raster und Ladeentfernungen sind schon für die volle Größe eingestellt
-220 | Die Messfahrten laufen auf einer eigenen Teststrecke L_Test_010: 10,5 km mit 85 gleichen Straßenblöcken | 010 | In L_Veyara gibt es noch keine 10 km Straße. Gleiche Blöcke teilen sich ihre Meshes, der Speicherwert ist dort deshalb niedriger als später in der Stadt
+219 | L_Veyara enthielt mit 010 dasselbe wie L_M1 | 010, 012 | Erledigt mit 011: 2 x 2 km, 20 Blöcke, 8 km Straße. Der ganze Staat (15 x 10 km) kommt mit 012 und den Modulen danach
+220 | Die Messfahrten laufen auf einer eigenen Teststrecke L_Test_010: 10,5 km mit 85 gleichen Straßenblöcken | 010 | In L_Veyara gibt es noch keine 10 km Straße am Stück. Gleiche Blöcke teilen sich ihre Meshes, der Speicherwert ist dort deshalb niedriger als später in der Stadt
 221 | Ein Stopp ist ein Bild, das mehr als 5 ms länger dauert als das gleitende Mittel der letzten rund 50 Bilder | 010 | Die Vorgabe nennt nur „über 5 ms“. Gemeint sein kann nicht die ganze Bildzeit
 222 | Die 0,90 ms sind die Summe der Spalten AddToWorld, RemoveFromWorld, UpdateStreamingState, UpdateLevelStreaming und AsyncLoading des CSV Profilers | 010 | Einen einzelnen Wert dafür hat die Engine nicht
 223 | VRAM der Zellen ist der belegte Grafikspeicher minus dem Wert an einem leeren Ort in derselben Karte | 010 | Getrennt je Zelle meldet ihn die Engine nicht. RAM wird genauso gemessen
@@ -620,9 +639,23 @@ Nr | [PRÜFEN] oder Fehler | Modul | Entscheidung
 228 | Die Orte in DA_DebugTeleports gelten jetzt in jeder Karte, nicht nur in L_M1 | 007, 010 | L_Veyara steht an derselben Stelle. Ein vorhandenes Asset bleibt unverändert: löschen und Tools/CreateAssets.ps1 neu starten
 229 | Das Audit bemängelt nur zu große Actors in einem Raster. Kleine Dinge dürfen in ein größeres Raster | 010 | So lassen sich Wahrzeichen absichtlich von weit her sehen
 230 | Der Nachtlauf wird knapp: geschätzt 235 von erlaubten 240 min, weil Fernmodelle und Dauerfahrt dazukommen | 008, 010 | Dauert er länger, bekommt die Dauerfahrt eine eigene Nacht
+232 | Wunsch: großer Verkehrsflughafen mit Terminal und Linienflügen. Geplant sind bisher 4 Flugplätze und 6 Behelfspisten (046) | 012, 046 | 012 hält beim Aufbau des Staats eine freie, ebene Fläche von 3 x 1 km dafür frei. Der Flughafen selbst wird mit 046 entschieden
+233 | Ein Actor ASLRoadNetwork je Karte hält das ganze Netz, er entsteht mit der ersten Straße | 011 | Wegsuche und Ampeln gehen dadurch auch ohne geladene Zellen
+234 | Straßen-Meshes stecken in der Datei ihres Actors, nicht als eigene Assets | 011 | Eine Straße verschieben ändert eine Datei. Alternativ lägen hunderte Meshes im Content Browser
+235 | Die Wegsuche findet einen Weg, der höchstens 5 % länger dauert als der schnellste (auf der Probe: unter 0,5 %) | 011 | Auf der Probe ohne Unreal sinkt die längste Suche über 14 km im Netz mit 930 km damit von 5,3 auf 1,3 ms, erlaubt sind 2
+236 | Nächste Spur: Auf der Probe ohne Unreal 0,7 µs in L_Veyara, 2 µs im Netz mit 930 km. Springt jede Frage quer durch den ganzen Staat, sind es 11 bis 13 µs | 011, 055 | Verkehr fragt immer in seiner Umgebung, dort gilt der kleine Wert
+237 | Abbiegen: engster Spurradius 9,6 m, Bordsteinradius 3 m, damit die Ecken zu den Baublöcken aus 013 passen | 011, 013 | Die Vorgabe „Kreuzung 8 m“ gilt für den Weg des Autos
+238 | An Ampeln in der Stadt ist ein Zebrastreifen gemalt, Fußgängerampeln gibt es noch nicht | 011, 056 | Kommt mit den Passanten
+239 | Verkehrsschilder fehlen, die Vorgabe nennt sie nur unter Assets | 011, 027 | Vorfahrt und Tempo stehen im Netz. Schilder kommen mit den Stadtmöbeln
+240 | ISLStreaming nutzt 011 nicht, obwohl die Vorgabe es nennt | 010, 011 | Nötig wäre es nur, wenn die Wegsuche geladene Zellen bräuchte
+241 | Brücken: Das Netz unterscheidet Ebenen nach Höhe, Pfeiler und Geländer baut 011 nicht. L_Veyara hat noch keine Brücke | 011, 012 | SL.World.011.Bridge prüft zwei Straßen übereinander
+242 | Tests, die über die Vorgabe hinausgehen: SL.World.011.Types, .Plan, .Yield, .Bridge und .Terrain | 011 | Sie prüfen Lane Profiles, Bauplan, Vorfahrt, Höhenebenen und Gelände
+243 | L_M1 behält die Fahrbahn aus 013 | 011, 013 | An ihr hängen die Messwerte aus M1. In L_Veyara ersetzt 011 sie wie vorgesehen
+244 | Bäume, Zäune und Laternen neben der Straße fehlen noch | 011, 015, 027 | 015 pflanzt, 027 stellt Laternen auf
+245 | [PRÜFEN] In 5.9: UZoneShapeComponent::SetCommonLaneProfile, FZoneGraphTagMask im ini, ZoneGraphDelegates::OnZoneGraphRequestRebuild, FHeightmapAccessor mit Edit Layers, UStaticMesh als Unterobjekt eines Actors mit Nanite, UWorld::CreateWorld für Editor-Testwelten | 011 | Namen stammen aus öffentlichem Code bis 5.8
 231 | [PRÜFEN] In 5.9: Felder RuntimePartitions und CellSize der Runtime Partitions (gesetzt über Reflection), ULandscapeSubsystem::ChangeGridSize, UDataLayerEditorSubsystem::CreateDataLayerInstance, Einstellungen für Leuchtflächen und Nanite in den HLOD Layern, Namen der s.*-Variablen, Spalten Exclusive/GameThread/* | 010 | Namen stammen aus öffentlichem Code bis 5.8. Fehlt ein Feld, meldet der Befehl es und legt keine halbe Karte an
 
 ## Nächster Schritt
-Module laufen ohne „weiter“ durch (Punkt 185). Geschrieben sind aus M2 004, 005, 007, 008 und 010, weiter mit 011.
+Module laufen ohne „weiter“ durch (Punkt 185). Geschrieben sind aus M2 004, 005, 007, 008, 010 und 011, weiter mit 015.
 
 Auf dem Rechner mit Unreal `Pruefen.bat` starten (baut, legt Assets und Karten an, testet) und das ZIP aus Saved/Protokolle schicken. Fehler daraus kommen zuerst.

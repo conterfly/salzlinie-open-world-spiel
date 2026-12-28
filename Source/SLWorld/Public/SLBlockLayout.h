@@ -11,8 +11,11 @@ class USLBuildingDef;
 
 struct SLWORLD_API FSLBlockLayout
 {
-	/** Hof, Gehwege, Bordsteine und Fahrbahn rund um den Block, mit je einer Ausfahrt an den kurzen Seiten. */
-	static TArray<FSLPlacedPart> BuildStreet();
+	/**
+	 * Hof, Gehwege, Bordsteine und Fahrbahn rund um den Block, mit je einer Ausfahrt an den kurzen Seiten.
+	 * Ohne Fahrbahn endet der Block am eigenen Bordstein, die Straßen kommen dann vom Straßennetz (011).
+	 */
+	static TArray<FSLPlacedPart> BuildStreet(bool bWithRoad = true);
 
 	/**
 	 * Reiht die Gebäude um den Block, von außen gesehen immer nach rechts, beginnend links auf Seite 0.

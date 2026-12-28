@@ -20,6 +20,9 @@ public class SLEditor : ModuleRules
 		// Gelände: Physical Materials, Layer Infos und Import der Höhenkarte. MaterialEditor: Mastermaterialien
 		PrivateDependencyModuleNames.AddRange(new string[] { "Landscape", "MaterialEditor", "PhysicsCore", "SLWorld" });
 
+		// Straßen: LandscapeEdit.h bindet Dateien dieser Module ein
+		PrivateDependencyModuleNames.AddRange(new string[] { "Foliage", "RHI" });
+
 		// Beleuchtung: DA_LightSettings, BP_SkyRig und sl.Light.Setup
 		PrivateDependencyModuleNames.Add("SLRender");
 

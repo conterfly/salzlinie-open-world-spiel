@@ -1,5 +1,5 @@
-// Legt die Karten L_M1 und L_Veyara an und füllt sie mit Gelände (009), Straßenblock (013) und Beleuchtung (021).
-// L_M1 ist immer ganz geladen, L_Veyara ist die Karte des Spiels und lädt nach (010).
+// Legt die Karten L_M1 und L_Veyara an und füllt sie mit Gelände (009), Baublöcken (013) und Beleuchtung (021).
+// L_M1 hat einen Block und ist immer ganz geladen. L_Veyara ist die Karte des Spiels: Sie lädt nach (010) und hat ein Straßennetz (011).
 //
 // Konsolenbefehle im Editor: sl.Map.Create und sl.Map.CreateWorld
 // Mit dem Zusatz Quit beendet sich der Editor danach selbst, so ruft ihn Tools/CreateMap.ps1 auf.
@@ -24,14 +24,14 @@ public:
 	static constexpr const TCHAR* MapPackageName = TEXT("/Game/SL/World/L_M1");
 	static constexpr const TCHAR* WorldPackageName = TEXT("/Game/SL/World/L_Veyara");
 
-	/** Startplatz auf dem Gehweg an Seite 0 des Blocks, auf halber Breite und knapp über dem Boden. */
+	/** Startplatz auf dem Gehweg an Seite 0 des mittleren Blocks, auf halber Breite und knapp über dem Boden. In beiden Karten derselbe. */
 	static FVector GetStartLocation();
 
-	/**
-	 * Stellt Gelände, Straßenblock, Beleuchtung und Startplatz in eine leere Karte. false mit Grund, wenn etwas fehlt.
-	 * Mit Streaming entsteht das Gelände in Stücken, die einzeln laden.
-	 */
-	static bool Fill(UWorld& World, const USLStreamingSettings* Streaming, FString& OutProblem);
+	/** Stellt Gelände, Straßenblock, Beleuchtung und Startplatz in eine leere Karte. false mit Grund, wenn etwas fehlt. */
+	static bool Fill(UWorld& World, FString& OutProblem);
+
+	/** Dasselbe für L_Veyara: Straßen und Blöcke nach USLRoadPlan, das Gelände in Stücken, die einzeln laden. */
+	static bool FillWorld(UWorld& World, const USLStreamingSettings& Streaming, FString& OutProblem);
 
 	/**
 	 * Öffnet eine neue Karte mit World Partition, füllt sie und speichert sie als L_M1.
@@ -53,4 +53,7 @@ public:
 
 	/** Vergleicht L_M1 mit dem Stand, den Create liefert. Leer, wenn alles da ist und die Figur frei steht. */
 	static TArray<FString> FindProblems(UWorld& World);
+
+private:
+	static bool AddLightAndStart(UWorld& World, FString& OutProblem);
 };

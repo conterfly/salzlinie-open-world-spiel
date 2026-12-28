@@ -1,0 +1,6 @@
+﻿Id;DisplayName;Kind;LaneCount;bOneWay;bHasMarkings;LaneWidthCm;MedianWidthCm;ParkingWidthCm;ShoulderWidthCm;SpeedKmh;MinRadiusM;MaxGradePct;DashLengthM;DashGapM;Surface;DefaultEdge;Uses
+RoadType.Highway;Autobahn;Highway;3;false;true;375;400;0;250;130;400;8;6;12;Asphalt;Rail;Car|Truck|Bus
+RoadType.Main;Hauptstraße;Main;2;false;true;325;0;0;50;50;60;8;3;6;Asphalt;Sidewalk;Car|Truck|Bus|Bike
+RoadType.Side;Nebenstraße;Side;1;false;true;325;0;220;0;30;20;8;3;6;Asphalt;Sidewalk;Car|Truck|Bus|Bike
+RoadType.Alley;Gasse;Alley;1;true;false;350;0;0;50;20;12;8;3;6;Paving;Sidewalk;Car|Truck|Bike
+RoadType.Dirt;Feldweg;Dirt;1;false;false;275;0;0;0;60;25;12;3;6;Dirt;Open;Car|Truck|Bike

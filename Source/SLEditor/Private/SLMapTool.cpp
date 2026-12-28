@@ -21,12 +21,18 @@
 #include "SLBuilding.h"
 #include "SLBuildingTypes.h"
 #include "SLHeightmapTool.h"
+#include "SLLaneBuilder.h"
 #include "SLLightAssets.h"
 #include "SLLightTool.h"
 #include "SLLog.h"
 #include "SLPartitionAssets.h"
 #include "SLPartitionSetup.h"
 #include "SLPostProcessBase.h"
+#include "SLRoadGraphSubsystem.h"
+#include "SLRoadNetwork.h"
+#include "SLRoadPlan.h"
+#include "SLRoadTerrain.h"
+#include "SLRoadTool.h"
 #include "SLSkyRig.h"
 #include "SLStreamingSettings.h"
 #include "SLStreetBlock.h"
@@ -61,7 +67,7 @@ namespace
 
 	const FAutoConsoleCommand CreateWorldCommand(
 		TEXT("sl.Map.CreateWorld"),
-		TEXT("Legt L_Veyara mit demselben Inhalt und World Partition an, wenn es sie noch nicht gibt. Quit beendet danach den Editor"),
+		TEXT("Legt L_Veyara mit Strassennetz, 20 Bloecken und World Partition an, wenn es sie noch nicht gibt. Quit beendet danach den Editor"),
 		FConsoleCommandWithArgsDelegate::CreateStatic(&RunCreateWorld));
 
 	/** Baut die Nanite-Daten wie Build > Build Nanite Data. */
@@ -133,20 +139,10 @@ FVector USLMapTool::GetStartLocation()
 	return FVector(0.0, OutwardCm, GroundCm + StartHalfHeightCm + StartGapCm);
 }
 
-bool USLMapTool::Fill(UWorld& World, const USLStreamingSettings* Streaming, FString& OutProblem)
+bool USLMapTool::Fill(UWorld& World, FString& OutProblem)
 {
 	FSLTerrainMaps Maps;
-	if (!USLHeightmapTool::LoadPrototypeMaps(Maps, OutProblem))
-	{
-		return false;
-	}
-	ALandscape* const Landscape = USLHeightmapTool::Import(World, Maps, FSLTerrainSpec(), OutProblem);
-	if (Landscape == nullptr)
-	{
-		return false;
-	}
-	// Erst teilen, dann rechnen: Die Nanite-Daten gehören zu den Stücken.
-	if (Streaming != nullptr && !FSLPartitionSetup::SplitLandscape(World, *Landscape, *Streaming, OutProblem))
+	if (!USLHeightmapTool::LoadPrototypeMaps(Maps, OutProblem) || USLHeightmapTool::Import(World, Maps, FSLTerrainSpec(), OutProblem) == nullptr)
 	{
 		return false;
 	}
@@ -158,11 +154,50 @@ bool USLMapTool::Fill(UWorld& World, const USLStreamingSettings* Streaming, FStr
 		OutProblem = FString::Printf(TEXT("Gebaeude fehlen. %s"), RunAssetScript);
 		return false;
 	}
-	if (USLBlockTool::Build(World, USLBlockTool::GetPrototypeCenter(), Buildings, OutProblem) == nullptr)
+	return USLBlockTool::Build(World, USLBlockTool::GetPrototypeCenter(), Buildings, OutProblem) != nullptr && AddLightAndStart(World, OutProblem);
+}
+
+bool USLMapTool::FillWorld(UWorld& World, const USLStreamingSettings& Streaming, FString& OutProblem)
+{
+	const USLRoadPlan* const Plan = USLRoadPlan::Load();
+	const FSLTerrainSpec Spec = USLHeightmapTool::GetWorldSpec();
+	FSLTerrainMaps Maps;
+	OutProblem = TEXT("Der Strassenplan in SourceData/011_Strassennetz ist nicht lesbar, Gruende stehen darueber");
+	if (Plan == nullptr || !USLHeightmapTool::LoadWorldMaps(Maps, OutProblem))
+	{
+		return false;
+	}
+	const ASLRoadNetwork* const Network = USLRoadTool::Build(World, *Plan, OutProblem);
+	if (Network == nullptr)
 	{
 		return false;
 	}
 
+	// Das Gelände richtet sich nach den Straßen, deshalb kommt es danach.
+	FSLRoadTerrain::FitMaps(Maps, Spec, Network->GetRoads(), Network->GetJunctions(), USLRoadGraphSubsystem::LoadSettings());
+	ALandscape* const Landscape = USLHeightmapTool::Import(World, Maps, Spec, OutProblem);
+	if (Landscape == nullptr)
+	{
+		return false;
+	}
+	Landscape->SetActorLabel(TEXT("Landscape_Veyara"));
+	// Erst teilen, dann rechnen: Die Nanite-Daten gehören zu den Stücken.
+	if (!FSLPartitionSetup::SplitLandscape(World, *Landscape, Streaming, OutProblem))
+	{
+		return false;
+	}
+	BuildLandscapeNanite(World);
+
+	if (!USLRoadTool::PlaceBlocks(World, *Plan, OutProblem) || !AddLightAndStart(World, OutProblem))
+	{
+		return false;
+	}
+	USLLaneBuilder::RequestRebuild();
+	return true;
+}
+
+bool USLMapTool::AddLightAndStart(UWorld& World, FString& OutProblem)
+{
 	UClass* const SkyRigClass = FSLLightAssets::LoadSkyRigClass();
 	if (SkyRigClass == nullptr)
 	{
@@ -173,7 +208,6 @@ bool USLMapTool::Fill(UWorld& World, const USLStreamingSettings* Streaming, FStr
 	{
 		return false;
 	}
-
 	if (!AddPlayerStart(World))
 	{
 		OutProblem = TEXT("Der Editor legt keinen PlayerStart an");
@@ -188,7 +222,7 @@ bool USLMapTool::Create(FString& OutProblem)
 	{
 		// In M1 ist die Karte vollständig geladen, L_Veyara lädt nach (Master 3.1).
 		World.GetWorldPartition()->SetEnableStreaming(false);
-		return Fill(World, /*Streaming*/ nullptr, OutFillProblem);
+		return Fill(World, OutFillProblem);
 	}, OutProblem);
 }
 
@@ -205,7 +239,7 @@ bool USLMapTool::CreateWorld(FString& OutProblem)
 			return false;
 		}
 		if (!FSLPartitionSetup::ApplyGrids(World, *Settings, Models, OutFillProblem) || !FSLPartitionSetup::AddDataLayers(World, DataLayers, OutFillProblem)
-			|| !Fill(World, Settings, OutFillProblem))
+			|| !FillWorld(World, *Settings, OutFillProblem))
 		{
 			return false;
 		}

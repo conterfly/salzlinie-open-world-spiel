@@ -13,5 +13,11 @@ public class SLWorld : ModuleRules
 
 		// Öffentlich, weil EPhysicalSurface in SLSurfaceTypes.h vorkommt.
 		PublicDependencyModuleNames.Add("PhysicsCore");
+
+		if (Target.bBuildEditor)
+		{
+			// Straßen entstehen nur im Editor (Modul 011), im Spiel liegen fertige Meshes in der Karte.
+			PrivateDependencyModuleNames.AddRange(new string[] { "MeshDescription", "StaticMeshDescription", "ZoneGraph" });
+		}
 	}
 }

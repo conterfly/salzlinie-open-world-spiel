@@ -32,6 +32,12 @@ public:
 	/** Liest die eigenen Karten aus SourceArt/009_Terrain. */
 	static bool LoadPrototypeMaps(FSLTerrainMaps& OutMaps, FString& OutProblem);
 
+	/** Größe des Geländes von L_Veyara. */
+	static FSLTerrainSpec GetWorldSpec();
+
+	/** Liest die Karten von L_Veyara aus SourceArt/011_Strassennetz. Die Straßen sind darin noch nicht eingeebnet, siehe FSLRoadTerrain::FitMaps. */
+	static bool LoadWorldMaps(FSLTerrainMaps& OutMaps, FString& OutProblem);
+
 	/**
 	 * Legt ein Landscape mit bemalten Ebenen an, die Mitte liegt im Ursprung.
 	 * nullptr mit Grund, wenn die Karte schon eins hat: Handarbeit wird nie überschrieben.

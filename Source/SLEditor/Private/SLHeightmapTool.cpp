@@ -114,6 +114,20 @@ bool USLHeightmapTool::LoadPrototypeMaps(FSLTerrainMaps& OutMaps, FString& OutPr
 	return OutMaps.Load(Folder / TEXT("T_Height_M1.png"), Folder / TEXT("T_Surface_M1.png"), FSLTerrainSpec(), OutProblem);
 }
 
+FSLTerrainSpec USLHeightmapTool::GetWorldSpec()
+{
+	// 32 x 63 m sind 2.016 m je Seite.
+	FSLTerrainSpec Spec;
+	Spec.ComponentCount = 32;
+	return Spec;
+}
+
+bool USLHeightmapTool::LoadWorldMaps(FSLTerrainMaps& OutMaps, FString& OutProblem)
+{
+	const FString Folder = FPaths::ProjectDir() / TEXT("SourceArt/011_Strassennetz");
+	return OutMaps.Load(Folder / TEXT("T_Height_Veyara.png"), Folder / TEXT("T_Surface_Veyara.png"), GetWorldSpec(), OutProblem);
+}
+
 ALandscape* USLHeightmapTool::Import(UWorld& World, const FSLTerrainMaps& Maps, const FSLTerrainSpec& Spec, FString& OutProblem)
 {
 	const TArray<FString> Problems = Maps.FindProblems(Spec);

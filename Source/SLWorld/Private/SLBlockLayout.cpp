@@ -106,15 +106,18 @@ namespace
 	}
 }
 
-TArray<FSLPlacedPart> FSLBlockLayout::BuildStreet()
+TArray<FSLPlacedPart> FSLBlockLayout::BuildStreet(bool bWithRoad)
 {
 	TArray<FSLPlacedPart> Parts;
 	AddYard(Parts);
 	for (int32 Side = 0; Side < FSLRectSides::Count; ++Side)
 	{
 		AddInnerSidewalk(Parts, Side);
-		AddRoad(Parts, Side);
-		AddOuterSidewalk(Parts, Side);
+		if (bWithRoad)
+		{
+			AddRoad(Parts, Side);
+			AddOuterSidewalk(Parts, Side);
+		}
 	}
 	return Parts;
 }

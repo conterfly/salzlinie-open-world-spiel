@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "SLTypes.h"
+#include "Templates/Function.h"
 #include "UObject/Interface.h"
 
 #include "SLRoadGraph.generated.h"
@@ -25,4 +26,10 @@ public:
 
 	/** Wegpunkte von Start bis Ziel, leer ohne Verbindung. */
 	virtual TArray<FVector> FindRoute(FVector From, FVector To) const = 0;
+
+	/**
+	 * Dasselbe ohne Wartezeit: Der Anbieter sucht im Hintergrund und ruft OnReady später im Game Thread auf, ohne Verbindung mit leerer Liste.
+	 * Ohne eigene Umsetzung kommt die Antwort sofort.
+	 */
+	virtual void RequestRoute(FVector From, FVector To, TFunction<void(TArray<FVector>)> OnReady) const { OnReady(FindRoute(From, To)); }
 };

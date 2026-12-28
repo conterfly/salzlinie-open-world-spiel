@@ -53,6 +53,9 @@ private:
 	/** Modul 013: 12 Gebäude, Materialinstanzen, Bauteile und DA_BuildingKit. */
 	bool CreateBuildings();
 
+	/** Modul 011: fünf DA_RoadType_*, DA_RoadSettings, Ampel und die Blueprints der Straßen. */
+	bool CreateRoads();
+
 	/** Modul 021: DA_LightSettings und BP_SkyRig. */
 	bool CreateLight();
 

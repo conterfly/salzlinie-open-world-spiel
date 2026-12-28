@@ -182,13 +182,20 @@ int32 FSLPartitionSetup::AssignActors(UWorld& World, const USLStreamingSettings&
 		{
 			continue;
 		}
+		// Was angehängt ist, lädt zusammen mit seinem Träger und braucht dessen Raster, z. B. Ampeln an einer Kreuzung.
+		const AActor* Carrier = &Actor;
+		while (Carrier->GetAttachParentActor() != nullptr)
+		{
+			Carrier = Carrier->GetAttachParentActor();
+		}
 		FBox Bounds(ForceInit);
 		FBox EditorBounds(ForceInit);
-		Actor.GetStreamingBounds(Bounds, EditorBounds);
+		Carrier->GetStreamingBounds(Bounds, EditorBounds);
 		const FSLStreamingGrid& Grid = Settings.FindGridForSize(GetSizeCm(Bounds));
 		Actor.Modify();
-		Actor.SetRuntimeGrid(Grid.Name);
-		Actor.bEnableAutoLODGeneration = Grid.bHasDistanceModel;
+		Actor.SetRuntimeGrid(Carrier->GetRuntimeGrid().IsNone() ? Grid.Name : Carrier->GetRuntimeGrid());
+		// Kleines schaltet sein Fernmodell selbst ab.
+		Actor.bEnableAutoLODGeneration = Actor.bEnableAutoLODGeneration && Grid.bHasDistanceModel;
 		++ChangedCount;
 	}
 	return ChangedCount;

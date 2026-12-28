@@ -63,7 +63,8 @@ ASLStreetBlock* USLBlockTool::Build(UWorld& World, const FVector& Center, TConst
 	return Place(World, Center, Buildings, TEXT("Block_M1"), OutProblem);
 }
 
-ASLStreetBlock* USLBlockTool::Place(UWorld& World, const FVector& Center, TConstArrayView<const USLBuildingDef*> Buildings, const FString& Name, FString& OutProblem)
+ASLStreetBlock* USLBlockTool::Place(UWorld& World, const FVector& Center, TConstArrayView<const USLBuildingDef*> Buildings, const FString& Name, FString& OutProblem,
+	bool bWithRoad)
 {
 	TArray<FTransform> Places;
 	if (!FSLBlockLayout::PlaceBuildings(Buildings, Places, OutProblem))
@@ -74,12 +75,14 @@ ASLStreetBlock* USLBlockTool::Place(UWorld& World, const FVector& Center, TConst
 	const FScopedTransaction Transaction(NSLOCTEXT("SLEditor", "BuildBlock", "Stra\u00DFenblock anlegen"));
 	const FName Folder(Name);
 	const FTransform Origin(Center);
-	ASLStreetBlock* const Street = World.SpawnActor<ASLStreetBlock>(Center, FRotator::ZeroRotator);
+	ASLStreetBlock* const Street = World.SpawnActorDeferred<ASLStreetBlock>(ASLStreetBlock::StaticClass(), Origin);
 	if (Street == nullptr)
 	{
 		OutProblem = TEXT("Der Editor legt keinen Actor an");
 		return nullptr;
 	}
+	Street->SetWithRoad(bWithRoad);
+	Street->FinishSpawning(Origin);
 	Street->SetActorLabel(TEXT("Street_") + Name);
 	Street->SetFolderPath(Folder);
 

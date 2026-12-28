@@ -8,5 +8,5 @@ void ASLStreetBlock::OnConstruction(const FTransform& Transform)
 
 	FLook Look;
 	Look.bCollision = true;
-	BuildParts(FSLBlockLayout::BuildStreet(), LoadKit(), Look);
+	BuildParts(FSLBlockLayout::BuildStreet(bWithRoad), LoadKit(), Look);
 }
