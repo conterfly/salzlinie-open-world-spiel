@@ -28,6 +28,7 @@ private:
 
 	/** Modul 004: Abstände, Plätze und Grenzen beim Speichern. */
 	bool CreateSaveSettings();
+	bool CreateEventPolicy();
 
 	/** Modul 003: Aktionen, Kontexte, Konfiguration und Tastensymbole. */
 	bool CreateInput();

@@ -9,6 +9,7 @@ namespace SLTags
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Event_Vehicle_Exited, "SL.Event.Vehicle.Exited", "Spieler ist ausgestiegen. Payload: FSLVehiclePayload");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Event_Vehicle_Impact, "SL.Event.Vehicle.Impact", "Aufprall eines Fahrzeugs. Payload: FSLHitInfo");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Event_Damage_Applied, "SL.Event.Damage.Applied", "Schaden angewendet. Payload: FSLHitInfo");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Event_Crime, "SL.Event.Crime", "Oberbegriff, wird nie gesendet");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Event_Crime_Committed, "SL.Event.Crime.Committed", "Tat begangen. Payload: FSLCrimeEvent");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Event_Crime_Witnessed, "SL.Event.Crime.Witnessed", "Tat beobachtet. Payload: FSLCrimeEvent");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Event_Wanted_LevelChanged, "SL.Event.Wanted.LevelChanged", "Neue Fahndungsstufe. Payload: FSLWantedPayload");

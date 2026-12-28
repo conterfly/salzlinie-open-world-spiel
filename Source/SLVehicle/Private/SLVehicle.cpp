@@ -405,6 +405,7 @@ void ASLVehicle::NotifyHit(UPrimitiveComponent* MyComp, AActor* Other, UPrimitiv
 	Info.SpeedKmh = static_cast<float>(SpeedKmh);
 	if (USLEventBus* const Bus = USLEventBus::Get(this))
 	{
-		Bus->BroadcastStruct(SLTags::Event_Vehicle_Impact, Info);
+		// Eingereiht, denn ein Unfall berührt oft mehrere Dinge zugleich. Der Bus meldet davon den stärksten Schlag.
+		Bus->BroadcastStructQueued(SLTags::Event_Vehicle_Impact, Info);
 	}
 }

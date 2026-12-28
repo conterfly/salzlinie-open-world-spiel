@@ -6,6 +6,7 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "GameFramework/Actor.h"
+#include "HAL/PlatformTime.h"
 #include "Misc/AutomationTest.h"
 #include "PhysicsEngine/PhysicsSettings.h"
 #include "SLEventBus.h"
@@ -436,6 +437,9 @@ bool FSLVehicleImpactTest::RunTest(const FString& Parameters)
 		}
 		FSLVehicleTestRig::Drive(*Vehicle, 0.0);
 		Rig.Run(0.2);
+
+		// Aufpralle sammelt der Bus 0,1 s lang. Der Test wartet darauf nicht, sondern gibt eine spätere Uhrzeit vor.
+		Bus->DispatchQueued(FPlatformTime::Seconds() + 1.0);
 
 		// Beim Aufprall kann die Front eintauchen und zusätzlich die Straße berühren. Hier zählt nur die Wand.
 		const TArray<FSLHitInfo> WallHits = Listener->Hits.FilterByPredicate([Wall](const FSLHitInfo& Hit) { return Hit.Target == Wall; });

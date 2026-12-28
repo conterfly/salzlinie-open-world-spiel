@@ -9,6 +9,7 @@
 #include "Data/SLVehicleDef.h"
 #include "Engine/Blueprint.h"
 #include "Engine/Texture2D.h"
+#include "Events/SLEventPolicy.h"
 #include "ImageCore.h"
 #include "ImageUtils.h"
 #include "Input/SLInputConfig.h"
@@ -44,8 +45,8 @@ int32 USLCreateAssetsCommandlet::Main(const FString& Params)
 	ImportedCount = 0;
 	ExistingCount = 0;
 
-	const bool bBuilt = CreateClockSettings() && CreateSaveSettings() && CreateInput() && CreateDefinitions() && CreateTerrain() && CreateMaterials() && CreateBuildings()
-		&& CreateLight() && CreateCamera() && CreateCharacter() && CreateVehicle() && CreateSeats();
+	const bool bBuilt = CreateClockSettings() && CreateSaveSettings() && CreateEventPolicy() && CreateInput() && CreateDefinitions() && CreateTerrain()
+		&& CreateMaterials() && CreateBuildings() && CreateLight() && CreateCamera() && CreateCharacter() && CreateVehicle() && CreateSeats();
 	if (!bBuilt || !SaveCreated())
 	{
 		UE_LOG(LogSLEditor, Error, TEXT("Assets nicht vollstaendig angelegt"));
@@ -67,6 +68,18 @@ bool USLCreateAssetsCommandlet::CreateSaveSettings()
 	// Die Standardwerte der Klasse sind bereits die richtigen.
 	bool bIsNew = false;
 	return FindOrCreate(TEXT("/Game/SL/Core/004_Speichern"), USLSaveSettings::StaticClass(), TEXT("DA_SaveSettings"), bIsNew) != nullptr;
+}
+
+bool USLCreateAssetsCommandlet::CreateEventPolicy()
+{
+	bool bIsNew = false;
+	USLEventPolicy* const Policy = Cast<USLEventPolicy>(
+		FindOrCreate(TEXT("/Game/SL/Core/005_Ereignisse"), USLEventPolicy::StaticClass(), TEXT("DA_EventPolicy"), bIsNew));
+	if (bIsNew && Policy != nullptr)
+	{
+		Policy->Rules = USLEventPolicy::GetDefaultRules();
+	}
+	return Policy != nullptr;
 }
 
 bool USLCreateAssetsCommandlet::CreateInput()

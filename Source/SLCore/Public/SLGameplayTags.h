@@ -30,6 +30,9 @@ namespace SLTags
 	/** Schaden angewendet. Payload: FSLHitInfo */
 	SLCORE_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Event_Damage_Applied);
 
+	/** Oberbegriff für alle Ereignisse zu Taten. Wird selbst nie gesendet. */
+	SLCORE_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Event_Crime);
+
 	/** Tat begangen. Payload: FSLCrimeEvent */
 	SLCORE_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Event_Crime_Committed);
 

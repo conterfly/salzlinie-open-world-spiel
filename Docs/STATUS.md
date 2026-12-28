@@ -19,7 +19,7 @@ Nr | Status | Tests bestanden | GPU ms | CPU ms | VRAM MB | RAM MB | Datum
 041 | ungeprüft | 0/6 | – | – | – | – | –
 050 | ungeprüft | 0/6 | – | – | – | – | –
 004 | ungeprüft | 0/6 | – | – | – | – | –
-005 | offen | 0/6 | – | – | – | – | –
+005 | ungeprüft | 0/6 | – | – | – | – | –
 007 | offen | 0/6 | – | – | – | – | –
 008 | offen | 0/5 | – | – | – | – | –
 010 | offen | 0/6 | – | – | – | – | –
@@ -222,6 +222,13 @@ Datum | Modul | Änderung | betroffene Module
 2026-12-28 | 004 | USLVehicleEntryComponent: `LeaveNow()` setzt die Figur ohne Bewegung neben das Auto | 040, 087
 2026-12-28 | 004 | Einheit MB ist in Datenfeldern erlaubt | 006
 2026-12-28 | 004 | Konsole: `sl.Save.Slot 1`, `sl.Load.Slot 1`, `sl.Save.List`. `a` steht für den ältesten automatischen Platz, `a2` für den zweiten | 007
+2026-12-28 | 005 | USLEventBus: `BroadcastQueued`, `BroadcastStructQueued` (aus jedem Thread, Zustellung am Ende des Bildes) und `SubscribeFiltered` mit FSLEventFilter (`At`, `Around`). Broadcast und Subscribe sind unverändert | alle Sender und Empfänger
+2026-12-28 | 005 | DA_EventPolicy: Priorität und Zusammenfassen je Tag. Wer einen neuen Tag unter SL.Event anlegt, ergänzt eine Zeile in USLEventPolicy::GetDefaultRules und im Asset, sonst wird SL.Core.005.Policy rot | alle
+2026-12-28 | 005 | SL.Event.Vehicle.Impact kommt jetzt eingereiht: je Auto höchstens einmal in 0,1 s, mit dem höchsten Schaden, bei Gleichstand mit dem höchsten Tempo. Sofort meldet das Auto nichts mehr | 041, 048, 057, 060, 061, 093
+2026-12-28 | 005 | Eingereihte Ereignisse können Zeiger auf zerstörte Objekte enthalten haben. Der Bus setzt sie auf nullptr, Empfänger müssen also immer prüfen | alle Empfänger
+2026-12-28 | 005 | Ketten von Ereignissen brechen nach 8 Gliedern mit einem Fehler im Log ab, auch bei Broadcast | alle Sender
+2026-12-28 | 005 | Neuer Oberbegriff SL.Event.Crime. Alles darunter wird nie zusammengefasst | 061, 062
+2026-12-28 | 005 | Konsole: `sl.Events.Show 1`, `sl.Events.Dump` | 007
 
 ## Handarbeit offen
 Modul | Schritt | Stand
@@ -320,6 +327,10 @@ M1 | Wenn dieser Lauf grün ist: `Pruefen.bat -Measure` in einem Terminal starte
 004 | L_M1 öffnen, Play, Konsole (Taste ö): `sl.Save.Slot 1`, ein Stück fahren, `sl.Load.Slot 1`. Auto und Figur müssen am alten Ort mit dem alten Tempo weiterfahren | offen
 004 | Ordner Saved/SaveGames öffnen: SL_Slot01.sav darf höchstens 20 MB haben | offen
 004 | Tools/Test.ps1 -Filter SL.Core.004 ausführen, Protokoll und den Ordner Saved/Messwerte/004_Speichern schicken | offen
+005 | Tools/CreateAssets.ps1 legt DA_EventPolicy in /Game/SL/Core/005_Ereignisse mit allen 15 Zeilen an. Danach einmal öffnen und ansehen | offen
+005 | L_M1 öffnen, Play, Konsole: `sl.Events.Show 1`, dann mit dem Auto gegen eine Wand fahren. Es darf nur eine Zeile SL.Event.Vehicle.Impact erscheinen | offen
+005 | `sl.Events.Dump` ausführen und die CSV in Saved/SL/Events öffnen | offen
+005 | Tools/Test.ps1 -Filter SL.Core.005 ausführen, Protokoll und den Ordner Saved/Messwerte/005_Ereignisse schicken | offen
 
 ## Offene Punkte
 Nr | [PRÜFEN] oder Fehler | Modul | Entscheidung
@@ -508,8 +519,18 @@ Nr | [PRÜFEN] oder Fehler | Modul | Entscheidung
 182 | [PRÜFEN] In 5.9: FOodleDataCompression, FWorldSceneViewExtension mit FRHIGPUTextureReadback, FTSTicker, UE::Tasks::Launch, IFileManager::Move, PostEditImport und TSoftClassPtr aus der CSV | 004 | Namen stammen aus öffentlichem Code bis 5.8, der erste Build zeigt es
 183 | [PRÜFEN] Budget 0,05 ms CPU im Mittel und 100 MB RAM. Spalte im CSV Profiler: SLCore/Save | 004 | Erst im Spiel messen
 184 | Ein Test mehr als verlangt: Rules (Sperren, Reihenfolge, Zeiger, Uhr, Vorschaubild) | 004 | Zählt nicht zu den 6 Tests des Moduls
+185 | Auftrag: nach jedem Modul ohne „weiter“ mit dem nächsten fortfahren, bis das Nutzungslimit anhält, und danach weiterarbeiten | alle | Hebt Regel 1 aus Teil 1 dauerhaft auf. Eine geplante Aufgabe setzt die Arbeit stündlich fort. „Stopp“ beendet sie
+186 | Logik von Modul 005 lief nur mit nachgebauten Unreal-Typen, nicht mit der Engine. Dort: alle 8 Tests grün, 5.000 Ereignisse in 11 Bildern verteilt, längstes Verteilen 0,150 ms, Einreihen 0,15 µs, Empfänger außerhalb des Umkreises 0,003 µs, Bus aus 002 mit Protokoll 0,43 ms je 1.000 Ereignisse und 5 Empfänger (erlaubt 0,5) | 005 | zählt nicht als bestandener Test
+187 | Zusammengefasste Ereignisse kommen erst am Ende der Sammelzeit, ein Aufprall also bis zu 0,1 s später | 005, 048, 093 | Vorher steht nicht fest, welcher Schlag der stärkste ist. Klang und Kamera, die sofort reagieren müssen, hängen sich an das Auto selbst
+188 | Ist ein Objekt im Payload zerstört, kommt das Ereignis trotzdem an, nur mit leerem Zeiger | 005 | Annahme. So gehen Taten und Schäden nicht verloren
+189 | Immediate darf die 0,15 ms überziehen, weil es sonst nicht mehr im selben Bild ankäme. Je Bild geht mindestens ein Ereignis hinaus, auch wenn es allein zu lange dauert | 005 | Annahme
+190 | Eine zu lange Kette wird verworfen, nicht nur gemeldet | 005 | Annahme, sonst stünde das Spiel
+191 | Das Protokoll enthält auch sofort gesendete Ereignisse. Im Shipping-Build ist es ausgeschaltet | 005 | Annahme
+192 | [PRÜFEN] In 5.9: TMpscQueue mit Peek und Dequeue als TOptional, UStruct::RefLink, FProperty::NextRef, UScriptStruct::ExportText, UObject/PropertyPortFlags.h | 005 | Namen stammen aus öffentlichem Code bis 5.8, der erste Build zeigt es
+193 | [PRÜFEN] Budget 0,15 ms CPU je Bild und 20 MB RAM. Spalten im CSV Profiler: SLCore/EventQueue und SLCore/EventBus | 005 | Erst im Spiel messen
+194 | Zwei Tests mehr als verlangt: Safety (zerstörte Objekte, Endloskette) und Policy (jeder Tag hat eine Zeile) | 005 | Zählen nicht zu den 6 Tests des Moduls
 
 ## Nächster Schritt
-Fünf Module am Stück: 004, 005, 007, 008, 010 (Auftrag, Punkt 173). Geschrieben ist 004, weiter mit 005.
+Module laufen ohne „weiter“ durch (Punkt 185). Geschrieben sind aus M2 004 und 005, weiter mit 007.
 
 Auf dem Rechner mit Unreal `Pruefen.bat` starten (baut, legt Assets und Karte an, testet) und das ZIP aus Saved/Protokolle schicken. Fehler daraus kommen zuerst.
