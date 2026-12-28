@@ -51,6 +51,32 @@ Cessna 172 Aircraft | VivaRelei | Kleinflugzeug nach echtem Vorbild | Schulflugz
 Auf den Screenshots nur angeschnitten und nicht aufgenommen: bunte Science-Fiction-Waffen, eckige Low-Poly-Waffen, Klötzchen-Möbel
 und Waffen aus dem Zweiten Weltkrieg. Sie passen nicht zum Stil oder nicht in die Zeit.
 
+## Selbst gesucht: große Sammlungen
+
+Gefunden am 28.12.2026 über die Websuche, die Seiten selbst sind noch nicht geöffnet. „Gratis“ heißt: Der Suchtreffer nennt das Paket kostenlos.
+
+Paket | Anbieter | Inhalt | Wofür | Modul | Urteil
+--- | --- | --- | --- | --- | ---
+Quixel Megascans und Megaplants | Quixel, Epic Games | Rund 23.000 Scans (Böden, Felsen, Rinden, Gegenstände) und 44 Pflanzen, seit November 2026 gratis | Boden, Felsen, Pflanzen | 015, 016, 017, 025 | nehmen, mit den eigenen Pflanzen vergleichen
+[City Sample Buildings](https://www.fab.com/listings/008fe959-5511-428e-93bd-f99b1179f6d5) | Epic Games | Über 2.000 Bauteile für Hochhäuser, gratis | Fassaden der Innenstadt | 013 | nehmen
+[City Sample Crowds](https://www.fab.com/listings/903037e9-e1ac-4f41-96e8-1683c6fa7ad4) | Epic Games | Köpfe und Körper für viele Passanten, gratis | Passanten | 037, 051 | nehmen
+[MetaHuman Crowd Sample](https://www.fab.com/listings/5f481d73-afb1-4d94-ba6e-7cabf5d296fa) | Epic Games | Beispiel für Tausende Menschen zugleich, gratis | Menschenmengen | 051 | nehmen
+[Game Animation Sample](https://www.fab.com/listings/880e319a-a59e-4ed2-b268-b32dac7fa016) | Epic Games | Über 500 Bewegungen, gratis | Laufen, Klettern | 031, 032, 034 | nehmen
+[City Street Props](https://www.fab.com/listings/717d655e-923f-4c03-bc0b-3509fd1b0ec8) | Dekogon Studios | 305 Teile, gratis | Gehwege, Plätze | 011, 012 | nehmen
+[Freeway Props](https://www.fab.com/listings/b200bac9-1cd3-4cfc-bd69-4e3fcd6f527f) | Dekogon Studios | 168 Teile, gratis | Autobahn | 011 | nehmen
+[Apartment Tech Props](https://www.fab.com/listings/1d9edbd4-9869-4f4b-9242-8fcfec52c43d) | Dekogon Studios | 139 Teile, gratis | Technik in Wohnungen | 014 | nehmen
+[Free Furniture Pack](https://www.fab.com/listings/baece383-bc75-4de8-971d-25110a169a36) | Next Level 3D | 37 Möbel, zum Teil mit Schubladen und Türen zum Öffnen, gratis | Wohnungen | 014 | nehmen
+[ArchViz Interior](https://www.fab.com/listings/62e0fe0f-3fd7-4d40-993a-cae13e8199f4) | Epic Games | Fotorealistische Wohnung, gratis, rund 7 Jahre alt | Vorbild für Licht und Einrichtung | 014, 021 | ansehen
+[Flat Screen TV & Pink CRT TV](https://www.fab.com/listings/6134cf69-0ab7-4017-88ac-9e646750a808) | – | Flachbild- und Röhrenfernseher, gratis | Wohnungen | 014 | ansehen
+[Fishing Boat](https://www.fab.com/listings/ecef8ba7-5115-4b72-a908-2c088caaca9b) | – | Fischkutter, gratis | Hafen | 045 | ansehen
+
+Preis noch unklar, auf der Seite nachsehen: [Crazy Insane Kitchen Pack](https://www.fab.com/listings/da5c2a16-ac2b-4360-9b6d-a258ccb200c9), [Vintage Kitchen Appliances](https://www.fab.com/listings/ca9859eb-55a0-47f9-a60c-6cb523dbef89),
+[PBR Toilet & Bathroom Props Mega Pack](https://www.fab.com/listings/c3431699-8996-40c1-a8a4-f564d869fb39), [Bathroom - Fullpack](https://www.fab.com/listings/27a2e8e4-942f-4ff0-98f4-c0c3d58fabd1),
+[Grocery Props](https://www.fab.com/listings/674e4347-8061-413a-a336-6c04509d7663), [Supermarket Product - Food and Drinks](https://www.fab.com/listings/22a8eeed-9a5b-4487-86c9-9ab2f6a79dda),
+[Urban Street Props Pack](https://www.fab.com/listings/00824a80-bb0d-4a82-ad20-937f3d31c2bb), [Residential Houses - Modular Pack](https://www.fab.com/listings/01d55fcd-24f2-418b-8723-91b212912257).
+
+Es fehlen noch sichere Gratis-Pakete für Küche, Bad, Getränke und Lebensmittel sowie Motorboote und Jachten.
+
 ## Anmerkungen
 
 - **„Von Kostenlos*“:** Gratis ist dann vermutlich nur die Stufe „Personal“. Sie gilt laut Suchergebnissen auch für verkaufte Spiele, solange der Umsatz der letzten 12 Monate unter 100.000 $ liegt. Beim Hinzufügen diese Stufe wählen, der Preis muss 0 sein.
@@ -58,3 +84,5 @@ und Waffen aus dem Zweiten Weltkrieg. Sie passen nicht zum Stil oder nicht in di
 - **Car Engine:** Auf Sketchfab steht CC Attribution, der Name Ele.G muss dann in den Abspann. Ein ganzes Auto darf in Modul 042 höchstens 350.000 Dreiecke haben, der Motor allein hat fast so viele.
 - **Free Military Vehicles:** Noch keine Bewertung. Ein Militärstützpunkt steht nicht im Plan und wäre ein neuer Wunsch. Lizenz und Ähnlichkeit zu echten Fahrzeugen sind nicht geprüft.
 - **Cars for Arcade Demolition Racing Games:** Mehrere Autos ähneln bekannten echten Modellen stark. Der Plan verbietet reale Vorbilder (Modul 042, Punkt 7 und 10). Außerdem sind sie vereinfacht und passen nicht zum realistischen Stil.
+- **City Sample (Gebäude, Fahrzeuge, Menschen):** Darf laut Suchergebnis nur in Produkten mit der Unreal Engine verwendet werden. Das passt für uns.
+- **Megascans und Megaplants:** Quixel erlaubt laut Berichten seit November 2026 auch die Nutzung mit KI. Einzelne Seiten zeigten danach noch „Allows usage with AI: No“. Vor dem Laden auf der Seite nachsehen. Nur von Fab laden, nicht aus fremden Kopien auf GitHub.
