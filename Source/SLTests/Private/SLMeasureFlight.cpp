@@ -9,48 +9,24 @@
 #include "EngineUtils.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/PlatformTime.h"
+#include "Interfaces/SLWeather.h"
 #include "Misc/AutomationTest.h"
 #include "Misc/FileHelper.h"
-#include "SLBuildingTypes.h"
-#include "SLGpuCsv.h"
+#include "Perf/SLPerfRoute.h"
+#include "Perf/SLPerfRouteActor.h"
 #include "SLPostProcessBase.h"
+#include "SLProfileCsv.h"
+#include "SLServices.h"
 #include "SLSkyRig.h"
+#include "SLTestConditions.h"
 #include "SLWorldClockSubsystem.h"
 
 namespace
 {
-	/** Messung nach Master 5: Route von 60 s, 3 Läufe. */
-	constexpr double RunTimeSec = 60.0;
-	constexpr int32 RunsPerHour = 3;
-
-	/** Vor jedem Lauf laden Texturen nach, Belichtung und Lumen beruhigen sich. */
-	constexpr double WarmUpSec = 10.0;
 	constexpr double FileTimeoutSec = 60.0;
 
-	/** Punkt auf der Straßenmitte rund um den Block. Share01 läuft von 0 bis 1 einmal herum. */
-	FVector GetRoutePoint(double Share01)
-	{
-		constexpr double EyeHeightCm = 170.0;
-		constexpr double OffsetCm = FSLStreetDims::SidewalkWidthCm + FSLStreetDims::RoadWidthCm / 2.0;
-		constexpr double LengthCm = FSLStreetDims::BlockLengthCm + 2.0 * OffsetCm;
-		constexpr double WidthCm = FSLStreetDims::BlockWidthCm + 2.0 * OffsetCm;
-		const FVector Corners[] =
-		{
-			FVector(-LengthCm / 2.0, WidthCm / 2.0, EyeHeightCm), FVector(LengthCm / 2.0, WidthCm / 2.0, EyeHeightCm),
-			FVector(LengthCm / 2.0, -WidthCm / 2.0, EyeHeightCm), FVector(-LengthCm / 2.0, -WidthCm / 2.0, EyeHeightCm)
-		};
-		double RestCm = FMath::Frac(Share01) * 2.0 * (LengthCm + WidthCm);
-		for (int32 Side = 0; Side < 4; ++Side)
-		{
-			const double SideCm = Side % 2 == 0 ? LengthCm : WidthCm;
-			if (RestCm <= SideCm)
-			{
-				return FMath::Lerp(Corners[Side], Corners[(Side + 1) % 4], RestCm / SideCm);
-			}
-			RestCm -= SideCm;
-		}
-		return Corners[0];
-	}
+	/** Der allererste Start übersetzt alle Shader der Karte. */
+	constexpr double CompileTimeoutSec = 1800.0;
 }
 
 FSLMeasureFlight::FSLMeasureFlight(FAutomationTestBase& InTest, FPlan InPlan)
@@ -62,6 +38,11 @@ FSLMeasureFlight::FSLMeasureFlight(FAutomationTestBase& InTest, FPlan InPlan)
 
 bool FSLMeasureFlight::Update()
 {
+	if (Phase != EPhase::Start && !Route.IsValid())
+	{
+		Test.AddError(TEXT("Die Karte wurde waehrend der Messung gewechselt"));
+		return true;
+	}
 	const double Now = FPlatformTime::Seconds();
 	switch (Phase)
 	{
@@ -70,30 +51,41 @@ bool FSLMeasureFlight::Update()
 		{
 			return true;
 		}
-		BeginWarmUp(Now);
+		SetPhase(EPhase::FirstLap, Now);
+		break;
+
+	case EPhase::FirstLap:
+		MoveCamera((Now - PhaseStart) / Route->LapSec);
+		if (Now - PhaseStart >= Route->LapSec && !FSLTestConditions::AreAssetsCompiling())
+		{
+			BeginWarmUp(Now);
+		}
+		else if (Now - PhaseStart > CompileTimeoutSec)
+		{
+			Test.AddError(TEXT("Die Shader werden nicht fertig"));
+			return true;
+		}
 		break;
 
 	case EPhase::WarmUp:
 		MoveCamera(0.0);
-		if (Now - PhaseStart >= WarmUpSec)
+		if (Now - PhaseStart >= Route->WarmUpSec)
 		{
 			FCsvProfiler::Get()->BeginCapture();
-			Phase = EPhase::Fly;
-			PhaseStart = Now;
+			SetPhase(EPhase::Fly, Now);
 		}
 		break;
 
 	case EPhase::Fly:
-		MoveCamera((Now - PhaseStart) / RunTimeSec);
+		MoveCamera((Now - PhaseStart) / Route->LapSec);
 		if (Plan.OnFrame)
 		{
 			Plan.OnFrame(Now);
 		}
-		if (Now - PhaseStart >= RunTimeSec)
+		if (Now - PhaseStart >= Route->LapSec)
 		{
 			File = FCsvProfiler::Get()->EndCapture();
-			Phase = EPhase::ReadFile;
-			PhaseStart = Now;
+			SetPhase(EPhase::ReadFile, Now);
 		}
 		break;
 
@@ -134,6 +126,17 @@ bool FSLMeasureFlight::Start()
 		Test.AddError(TEXT("In L_M1 fehlt die Beleuchtung. Im Editor sl.Light.Setup ausfuehren und speichern"));
 		return false;
 	}
+	Route = USLPerfRoute::Load();
+	Path = World->SpawnActor<ASLPerfRouteActor>();
+	if (!Route.IsValid() || !Path.IsValid() || !Path->SetRoute(*Route))
+	{
+		Test.AddError(TEXT("DA_PerfRoute_M1 fehlt oder ist leer. Editor schliessen und Tools/CreateAssets.ps1 ausfuehren"));
+		return false;
+	}
+	if (Plan.TimesOfDay.IsEmpty())
+	{
+		Plan.TimesOfDay.Add({ TEXT("Uhrzeit der Route"), Route->StartHour });
+	}
 	Camera = World->SpawnActor<ACameraActor>();
 	if (!Camera.IsValid())
 	{
@@ -165,25 +168,30 @@ bool FSLMeasureFlight::Start()
 	return true;
 }
 
+void FSLMeasureFlight::SetPhase(EPhase NewPhase, double Now)
+{
+	Phase = NewPhase;
+	PhaseStart = Now;
+}
+
 void FSLMeasureFlight::BeginWarmUp(double Now)
 {
-	if (Run % RunsPerHour == 0 && Clock.IsValid())
+	if (Clock.IsValid())
 	{
-		// Danach läuft die Uhr normal weiter, denn die wandernde Sonne gehört zu den Kosten.
-		Clock->AdvanceToHour(Plan.TimesOfDay[Run / RunsPerHour].Hour);
+		// Vor jedem Lauf dieselbe Uhrzeit. Danach läuft die Uhr weiter, denn die wandernde Sonne gehört zu den Kosten.
+		Clock->AdvanceToHour(Plan.TimesOfDay[Run / Route->RunCount].Hour);
+		USLServices::Find<ISLWeather>(Clock.Get())->RequestWeather(Route->Weather, /*TransitionSec*/ 0.0f);
 	}
-	Phase = EPhase::WarmUp;
-	PhaseStart = Now;
+	FSLTestConditions::SeedRandom(Route->SeedNumber);
+	SetPhase(EPhase::WarmUp, Now);
 }
 
 void FSLMeasureFlight::MoveCamera(double Share01) const
 {
-	if (Camera.IsValid())
+	if (Camera.IsValid() && Path.IsValid())
 	{
-		// Blick zu einem Punkt etwas weiter vorn, damit die Kamera weich um die Ecken schwenkt
-		constexpr double LookAheadShare01 = 0.04;
-		const FVector From = GetRoutePoint(Share01);
-		Camera->SetActorLocationAndRotation(From, (GetRoutePoint(Share01 + LookAheadShare01) - From).Rotation());
+		const FTransform View = Path->GetCamera(Share01);
+		Camera->SetActorLocationAndRotation(View.GetLocation(), View.Rotator());
 	}
 }
 
@@ -197,12 +205,16 @@ bool FSLMeasureFlight::FinishRun(double Now)
 		return true;
 	}
 	++Run;
+	if (Plan.OnRun)
+	{
+		Plan.OnRun(FileName, Lines);
+	}
 	FString Values;
 	for (int32 Index = 0; Index < Plan.Budgets.Num(); ++Index)
 	{
 		const FBudget& Budget = Plan.Budgets[Index];
 		double Ms = 0.0;
-		if (!FSLGpuCsv::ReadMeanMs(Lines, Budget.Column, Ms) && Budget.bRequired)
+		if (!FSLProfileCsv::ReadGpuMs(Lines, Budget.Column, Ms) && Budget.bRequired)
 		{
 			Test.AddError(FString::Printf(TEXT("Keine GPU-Zeit fuer %s in %s"), Budget.Label, *FileName));
 			return true;
@@ -212,11 +224,11 @@ bool FSLMeasureFlight::FinishRun(double Now)
 	}
 	Test.AddInfo(FString::Printf(TEXT("Lauf %d: %s%s"), Run, *Values, *FileName));
 
-	if (Run % RunsPerHour == 0)
+	if (Run % Route->RunCount == 0)
 	{
-		ReportTimeOfDay(Plan.TimesOfDay[Run / RunsPerHour - 1].Name);
+		ReportTimeOfDay(Plan.TimesOfDay[Run / Route->RunCount - 1].Name);
 	}
-	if (Run == RunsPerHour * Plan.TimesOfDay.Num())
+	if (Run == Route->RunCount * Plan.TimesOfDay.Num())
 	{
 		return true;
 	}
@@ -229,11 +241,11 @@ void FSLMeasureFlight::ReportTimeOfDay(const TCHAR* Name)
 	for (int32 Index = 0; Index < Plan.Budgets.Num(); ++Index)
 	{
 		const FBudget& Budget = Plan.Budgets[Index];
-		const double MeanMs = SumsMs[Index] / RunsPerHour;
+		const double MeanMs = SumsMs[Index] / Route->RunCount;
 		SumsMs[Index] = 0.0;
 		// Eine Null hieße, dass die Engine die Zeit nicht gemessen hat.
 		const bool bOk = MeanMs > 0.0 && MeanMs <= Budget.MaxMs;
-		const FString Text = FString::Printf(TEXT("%s, Mittel aus %d Laeufen: %s %.2f ms, erlaubt %.2f ms"), Name, RunsPerHour, Budget.Label, MeanMs, Budget.MaxMs);
+		const FString Text = FString::Printf(TEXT("%s, Mittel aus %d Laeufen: %s %.2f ms, erlaubt %.2f ms"), Name, Route->RunCount, Budget.Label, MeanMs, Budget.MaxMs);
 		if (bOk)
 		{
 			Test.AddInfo(Text);

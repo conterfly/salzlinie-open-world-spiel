@@ -21,7 +21,7 @@ Nr | Status | Tests bestanden | GPU ms | CPU ms | VRAM MB | RAM MB | Datum
 004 | ungeprüft | 0/6 | – | – | – | – | –
 005 | ungeprüft | 0/6 | – | – | – | – | –
 007 | ungeprüft | 0/6 | – | – | – | – | –
-008 | offen | 0/5 | – | – | – | – | –
+008 | ungeprüft | 0/5 | – | – | – | – | –
 010 | offen | 0/6 | – | – | – | – | –
 011 | offen | 0/6 | – | – | – | – | –
 015 | offen | 0/6 | – | – | – | – | –
@@ -238,6 +238,17 @@ Datum | Modul | Änderung | betroffene Module
 2026-12-28 | 007 | ASLPlayerController: `SetInputRecorder()`, dazu `InputKey` überschrieben. FSLEventLog: `MakeCsvLines()` | 003, 005
 2026-12-28 | 007 | Neuer Tag SL.Debug, neue Konfiguration `[/Script/SLCore.SLDebugSubsystem] TeleportsAsset` in DefaultGame.ini | 006, 010
 2026-12-28 | 007 | Konsole: `sl.Debug.Menu/Overlay/Measure/Report/List`, `sl.Input.Replay/Stop/Save/Load`, `sl.Teleport.To/At/Next/Here/List`, `sl.Time.Status`, `sl.Weather.Set/Status`, `sl.Wanted.Set/Status`, `sl.Money.Set/Add/Status` | 023, 063, 077
+2026-12-28 | 008 | USLServices: neue Funktion `UnregisterAll()`. Danach liefert `Find` für jede Schnittstelle den Ersatz. Gedacht für Tests | alle Tests
+2026-12-28 | 008 | FSLTestWorld: Testwelt, in der alle Schnittstellen aus Master 4.1 Ersatzdienste sind. Neue Logiktests nehmen sie statt FSLTestGame, wenn sie keine echten Dienste brauchen | alle Tests
+2026-12-28 | 008 | FSLMeasure: 10 Läufe mit Mittel, Abweichung und Grenze. Neue Zeitmessungen in Tests laufen darüber, 002 und 009 sind umgestellt | alle Tests
+2026-12-28 | 008 | ASLFunctionalTest mit `AddMeasurement()`: Grundlage aller Funktionstests in Karten. Vorlage ist L_Test_Template, neue Karten heißen L_Test_<Nr> und liegen im selben Ordner | alle mit Funktionstests
+2026-12-28 | 008 | Jeder eigene Test startet mit demselben Zufallswert und im Editor mit genau 60 Bildern je Sekunde (FSLTestConditions) | alle Tests
+2026-12-28 | 008 | USLPerfRoute und ASLPerfRouteActor: Alle Messflüge folgen jetzt DA_PerfRoute_M1. Vor dem ersten gewerteten Lauf fliegt die Kamera eine Runde ohne Wertung, bis alle Shader fertig sind | 021, 025, 029
+2026-12-28 | 008 | FSLGpuCsv heißt jetzt FSLProfileCsv, `ReadMeanMs` heißt `ReadGpuMs`, neu ist `ReadColumn` | Tests von 021, 025, 029
+2026-12-28 | 008 | Der CSV Profiler schreibt während einer Aufnahme die Spalten SLBudget/Ai, Physics, Animation, Gameplay, Streaming und UiAudio. Sie enthalten alles, was mit SL_TIMING_SCOPE gemessen wird | alle Laufzeitmodule
+2026-12-28 | 008 | USLMapTool: `CreateNew()` und `RunCommand()` legen beliebige Karten an. Tools/CreateMap.ps1 legt L_M1 und L_Test_Template an | 010, alle mit Testkarten
+2026-12-28 | 008 | Tools/Test.ps1: neu `-Repeat <Anzahl>` und `-Gate`. Tools/Check.ps1: neu `-Repeat`, mit `-Measure` dazu Leistungsgrenze und Gesamtbericht. Bericht.html und junit.xml schreibt jetzt Tools/TestReport.py | 098
+2026-12-28 | 008 | Konsole: `sl.Test.Repeat <Namensanfang> <Anzahl> [Quit]`, im Editor `sl.Map.CreateTest [Quit]` | –
 
 ## Handarbeit offen
 Modul | Schritt | Stand
@@ -349,6 +360,13 @@ M1 | Wenn dieser Lauf grün ist: `Pruefen.bat -Measure` in einem Terminal starte
 007 | 60 s laufen, dann `sl.Input.Replay`. Danach mit dem Menü einen Fehler melden und das ZIP in Saved/SL/Reports öffnen | offen
 007 | Tools/Test.ps1 -Filter SL.Core.007 ausführen, Protokoll und den Ordner Saved/Messwerte/007_Debug-Werkzeuge schicken | offen
 007 | Tools/Build.ps1 -Configuration Shipping, dann SL.Core.007.ShippingStrip noch einmal. Erst dann durchsucht der Test auch die fertige EXE | offen
+008 | Tools/CreateAssets.ps1 legt DA_PerfBudgets und DA_PerfRoute_M1 in /Game/SL/Core/008_Automatische-Tests an, Tools/CreateMap.ps1 die Karte L_Test_Template. Beides macht `Pruefen.bat` mit | offen
+008 | Tools > Session Frontend > Automation: Filter „SL“ eingeben, alle Tests starten | offen
+008 | L_Test_Template öffnen, Play drücken: Boden, Himmel und Sonne sind da. Im Automation-Fenster steht der Test unter Project > Functional Tests | offen
+008 | Nur wenn die Messstrecke geändert werden soll: ASLPerfRouteActor in L_M1 ziehen, bei Route DA_PerfRoute_M1 wählen, „Load Points“ drücken, Punkte verschieben, „Save Points“ drücken, Asset speichern, Actor löschen | freiwillig
+008 | `Pruefen.bat -Measure -Repeat 50` in einem Terminal starten (rund 3 Stunden, am besten nachts) und das ZIP schicken | offen
+008 | GitHub-Prüfung einrichten: vier Schritte stehen oben in Tools/CI/quick.yml. Zuerst Punkt 208 lesen | offen
+008 | Danach die Sperre testen: auf einem eigenen Branch in SLAutomationTests.cpp bei MeanGoal 5.5 in 6.5 ändern, hochladen, Pull Request öffnen. „Merge“ muss gesperrt sein. Änderung verwerfen | offen
 
 ## Offene Punkte
 Nr | [PRÜFEN] oder Fehler | Modul | Entscheidung
@@ -559,8 +577,20 @@ Nr | [PRÜFEN] oder Fehler | Modul | Entscheidung
 204 | Wetter, Fahndung und Geld lassen sich erst setzen, wenn 023, 063 und 077 da sind. Bis dahin meldet das Menü das | 007 | Die Befehle sprechen nur die Schnittstellen an
 205 | BusThroughput aus Modul 002 misst im Nachbau 0,48 bis 0,65 ms, erlaubt sind 0,5 ms | 002 | Der Stand vor 007 misst dasselbe. Entscheidend ist die Messung in Unreal
 206 | [PRÜFEN] In 5.9: APlayerController::InputKey(FInputKeyEventArgs), UCheatManager::RegisterForOnCheatManagerCreated, FScreenshotRequest::RequestScreenshot(bool, bool), RHIGetMemoryStats, IInputProcessor::Tick, SetupGameplayDebuggerSupport | 007 | Namen stammen aus öffentlichem Code bis 5.8, der erste Build zeigt es
+207 | Tools/CI/quick.yml und nightly.yml liegen nicht in .github/workflows. Auch ein grüner Lauf sperrt also noch nichts | 008 | Ohne eingerichteten Runner blieben alle Läufe bei GitHub in der Warteschlange. Kopieren ist Handarbeit
+208 | Sicherheit: Das Repository ist öffentlich. Ein eigener Runner führt dort im schlimmsten Fall fremden Code auf dem PC aus | 001, 008 | Die CI-Dateien starten nie bei Pull Requests, nur bei eigenen Branches. Empfohlen: Repository vor dem Einrichten privat stellen, siehe auch Punkt 16
+209 | BP_PerfRoute gibt es nicht als Blueprint in der Karte. Die 20 Punkte stehen in DA_PerfRoute_M1, der Actor entsteht nur während der Messung | 008 | So kann niemand die Strecke in L_M1 aus Versehen verschieben
+210 | Die Messroute folgt der alten Strecke aus 021 (367 m rund um den Block in 60 s). Mit dem neuen Viertel braucht es ab Modul 010 eine zweite Route | 008, 010 | Alte und neue Messwerte bleiben vergleichbar
+211 | Ein Messflug dauert jetzt 60 s länger, weil die erste Runde nicht zählt | 021, 025, 029 | Shader entstehen beim ersten Blick und verfälschen sonst Lauf 1
+212 | PerfGate.py wertet das Bild (16,6 ms Mittel, 20 ms Perzentil 99) ohne die 10 % Toleranz | 008 | Modul 008 erlaubt die Toleranz nur je Kategorie
+213 | SL.Core.008.PerfGateFail legt 2,5 ms Grundlast und 3 ms Zusatzlast in die Kategorie KI | 008 | Es gibt noch keine KI. Mit dem Budget von 3 ms bleibt der erste Lauf unter, der zweite über der Grenze
+214 | Nicht umgestellt sind Zeitmessungen in 004 bis 007, 029, 041 und 050. Sie messen jede für sich richtig | 008 | Wer sie ändert, nimmt FSLMeasure
+215 | Tests im Spiel laufen mit echter Bildzeit, nur im Editor gelten feste 60 Bilder je Sekunde | 008 | Eine feste Bildzeit würde die Leistungsmessung verfälschen
+216 | Tools/Test.ps1 -Game stellt Windows für die Dauer der Messung auf den Energieplan „Höchstleistung“ und danach zurück | 008 | Wird das Fenster vorher geschlossen, bleibt der Plan stehen. Zurück: Systemsteuerung > Energieoptionen
+217 | Quarantäne für wackelnde Tests: Tools/CI/Quarantine.csv, höchstens 5 Zeilen, zurzeit leer. Ein Test dort ist gelb statt rot | 008 | Jede Zeile braucht Datum und Grund, die Ursache kommt hier in die Tabelle
+218 | [PRÜFEN] In 5.9: Modul FunctionalTesting im Spielziel, Plugins FunctionalTestingEditor und CQTest, FAutomationTestFramework::StartTestByName und OnTestStartEvent, Spaltennamen im CSV Profiler, Ort von python.exe in der Engine | 008 | Namen stammen aus öffentlichem Code bis 5.8. Fehlt ein Plugin, startet das Projekt trotzdem
 
 ## Nächster Schritt
-Module laufen ohne „weiter“ durch (Punkt 185). Geschrieben sind aus M2 004, 005 und 007, weiter mit 008.
+Module laufen ohne „weiter“ durch (Punkt 185). Geschrieben sind aus M2 004, 005, 007 und 008, weiter mit 010.
 
-Auf dem Rechner mit Unreal `Pruefen.bat` starten (baut, legt Assets und Karte an, testet) und das ZIP aus Saved/Protokolle schicken. Fehler daraus kommen zuerst.
+Auf dem Rechner mit Unreal `Pruefen.bat` starten (baut, legt Assets und Karten an, testet) und das ZIP aus Saved/Protokolle schicken. Fehler daraus kommen zuerst.

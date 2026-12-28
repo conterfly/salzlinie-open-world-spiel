@@ -1,0 +1,42 @@
+# Nächtlicher Volltest von main: alles bauen, alle Tests mit und ohne Grafik, Messroute, jeder Logiktest 50-mal. Höchstens 4 Stunden.
+# Einrichten: siehe quick.yml. Den Zeitplan startet GitHub nur für Dateien, die in main unter .github/workflows liegen.
+
+name: Nächtlicher Lauf
+
+on:
+  schedule:
+    # 1:17 Uhr UTC, nicht zur vollen Stunde, weil GitHub dann oft verspätet startet
+    - cron: "17 1 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nacht
+  cancel-in-progress: false
+
+defaults:
+  run:
+    # Windows verweigert Skripte sonst nach der Grundeinstellung.
+    shell: powershell -NoProfile -ExecutionPolicy Bypass -File {0}
+
+jobs:
+  full:
+    name: Volltest
+    runs-on: [self-hosted, Windows, salzlinie]
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          lfs: true
+          clean: false
+      - name: Volltest
+        run: .\Tools\Check.ps1 -Measure -Repeat 50
+      - name: Protokolle hochladen
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Volltest
+          path: Saved/Protokolle/*.zip
+          retention-days: 14

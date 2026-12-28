@@ -95,6 +95,32 @@ function New-SLLogPath {
     return $Path
 }
 
+function Resolve-SLPython {
+    # Die Engine bringt ihr eigenes Python mit, eine Installation ist nicht nötig.
+    param([string]$EngineRoot)
+
+    $Bundled = Join-Path $EngineRoot 'Engine/Binaries/ThirdParty/Python3/Win64/python.exe'
+    if (Test-Path -LiteralPath $Bundled) { return $Bundled }
+    $Installed = Get-Command python3, python -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($Installed) { return $Installed.Source }
+    throw "Python fehlt: $Bundled"
+}
+
+function Invoke-SLPython {
+    # Startet ein Python-Skript aus diesem Ordner, zeigt die Ausgabe an und liefert den Exitcode.
+    param([string]$EngineRoot, [string]$Script, [string[]]$Arguments)
+
+    # Mit „Stop“ bricht PowerShell 5.1 ab, sobald Python etwas nach stderr schreibt.
+    $ErrorActionPreference = 'Continue'
+    & (Resolve-SLPython -EngineRoot $EngineRoot) (Join-Path $PSScriptRoot $Script) @Arguments 2>&1 | ForEach-Object {
+        $Line = "$_"
+        $Color = if ($Line -match '^(ROT|FEHLER|LEISTUNG ROT| {9}\S)') { 'Red' } elseif ($Line -match '^(GRÜN|LEISTUNG GRÜN)') { 'Green' }
+            elseif ($Line -match '^WACKELT') { 'Yellow' } else { 'Gray' }
+        Write-Host $Line -ForegroundColor $Color
+    }
+    return $LASTEXITCODE
+}
+
 function Invoke-SLTool {
     # Startet ein Engine-Skript, zeigt die Ausgabe an und schreibt sie zeilenweise ins Protokoll.
     param([string]$FilePath, [string[]]$Arguments, [string]$LogFile)
@@ -194,6 +220,22 @@ function Invoke-SLEditor {
         ExitCode = $Process.ExitCode
         Seconds  = $Watch.Elapsed.TotalSeconds
     }
+}
+
+function Set-SLPowerPlan {
+    # Wechselt den Energieplan von Windows, denn im Sparmodus schwanken Messwerte. Liefert den bisherigen Plan zum Zurückstellen.
+    # SCHEME_MIN heißt bei powercfg „Höchstleistung“. Fehlt der Plan auf einem Laptop, bleibt alles, wie es ist.
+    param([string]$Plan)
+
+    if (-not (Get-Command powercfg -ErrorAction SilentlyContinue)) { return '' }
+    $ErrorActionPreference = 'Continue'
+    $Old = [regex]::Match("$(powercfg /getactivescheme 2>$null)", '[0-9a-fA-F-]{36}').Value
+    powercfg /setactive $Plan 2>$null | Out-Null
+    if ($LASTEXITCODE -ne 0) {
+        Write-Warning "Energieplan $Plan nicht verfügbar. Messwerte können schwanken."
+        return ''
+    }
+    return $Old
 }
 
 function Test-SLLfs {

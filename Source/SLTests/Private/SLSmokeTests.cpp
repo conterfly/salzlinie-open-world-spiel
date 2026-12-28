@@ -59,7 +59,8 @@ bool FSLPluginsEnabledTest::RunTest(const FString& Parameters)
 		TEXT("GameplayAbilities"), TEXT("EnhancedInput"), TEXT("StateTree"), TEXT("GameplayStateTree"),
 		TEXT("SmartObjects"), TEXT("ZoneGraph"), TEXT("MassGameplay"), TEXT("PoseSearch"),
 		TEXT("ChaosVehiclesPlugin"), TEXT("MotionWarping"), TEXT("PCG"), TEXT("HairStrands"),
-		TEXT("Niagara"), TEXT("Metasound"), TEXT("CommonUI")
+		TEXT("Niagara"), TEXT("Metasound"), TEXT("CommonUI"), TEXT("DataValidation"),
+		TEXT("FunctionalTestingEditor"), TEXT("CQTest")
 	};
 
 	for (const TCHAR* const PluginName : PluginNames)

@@ -18,6 +18,7 @@
 #include "PhysicsEngine/PhysicsSettings.h"
 #include "SLHeightmapTool.h"
 #include "SLMapTool.h"
+#include "SLMeasure.h"
 #include "SLServices.h"
 #include "SLSurfaceSubsystem.h"
 #include "SLSurfaceTypes.h"
@@ -200,7 +201,6 @@ bool FSLQueryCostTest::RunTest(const FString& Parameters)
 	constexpr int32 PointsPerRow = 80;
 	constexpr double MaxTracedMs = 1.2;
 	constexpr double MaxCachedMs = 0.2;
-	constexpr int32 MeasureRuns = 10;
 
 	// 400 Orte im Abstand von 1 m, jeder in einer eigenen Zelle und verteilt auf alle Platten.
 	TArray<FVector> Locations;
@@ -210,34 +210,34 @@ bool FSLQueryCostTest::RunTest(const FString& Parameters)
 	}
 
 	// Die Summe verhindert, dass der Compiler die Schleife entfernt, und zeigt Unterschiede zwischen beiden Wegen.
-	const auto MeasureMs = [&Plates, &Locations](double& OutFrictionSum)
+	const auto Query = [&Plates, &Locations](double& OutFrictionSum)
 	{
 		OutFrictionSum = 0.0;
-		const double StartSec = FPlatformTime::Seconds();
 		for (const FVector& Location : Locations)
 		{
 			OutFrictionSum += Plates.Surfaces->QuerySurface(Location).Friction;
 		}
-		return (FPlatformTime::Seconds() - StartSec) * 1000.0;
 	};
 
-	double TracedMs = 0.0;
-	double CachedMs = 0.0;
+	TArray<double> TracedMs;
+	TArray<double> CachedMs;
 	const double CacheTimeSec = Plates.Surfaces->GetTable()->CacheTimeSec;
-	for (int32 Run = 0; Run < MeasureRuns; ++Run)
+	for (int32 Run = 0; Run < FSLMeasure::DefaultRunCount; ++Run)
 	{
 		// Danach ist jeder gemerkte Wert abgelaufen, und alle 400 Strahlen laufen neu.
 		Plates.AdvanceTime(CacheTimeSec * 2.0);
 		double TracedSum = 0.0;
 		double CachedSum = 0.0;
-		TracedMs += MeasureMs(TracedSum) / MeasureRuns;
-		CachedMs += MeasureMs(CachedSum) / MeasureRuns;
+		const double StartSec = FPlatformTime::Seconds();
+		Query(TracedSum);
+		const double TracedSec = FPlatformTime::Seconds();
+		Query(CachedSum);
+		TracedMs.Add((TracedSec - StartSec) * 1000.0);
+		CachedMs.Add((FPlatformTime::Seconds() - TracedSec) * 1000.0);
 		TestEqual(TEXT("Zwischenspeicher liefert dieselben Werte"), CachedSum, TracedSum);
 	}
-
-	TestTrue(FString::Printf(TEXT("400 Abfragen ohne Zwischenspeicher: %.3f ms, erlaubt sind %.1f ms"), TracedMs, MaxTracedMs), TracedMs <= MaxTracedMs);
-	TestTrue(FString::Printf(TEXT("400 Abfragen mit Zwischenspeicher: %.3f ms, erlaubt sind %.1f ms"), CachedMs, MaxCachedMs), CachedMs <= MaxCachedMs);
-	AddInfo(FString::Printf(TEXT("Ohne Zwischenspeicher %.3f ms, mit %.3f ms, Mittel aus %d Laeufen"), TracedMs, CachedMs, MeasureRuns));
+	FSLMeasure::Summarize(TracedMs).Check(*this, TEXT("400 Abfragen ohne Zwischenspeicher"), TEXT("ms"), MaxTracedMs);
+	FSLMeasure::Summarize(CachedMs).Check(*this, TEXT("400 Abfragen mit Zwischenspeicher"), TEXT("ms"), MaxCachedMs);
 
 	return !HasAnyErrors();
 }

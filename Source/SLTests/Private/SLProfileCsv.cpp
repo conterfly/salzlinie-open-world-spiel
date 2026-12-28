@@ -1,8 +1,18 @@
-#include "SLGpuCsv.h"
+#include "SLProfileCsv.h"
 
-bool FSLGpuCsv::ReadMeanMs(const TArray<FString>& Lines, const TCHAR* Part, double& OutMeanMs)
+bool FSLProfileCsv::ReadGpuMs(const TArray<FString>& Lines, const TCHAR* Part, double& OutMeanMs)
 {
-	OutMeanMs = 0.0;
+	return ReadMean(Lines, [Part](const FString& Name) { return Name.StartsWith(TEXT("GPU/")) && Name.Contains(Part); }, OutMeanMs);
+}
+
+bool FSLProfileCsv::ReadColumn(const TArray<FString>& Lines, const TCHAR* Name, double& OutMean)
+{
+	return ReadMean(Lines, [Name](const FString& Column) { return Column == Name; }, OutMean);
+}
+
+bool FSLProfileCsv::ReadMean(const TArray<FString>& Lines, TFunctionRef<bool(const FString&)> IsWanted, double& OutMean)
+{
+	OutMean = 0.0;
 
 	// Der Profiler schreibt die Kopfzeile am Ende noch einmal. Nur diese kennt alle Spalten.
 	const TCHAR* const HeaderStart = TEXT("EVENTS");
@@ -16,14 +26,14 @@ bool FSLGpuCsv::ReadMeanMs(const TArray<FString>& Lines, const TCHAR* Part, doub
 	TArray<int32> Columns;
 	for (int32 Index = 0; Index < Names.Num(); ++Index)
 	{
-		if (Names[Index].StartsWith(TEXT("GPU/")) && Names[Index].Contains(Part))
+		if (IsWanted(Names[Index]))
 		{
 			Columns.Add(Index);
 		}
 	}
 
 	int32 FrameCount = 0;
-	double SumMs = 0.0;
+	double Sum = 0.0;
 	for (int32 Line = 0; Line < HeaderLine; ++Line)
 	{
 		if (Lines[Line].IsEmpty() || Lines[Line].StartsWith(HeaderStart))
@@ -35,7 +45,7 @@ bool FSLGpuCsv::ReadMeanMs(const TArray<FString>& Lines, const TCHAR* Part, doub
 		for (const int32 Column : Columns)
 		{
 			// Frühe Zeilen sind kürzer, weil es die Spalte dort noch nicht gab.
-			SumMs += Values.IsValidIndex(Column) ? FCString::Atod(*Values[Column]) : 0.0;
+			Sum += Values.IsValidIndex(Column) ? FCString::Atod(*Values[Column]) : 0.0;
 		}
 		++FrameCount;
 	}
@@ -43,6 +53,6 @@ bool FSLGpuCsv::ReadMeanMs(const TArray<FString>& Lines, const TCHAR* Part, doub
 	{
 		return false;
 	}
-	OutMeanMs = SumMs / FrameCount;
+	OutMean = Sum / FrameCount;
 	return true;
 }

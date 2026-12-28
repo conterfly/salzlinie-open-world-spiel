@@ -1,4 +1,4 @@
-// Messung nach Master 5: Kamera fliegt 60 s um den Block, der CSV Profiler schreibt mit. Nur im Spiel: Tools/Test.ps1 -Game
+// Leistungsmessung nach Master 5: Eine Kamera fliegt die Route DA_PerfRoute_M1, der CSV Profiler schreibt mit. Nur im Spiel: Tools/Test.ps1 -Game
 
 #pragma once
 
@@ -11,7 +11,9 @@
 #include "Templates/Function.h"
 
 class ACameraActor;
+class ASLPerfRouteActor;
 class FAutomationTestBase;
+class USLPerfRoute;
 class USLWorldClockSubsystem;
 
 class FSLMeasureFlight
@@ -35,12 +37,15 @@ public:
 
 	struct FPlan
 	{
+		/** Leer = nur die Uhrzeit der Route. */
 		TArray<FTimeOfDay> TimesOfDay;
 		TArray<FBudget> Budgets;
 		/** Zusätzliche Konsolenbefehle vor dem ersten Lauf. */
 		TArray<const TCHAR*> Commands;
-		/** Einmal je Bild während des Flugs, mit der Zeit in Sekunden. */
+		/** Einmal je Bild während eines gewerteten Laufs, mit der Zeit in Sekunden. */
 		TFunction<void(double)> OnFrame;
+		/** Nach jedem gewerteten Lauf mit der Datei des CSV Profilers und ihren Zeilen. */
+		TFunction<void(const FString&, const TArray<FString>&)> OnRun;
 	};
 
 	FSLMeasureFlight(FAutomationTestBase& InTest, FPlan InPlan);
@@ -52,12 +57,17 @@ private:
 	enum class EPhase : uint8
 	{
 		Start,
+		/** Ein Umlauf ohne Wertung: Danach sind alle Shader und Texturen der Strecke fertig. */
+		FirstLap,
 		WarmUp,
 		Fly,
 		ReadFile
 	};
 
 	bool Start();
+	void SetPhase(EPhase NewPhase, double Now);
+
+	/** Stellt Uhrzeit, Wetter und Zufallswert für den nächsten Lauf. */
 	void BeginWarmUp(double Now);
 	void MoveCamera(double Share01) const;
 
@@ -66,7 +76,10 @@ private:
 	void ReportTimeOfDay(const TCHAR* Name);
 
 	FAutomationTestBase& Test;
-	const FPlan Plan;
+	FPlan Plan;
+	TWeakObjectPtr<ASLPerfRouteActor> Path;
+	/** Path hält das Asset im Speicher. */
+	TWeakObjectPtr<USLPerfRoute> Route;
 	TWeakObjectPtr<USLWorldClockSubsystem> Clock;
 	TWeakObjectPtr<ACameraActor> Camera;
 	TSharedFuture<FString> File;

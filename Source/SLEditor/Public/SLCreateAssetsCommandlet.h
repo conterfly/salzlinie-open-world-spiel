@@ -35,6 +35,9 @@ private:
 	/** Modul 007: Orte zum Springen in L_M1. */
 	bool CreateTeleports();
 
+	/** Modul 008: Leistungsgrenzen und Messroute. */
+	bool CreatePerfAssets();
+
 	/** Modul 003: Aktionen, Kontexte, Konfiguration und Tastensymbole. */
 	bool CreateInput();
 

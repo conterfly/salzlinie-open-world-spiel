@@ -42,22 +42,7 @@ namespace
 
 	void RunCreateMap(const TArray<FString>& Arguments)
 	{
-		const double StartTimeSec = FPlatformTime::Seconds();
-		FString Problem;
-		const bool bCreated = USLMapTool::Create(Problem);
-		if (bCreated)
-		{
-			UE_LOG(LogSLEditor, Display, TEXT("Karte angelegt: %s, Dauer %.1f s"), USLMapTool::MapPackageName, FPlatformTime::Seconds() - StartTimeSec);
-		}
-		else
-		{
-			UE_LOG(LogSLEditor, Error, TEXT("Karte nicht angelegt: %s"), *Problem);
-		}
-
-		if (Arguments.Contains(TEXT("Quit")))
-		{
-			FPlatformMisc::RequestExitWithStatus(/*Force*/ false, bCreated ? 0 : 1, TEXT("sl.Map.Create"));
-		}
+		USLMapTool::RunCommand(USLMapTool::MapPackageName, Arguments, [](FString& OutProblem) { return USLMapTool::Create(OutProblem); });
 	}
 
 	const FAutoConsoleCommand CreateMapCommand(
@@ -176,9 +161,19 @@ bool USLMapTool::Fill(UWorld& World, FString& OutProblem)
 
 bool USLMapTool::Create(FString& OutProblem)
 {
-	if (FSLAssetWriter::Exists(MapPackageName))
+	return CreateNew(MapPackageName, /*bPartitioned*/ true, [](UWorld& World, FString& OutFillProblem)
 	{
-		OutProblem = TEXT("L_M1 gibt es schon, sie bleibt unveraendert");
+		// In M1 ist die Karte vollständig geladen, Modul 010 schaltet das Nachladen ein (Master 3.1).
+		World.GetWorldPartition()->SetEnableStreaming(false);
+		return Fill(World, OutFillProblem);
+	}, OutProblem);
+}
+
+bool USLMapTool::CreateNew(const TCHAR* PackageName, bool bPartitioned, TFunctionRef<bool(UWorld&, FString&)> FillMap, FString& OutProblem)
+{
+	if (FSLAssetWriter::Exists(PackageName))
+	{
+		OutProblem = FString::Printf(TEXT("%s gibt es schon, sie bleibt unveraendert"), PackageName);
 		return false;
 	}
 	if (GEditor == nullptr || GEditor->PlayWorld != nullptr)
@@ -189,26 +184,42 @@ bool USLMapTool::Create(FString& OutProblem)
 
 	// Mit Rückfrage, falls in der geöffneten Karte noch ungespeicherte Arbeit steckt.
 	const TWeakObjectPtr<UWorld> OldWorld = GEditor->GetEditorWorldContext().World();
-	GEditor->CreateNewMapForEditing(/*bPromptUserToSave*/ !FApp::IsUnattended(), /*bIsPartitionedWorld*/ true);
+	GEditor->CreateNewMapForEditing(/*bPromptUserToSave*/ !FApp::IsUnattended(), bPartitioned);
 	UWorld* const World = GEditor->GetEditorWorldContext().World();
-	if (World == nullptr || OldWorld == World || !World->IsPartitionedWorld())
+	if (World == nullptr || OldWorld == World || World->IsPartitionedWorld() != bPartitioned)
 	{
 		OutProblem = TEXT("Der Editor hat keine neue Karte geoeffnet");
 		return false;
 	}
-	// In M1 ist die Karte vollständig geladen, Modul 010 schaltet das Nachladen ein (Master 3.1).
-	World->GetWorldPartition()->SetEnableStreaming(false);
-
-	if (!Fill(*World, OutProblem))
+	if (!FillMap(*World, OutProblem))
 	{
 		return false;
 	}
-	if (!UEditorLoadingAndSavingUtils::SaveMap(World, MapPackageName))
+	if (!UEditorLoadingAndSavingUtils::SaveMap(World, PackageName))
 	{
-		OutProblem = TEXT("L_M1 ist nicht speicherbar. Schreibrechte und freien Speicherplatz pruefen");
+		OutProblem = FString::Printf(TEXT("%s ist nicht speicherbar. Schreibrechte und freien Speicherplatz pruefen"), PackageName);
 		return false;
 	}
 	return true;
+}
+
+void USLMapTool::RunCommand(const TCHAR* PackageName, const TArray<FString>& Arguments, TFunctionRef<bool(FString&)> CreateMap)
+{
+	const double StartTimeSec = FPlatformTime::Seconds();
+	FString Problem;
+	const bool bCreated = CreateMap(Problem);
+	if (bCreated)
+	{
+		UE_LOG(LogSLEditor, Display, TEXT("Karte angelegt: %s, Dauer %.1f s"), PackageName, FPlatformTime::Seconds() - StartTimeSec);
+	}
+	else
+	{
+		UE_LOG(LogSLEditor, Error, TEXT("Karte nicht angelegt: %s"), *Problem);
+	}
+	if (Arguments.Contains(TEXT("Quit")))
+	{
+		FPlatformMisc::RequestExitWithStatus(/*Force*/ false, bCreated ? 0 : 1, PackageName);
+	}
 }
 
 TArray<FString> USLMapTool::FindProblems(UWorld& World)

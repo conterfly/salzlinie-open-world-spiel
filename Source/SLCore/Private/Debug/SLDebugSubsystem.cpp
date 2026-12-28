@@ -111,7 +111,8 @@ bool USLDebugSubsystem::HandleTicker(float DeltaSec)
 	{
 		FPlatformApplicationMisc::ClipboardCopy(*Report.GetFile());
 	}
-	if (Overlay.IsValid() && Overlay->Update(NowSec, GFrameCounter) && Panel.IsValid())
+	// Während einer Aufnahme gehören die Zeitzähler dem CSV Profiler, die Anzeige steht dann still.
+	if (!BudgetCsv.Update() && Overlay.IsValid() && Overlay->Update(NowSec, GFrameCounter) && Panel.IsValid())
 	{
 		Panel->SetRows(Overlay->GetRows());
 	}

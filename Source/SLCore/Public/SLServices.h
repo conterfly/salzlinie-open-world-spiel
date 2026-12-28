@@ -65,6 +65,9 @@ public:
 		UnregisterProvider(InterfaceType::UClassType::StaticClass(), Provider);
 	}
 
+	/** Meldet alle Anbieter ab, danach antworten nur noch die Null-Implementierungen. Für Tests, siehe FSLTestWorld. */
+	void UnregisterAll();
+
 private:
 	struct FProvider
 	{

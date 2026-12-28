@@ -1,6 +1,7 @@
 ﻿<#
 .SYNOPSIS
-    Legt die Karte L_M1 mit Gelände, Straßenblock, Beleuchtung und Startplatz an. Eine vorhandene bleibt unverändert.
+    Legt die Karte L_M1 mit Gelände, Straßenblock, Beleuchtung und Startplatz an, dazu die Testkarte L_Test_Template.
+    Vorhandene Karten bleiben unverändert.
     Exitcode 0 bei Erfolg, 1 bei Fehler. Vorher Tools\CreateAssets.ps1 ausführen und den Editor schließen.
     Braucht eine Grafikkarte, weil Unreal das Gelände auf ihr berechnet.
 .EXAMPLE
@@ -18,20 +19,19 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
-try {
-    . (Join-Path $PSScriptRoot 'SLCommon.ps1')
-    Initialize-SLConsole
+function New-SLMap {
+    # Startet den Editor mit dem Befehl, der eine Karte anlegt. $true, wenn die Karte danach da ist.
+    param([string]$EngineRoot, [System.IO.FileInfo]$ProjectFile, [string]$MapPath, [string]$Command, [int]$TimeoutMinutes)
 
-    $ProjectFile = Resolve-SLProject -Path $Project
-    $EngineRoot = Resolve-SLEngine -Path $Engine
-    $MapFile = Join-Path $ProjectFile.DirectoryName 'Content/SL/World/L_M1.umap'
+    $Name = Split-Path -Leaf $MapPath
+    $MapFile = Join-Path $ProjectFile.DirectoryName "Content/$MapPath.umap"
     if (Test-Path -LiteralPath $MapFile) {
-        Write-Host 'KARTE SCHON DA, sie bleibt unverändert' -ForegroundColor Green
-        exit 0
+        Write-Host "$Name SCHON DA, die Karte bleibt unverändert" -ForegroundColor Green
+        return $true
     }
 
-    $LogFile = New-SLLogPath -Path '' -ProjectDir $ProjectFile.DirectoryName -Name 'CreateMap'
-    $Run = Invoke-SLEditor -EngineRoot $EngineRoot -ProjectFile $ProjectFile -Commands 'sl.Map.Create Quit' `
+    $LogFile = New-SLLogPath -Path '' -ProjectDir $ProjectFile.DirectoryName -Name "CreateMap_$Name"
+    $Run = Invoke-SLEditor -EngineRoot $EngineRoot -ProjectFile $ProjectFile -Commands "$Command Quit" `
         -LogFile $LogFile -TimeoutMinutes $TimeoutMinutes
 
     $Lines = @()
@@ -49,12 +49,30 @@ try {
     # Ohne die Schlusszeile kannte der Editor den Befehl nicht oder ist vorher abgestürzt.
     $Reported = @($Lines | Where-Object { $_ -match 'Karte angelegt: ' }).Count -gt 0
     if (-not $Reported -or -not (Test-Path -LiteralPath $MapFile)) {
-        Write-Host 'KARTE NICHT ANGELEGT' -ForegroundColor Red
-        exit 1
+        Write-Host "$Name NICHT ANGELEGT" -ForegroundColor Red
+        return $false
     }
     if ($Run.ExitCode -ne 0) { Write-Warning "Die Karte ist gespeichert, der Editor endete aber mit Exitcode $($Run.ExitCode)." }
-    Write-Host 'KARTE ANGELEGT' -ForegroundColor Green
-    exit 0
+    Write-Host "$Name ANGELEGT" -ForegroundColor Green
+    return $true
+}
+
+try {
+    . (Join-Path $PSScriptRoot 'SLCommon.ps1')
+    Initialize-SLConsole
+
+    $ProjectFile = Resolve-SLProject -Path $Project
+    $EngineRoot = Resolve-SLEngine -Path $Engine
+    $Maps = [ordered]@{
+        'SL/World/L_M1'                                             = 'sl.Map.Create'
+        'SL/Core/008_Automatische-Tests/Testkarten/L_Test_Template' = 'sl.Map.CreateTest'
+    }
+    $AllDone = $true
+    foreach ($MapPath in $Maps.Keys) {
+        $Done = New-SLMap -EngineRoot $EngineRoot -ProjectFile $ProjectFile -MapPath $MapPath -Command $Maps[$MapPath] -TimeoutMinutes $TimeoutMinutes
+        $AllDone = $AllDone -and $Done
+    }
+    exit $(if ($AllDone) { 0 } else { 1 })
 }
 catch {
     Write-Host "FEHLER: $($_.Exception.Message)" -ForegroundColor Red

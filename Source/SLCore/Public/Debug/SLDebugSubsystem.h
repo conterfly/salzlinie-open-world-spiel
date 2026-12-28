@@ -7,6 +7,7 @@
 #include "Containers/Ticker.h"
 #include "Debug/SLBugReport.h"
 #include "Debug/SLDebugTeleporter.h"
+#include "Perf/SLBudgetCsv.h"
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "Templates/SharedPointer.h"
 #include "Templates/UniquePtr.h"
@@ -100,6 +101,7 @@ private:
 
 	TSharedPtr<FSLDebugInputProcessor> InputProcessor;
 	TSharedPtr<SSLDebugMenu> Menu;
+	FSLBudgetCsv BudgetCsv;
 	TSharedPtr<FSLBudgetOverlay> Overlay;
 	TSharedPtr<SSLBudgetPanel> Panel;
 	FTSTicker::FDelegateHandle Ticker;

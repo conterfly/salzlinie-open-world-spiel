@@ -16,6 +16,8 @@
 #include "Input/SLInputConfig.h"
 #include "Input/SLInputDefaults.h"
 #include "Misc/Paths.h"
+#include "Perf/SLPerfBudgets.h"
+#include "Perf/SLPerfRoute.h"
 #include "Save/SLSaveSettings.h"
 #include "SLAssetWriter.h"
 #include "SLBuildingAssets.h"
@@ -27,6 +29,7 @@
 #include "SLLightAssets.h"
 #include "SLLog.h"
 #include "SLMaterialAssets.h"
+#include "SLPerfRouteTable.h"
 #include "SLSeatAssets.h"
 #include "SLTeleportTable.h"
 #include "SLTerrainAssets.h"
@@ -47,7 +50,7 @@ int32 USLCreateAssetsCommandlet::Main(const FString& Params)
 	ImportedCount = 0;
 	ExistingCount = 0;
 
-	const bool bBuilt = CreateClockSettings() && CreateSaveSettings() && CreateEventPolicy() && CreateTeleports() && CreateInput() && CreateDefinitions()
+	const bool bBuilt = CreateClockSettings() && CreateSaveSettings() && CreateEventPolicy() && CreateTeleports() && CreatePerfAssets() && CreateInput() && CreateDefinitions()
 		&& CreateTerrain() && CreateMaterials() && CreateBuildings() && CreateLight() && CreateCamera() && CreateCharacter() && CreateVehicle() && CreateSeats();
 	if (!bBuilt || !SaveCreated())
 	{
@@ -94,6 +97,23 @@ bool USLCreateAssetsCommandlet::CreateTeleports()
 		Teleports->Places = FSLTeleportTable::GetPrototypePlaces();
 	}
 	return Teleports != nullptr;
+}
+
+bool USLCreateAssetsCommandlet::CreatePerfAssets()
+{
+	// Die Standardwerte der Budgets sind bereits die aus Master 5.
+	const FString Folder = TEXT("/Game/SL/Core/008_Automatische-Tests");
+	bool bIsNew = false;
+	if (FindOrCreate(Folder, USLPerfBudgets::StaticClass(), TEXT("DA_PerfBudgets"), bIsNew) == nullptr)
+	{
+		return false;
+	}
+	USLPerfRoute* const Route = Cast<USLPerfRoute>(FindOrCreate(Folder, USLPerfRoute::StaticClass(), TEXT("DA_PerfRoute_M1"), bIsNew));
+	if (bIsNew && Route != nullptr)
+	{
+		Route->Points = FSLPerfRouteTable::GetM1Points();
+	}
+	return Route != nullptr;
 }
 
 bool USLCreateAssetsCommandlet::CreateInput()

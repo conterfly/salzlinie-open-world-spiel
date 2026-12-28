@@ -3,7 +3,6 @@
 #include "CoreMinimal.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
-#include "HAL/PlatformTime.h"
 #include "Interfaces/SLCameraDirector.h"
 #include "Interfaces/SLCrowdQuery.h"
 #include "Interfaces/SLDamageable.h"
@@ -29,24 +28,22 @@
 #include "SLEventBus.h"
 #include "SLEventPayloads.h"
 #include "SLGameplayTags.h"
+#include "SLMeasure.h"
 #include "SLServices.h"
 #include "SLTestClock.h"
 #include "SLTestGame.h"
 #include "SLTestListener.h"
+#include "SLTestWorld.h"
 #include "SLWorldClockSubsystem.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
 namespace SLArchitectureTests
 {
-	/** Master 6.4: Messwerte aus 10 Läufen. */
-	constexpr int32 MeasureRuns = 10;
-
 	/** Prüft eine Schnittstelle ohne Anbieter, mit und ohne laufendes Spiel. */
 	template <typename InterfaceType>
 	void TestNullService(FAutomationTestBase& Test, const USLServices& Services, const TCHAR* Name)
 	{
-		// Die Weltuhr meldet sich erst mit OnWorldBeginPlay an, in diesem Test gibt es also keinen Anbieter.
 		Test.TestFalse(FString::Printf(TEXT("%s hat keinen Anbieter"), Name), Services.HasProvider<InterfaceType>());
 		Test.TestTrue(FString::Printf(TEXT("%s liefert einen Ersatz"), Name), Services.Find<InterfaceType>() != nullptr);
 		Test.TestTrue(FString::Printf(TEXT("%s liefert auch ohne Spiel einen Ersatz"), Name), USLServices::Find<InterfaceType>(nullptr) != nullptr);
@@ -62,13 +59,8 @@ bool FSLServiceNeverNullTest::RunTest(const FString& Parameters)
 {
 	using namespace SLArchitectureTests;
 
-	const FSLTestGame Game;
-	const USLServices* const Services = USLServices::Get(Game.GetWorld());
-	if (!TestNotNull(TEXT("Dienst-Verzeichnis"), Services))
-	{
-		return false;
-	}
-
+	const FSLTestWorld World;
+	const USLServices* const Services = &World.GetServices();
 	TestNullService<ISLWorldClock>(*this, *Services, TEXT("ISLWorldClock"));
 	TestNullService<ISLSaveable>(*this, *Services, TEXT("ISLSaveable"));
 	TestNullService<ISLSurfaceQuery>(*this, *Services, TEXT("ISLSurfaceQuery"));
@@ -106,20 +98,19 @@ bool FSLServiceNeverNullTest::RunTest(const FString& Parameters)
 	constexpr int32 CallsPerRun = 100000;
 	constexpr double MaxCallUs = 0.2;
 	int32 Checksum = 0;
-	double TotalSec = 0.0;
-	for (int32 Run = 0; Run < MeasureRuns; ++Run)
+	const FSLMeasure CallUs = FSLMeasure::Repeat([Services, &Checksum]()
 	{
-		const double StartSec = FPlatformTime::Seconds();
-		for (int32 Call = 0; Call < CallsPerRun; ++Call)
+		const FSLMeasure RunMs = FSLMeasure::TimeMs([Services, &Checksum]()
 		{
-			Checksum += Services->Find<ISLWanted>()->GetLevel();
-		}
-		TotalSec += FPlatformTime::Seconds() - StartSec;
-	}
-	const double CallUs = TotalSec * 1.0e6 / (MeasureRuns * CallsPerRun);
+			for (int32 Call = 0; Call < CallsPerRun; ++Call)
+			{
+				Checksum += Services->Find<ISLWanted>()->GetLevel();
+			}
+		}, 1);
+		return RunMs.Mean * 1000.0 / CallsPerRun;
+	});
 	TestEqual(TEXT("Pruefsumme"), Checksum, 0);
-	TestTrue(FString::Printf(TEXT("Abruf dauert %.4f us, erlaubt sind %.1f us"), CallUs, MaxCallUs), CallUs <= MaxCallUs);
-	AddInfo(FString::Printf(TEXT("Dienst-Abruf: %.4f us"), CallUs));
+	CallUs.Check(*this, TEXT("Dienst-Abruf"), TEXT("us"), MaxCallUs);
 
 	return !HasAnyErrors();
 }
@@ -131,12 +122,8 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(
 
 bool FSLServiceOverrideTest::RunTest(const FString& Parameters)
 {
-	const FSLTestGame Game;
-	USLServices* const Services = USLServices::Get(Game.GetWorld());
-	if (!TestNotNull(TEXT("Dienst-Verzeichnis"), Services))
-	{
-		return false;
-	}
+	const FSLTestWorld World;
+	USLServices* const Services = &World.GetServices();
 
 	ISLWorldClock* const NullClock = Services->Find<ISLWorldClock>();
 	USLTestClock* const TestClock = NewObject<USLTestClock>();
@@ -145,7 +132,7 @@ bool FSLServiceOverrideTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("Anmeldung gelingt"), Services->Register<ISLWorldClock>(TestClock));
 	TestTrue(TEXT("Erneute Anmeldung desselben Anbieters ist erlaubt"), Services->Register<ISLWorldClock>(TestClock));
 	TestTrue(TEXT("Der echte Dienst kommt zurueck"), Services->Find<ISLWorldClock>() == Expected);
-	TestTrue(TEXT("Auch ueber den Weltkontext"), USLServices::Find<ISLWorldClock>(Game.GetWorld()) == Expected);
+	TestTrue(TEXT("Auch ueber den Weltkontext"), USLServices::Find<ISLWorldClock>(World.GetWorld()) == Expected);
 	TestEqual(TEXT("Aufruf erreicht den Anbieter"), Services->Find<ISLWorldClock>()->GetGameDay(), 7);
 	Services->Find<ISLWorldClock>()->SetTimeScale(2.0f);
 	TestEqual(TEXT("Parameter kommen an"), TestClock->LastTimeScale, 2.0f);
@@ -267,19 +254,7 @@ bool FSLBusThroughputTest::RunTest(const FString& Parameters)
 	}
 	TestEqual(TEXT("Aufrufe bei 1.000 Ereignissen und 5 Empfaengern"), CallCount, EventCount * ListenerCount);
 
-	double TotalMs = 0.0;
-	double WorstMs = 0.0;
-	for (int32 Run = 0; Run < SLArchitectureTests::MeasureRuns; ++Run)
-	{
-		const double StartSec = FPlatformTime::Seconds();
-		SendAll();
-		const double RunMs = (FPlatformTime::Seconds() - StartSec) * 1000.0;
-		TotalMs += RunMs;
-		WorstMs = FMath::Max(WorstMs, RunMs);
-	}
-	const double MeanMs = TotalMs / SLArchitectureTests::MeasureRuns;
-	TestTrue(FString::Printf(TEXT("Mittel %.3f ms, erlaubt sind %.1f ms"), MeanMs, MaxRunMs), MeanMs <= MaxRunMs);
-	AddInfo(FString::Printf(TEXT("1.000 Ereignisse x 5 Empfaenger: Mittel %.3f ms, schlechtester Lauf %.3f ms"), MeanMs, WorstMs));
+	FSLMeasure::TimeMs(SendAll).Check(*this, TEXT("1.000 Ereignisse x 5 Empfaenger"), TEXT("ms"), MaxRunMs);
 
 	return !HasAnyErrors();
 }

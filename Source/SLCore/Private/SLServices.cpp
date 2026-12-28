@@ -125,3 +125,8 @@ void USLServices::UnregisterProvider(const UClass* InterfaceClass, const UObject
 		UE_LOG(LogSLCore, Verbose, TEXT("Dienst %s: %s abgemeldet"), *GetNameSafe(InterfaceClass), *GetNameSafe(Provider));
 	}
 }
+
+void USLServices::UnregisterAll()
+{
+	Providers.Reset();
+}

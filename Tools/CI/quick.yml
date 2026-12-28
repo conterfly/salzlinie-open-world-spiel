@@ -1,0 +1,74 @@
+# Prüfkette nach jedem Hochladen: bauen, Logiktests, Messroute. GitHub sperrt damit den Merge in main.
+#
+# Die Datei wirkt erst in .github/workflows. Bis dahin entsteht keine Warteschlange ohne Runner. Einrichten in dieser Reihenfolge:
+# 1. Repository privat stellen. Solange es öffentlich ist, kann ein fremder Pull Request Programme auf dem Runner starten.
+#    Bleibt es öffentlich: Settings > Actions > General > Approval for running fork pull request workflows >
+#    „Require approval for all external contributors“.
+# 2. Settings > Actions > Runners > New self-hosted runner > Windows. Label „salzlinie“ vergeben. PC mit RTX 4070 und UE 5.9.
+#    Den Runner als angemeldeter Benutzer mit run.cmd starten, nicht als Dienst: Ein Dienst hat keinen Bildschirm für die Messung.
+# 3. Diese Datei und nightly.yml nach .github/workflows kopieren. Zuerst den nächtlichen Lauf von Hand starten (Actions > Nächtlicher
+#    Lauf > Run workflow), er baut alles einmal vollständig. Danach reichen die Zeitgrenzen hier.
+# 4. Settings > Rules > Rulesets > New branch ruleset für main: „Require status checks to pass“ mit „Bauen und Logiktests“ und „Leistung“.
+
+name: Schneller Lauf
+
+on:
+  push:
+    branches: [main, "modul/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: schnell-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    # Windows verweigert Skripte sonst nach der Grundeinstellung.
+    shell: powershell -NoProfile -ExecutionPolicy Bypass -File {0}
+
+jobs:
+  tests:
+    name: Bauen und Logiktests
+    runs-on: [self-hosted, Windows, salzlinie]
+    timeout-minutes: 15
+    steps:
+      # clean: false behält Binaries, Intermediate und die erzeugten Assets, sonst dauert jeder Lauf über eine Stunde.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          lfs: true
+          clean: false
+      - name: Bauen
+        run: .\Tools\Build.ps1
+      - name: Assets anlegen
+        run: .\Tools\CreateAssets.ps1
+      - name: Logiktests
+        run: .\Tools\Test.ps1 -TimeoutMinutes 12
+      - name: Bericht hochladen
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Logiktests
+          path: |
+            Saved/Automation
+            Saved/Logs
+          retention-days: 7
+
+  performance:
+    name: Leistung
+    needs: tests
+    runs-on: [self-hosted, Windows, salzlinie]
+    timeout-minutes: 15
+    steps:
+      # Kein checkout: Der Job läuft auf demselben Rechner im selben Ordner weiter.
+      - name: Messroute und Leistungsgrenze
+        run: .\Tools\Test.ps1 -Filter SL.Core.008.PerfRepeat -Game -Gate -TimeoutMinutes 12
+      - name: Messwerte hochladen
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Leistung
+          path: Saved/Messwerte/008_Automatische-Tests
+          retention-days: 7

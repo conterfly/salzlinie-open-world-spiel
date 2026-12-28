@@ -6,6 +6,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Templates/Function.h"
 #include "UObject/Object.h"
 
 #include "SLMapTool.generated.h"
@@ -31,6 +32,15 @@ public:
 	 * false mit Grund, wenn es L_M1 schon gibt oder ein Schritt scheitert. Dann wird nichts gespeichert.
 	 */
 	static bool Create(FString& OutProblem);
+
+	/**
+	 * Öffnet eine neue leere Karte, füllt sie mit FillMap und speichert sie unter PackageName. Für alle Karten, die ein Werkzeug anlegt.
+	 * false mit Grund, wenn es die Karte schon gibt oder ein Schritt scheitert. Dann wird nichts gespeichert.
+	 */
+	static bool CreateNew(const TCHAR* PackageName, bool bPartitioned, TFunctionRef<bool(UWorld&, FString&)> FillMap, FString& OutProblem);
+
+	/** Ablauf eines Konsolenbefehls, der eine Karte anlegt: Ergebnis ins Log, und mit dem Argument Quit endet der Editor. */
+	static void RunCommand(const TCHAR* PackageName, const TArray<FString>& Arguments, TFunctionRef<bool(FString&)> CreateMap);
 
 	/** Vergleicht eine geladene Karte mit dem Stand, den Create liefert. Leer, wenn alles da ist und die Figur frei steht. */
 	static TArray<FString> FindProblems(UWorld& World);

@@ -1,11 +1,13 @@
 ﻿<#
 .SYNOPSIS
-    Baut das Projekt, legt fehlende Assets und die Karte L_M1 an, startet die Tests und packt alle Protokolle in ein ZIP.
+    Baut das Projekt, legt fehlende Assets und Karten an, startet die Tests und packt alle Protokolle in ein ZIP.
     Bricht beim ersten Fehler ab, das ZIP entsteht trotzdem. Exitcode 0, wenn alles grün ist, sonst 1.
 .EXAMPLE
     powershell -ExecutionPolicy Bypass -File Tools\Check.ps1
 .EXAMPLE
     powershell -ExecutionPolicy Bypass -File Tools\Check.ps1 -Measure
+.EXAMPLE
+    powershell -ExecutionPolicy Bypass -File Tools\Check.ps1 -Measure -Repeat 50
 #>
 [CmdletBinding()]
 param(
@@ -13,8 +15,11 @@ param(
     [string]$Engine = $env:SL_ENGINE,
     # .uproject-Datei, Standard ist Salzlinie.uproject
     [string]$Project = '',
-    # Zusätzlich die Tests mit Grafikkarte und die Messflüge, rund 20 min länger.
-    [switch]$Measure
+    # Zusätzlich die Tests mit Grafikkarte und die Messflüge, rund 30 min länger. Danach müssen alle Tests aus STATUS.md gelaufen sein.
+    [switch]$Measure,
+    # Startet danach jeden Logiktest so oft und meldet wackelnde Tests. 50 dauert bis zu 2,5 Stunden.
+    [ValidateRange(0, 1000)]
+    [int]$Repeat = 0
 )
 
 $ErrorActionPreference = 'Stop'
@@ -47,7 +52,7 @@ try {
     $Steps = @(
         @{ Name = 'Bauen'; Script = 'Build.ps1'; Arguments = @(); Required = $true }
         @{ Name = 'Assets anlegen'; Script = 'CreateAssets.ps1'; Arguments = @(); Required = $true }
-        @{ Name = 'Karte anlegen'; Script = 'CreateMap.ps1'; Arguments = @(); Required = $false }
+        @{ Name = 'Karten anlegen'; Script = 'CreateMap.ps1'; Arguments = @(); Required = $false }
         @{ Name = 'Tests'; Script = 'Test.ps1'; Arguments = @(); Required = $false }
     )
     if ($Measure) {
@@ -57,6 +62,10 @@ try {
         foreach ($Filter in @('SL.Render.021.GpuCost', 'SL.Render.025.TexturePool', 'SL.Render.029.ExposureTime', 'SL.Render.029.GpuCost')) {
             $Steps += @{ Name = "Messung $Filter"; Script = 'Test.ps1'; Arguments = @('-Filter', $Filter, '-Game'); Required = $false }
         }
+        $Steps += @{ Name = 'Leistungsgrenze'; Script = 'Test.ps1'; Arguments = @('-Filter', 'SL.Core.008.PerfRepeat', '-Game', '-Gate'); Required = $false }
+    }
+    if ($Repeat -gt 0) {
+        $Steps += @{ Name = "Wiederholung $Repeat"; Script = 'Test.ps1'; Arguments = @('-Repeat', "$Repeat", '-TimeoutMinutes', '150'); Required = $false }
     }
 
     $Started = Get-Date
@@ -87,6 +96,18 @@ try {
             $AllGreen = $false
             $Stopped = $Step.Required
         }
+    }
+
+    if ($Measure -and -not $Stopped) {
+        # Fasst alle Läufe zusammen. Fehlt ein Test aus STATUS.md, ist das Ergebnis rot: So fällt ein gelöschter Test auf.
+        Write-Host ''
+        Write-Host '=== Gesamtbericht ===' -ForegroundColor Cyan
+        $ReportDirs = @(Get-ChildItem -LiteralPath (Join-Path $SavedDir 'Automation') -Directory | Where-Object {
+                $_.LastWriteTime -ge $Started -and (Test-Path -LiteralPath (Join-Path $_.FullName 'index.json')) } | ForEach-Object { $_.FullName })
+        $ReportArguments = $ReportDirs + @('--out', (Join-Path $PackDir 'Gesamtbericht'), '--complete', '--status', (Join-Path $ProjectFile.DirectoryName 'Docs/STATUS.md'))
+        $Good = $ReportDirs.Count -gt 0 -and (Invoke-SLPython -EngineRoot $EngineRoot -Script 'TestReport.py' -Arguments $ReportArguments) -eq 0
+        $Rows += '{0,-8} {1}' -f $(if ($Good) { 'GRÜN' } else { 'ROT' }), 'Gesamtbericht'
+        $AllGreen = $AllGreen -and $Good
     }
 
     $FileCount = 0

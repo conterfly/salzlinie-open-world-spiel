@@ -9,7 +9,7 @@ public class SLTests : ModuleRules
 		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
 
 		// SLTests darf alle SL-Module kennen (Master 2.3).
-		PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "SLCore" });
+		PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "FunctionalTesting", "SLCore" });
 		PrivateDependencyModuleNames.AddRange(new string[] { "PhysicsCore", "SLCharacter", "SLRender", "SLVehicle", "SLWorld" });
 
 		// IPluginManager für den Plugin-Test

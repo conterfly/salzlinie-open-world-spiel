@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "SLMeasureFile.h"
 
 class FAutomationTestBase;
 
@@ -25,6 +26,5 @@ public:
 
 private:
 	FAutomationTestBase& Test;
-	FString FileName;
-	TArray<FString> Lines;
+	FSLMeasureFile File;
 };
