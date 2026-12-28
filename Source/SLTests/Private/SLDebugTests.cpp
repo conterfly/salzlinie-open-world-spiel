@@ -313,7 +313,7 @@ bool FSLDebugTeleportTest::RunTest(const FString& Parameters)
 
 	constexpr int32 PlaceCount = 20;
 	constexpr double MaxErrorCm = 1.0;
-	const FName Map = TEXT("L_M1");
+	const FName Map = TEXT("L_Veyara");
 
 	const FString PackageName = FSLTeleportTable::GetFolder() / TEXT("DA_DebugTeleports");
 	const USLDebugTeleports* const Teleports = FPackageName::DoesPackageExist(PackageName) ? LoadObject<USLDebugTeleports>(nullptr, *(PackageName + TEXT(".DA_DebugTeleports"))) : nullptr;
@@ -324,7 +324,7 @@ bool FSLDebugTeleportTest::RunTest(const FString& Parameters)
 		return false;
 	}
 	const TArray<FSLDebugPlace> Places = Teleports->GetPlaces(Map);
-	TestTrue(FString::Printf(TEXT("%d Orte in L_M1, mindestens %d"), Places.Num(), PlaceCount), Places.Num() >= PlaceCount);
+	TestTrue(FString::Printf(TEXT("%d Orte in L_Veyara, mindestens %d"), Places.Num(), PlaceCount), Places.Num() >= PlaceCount);
 
 	FSLTestGame Game;
 	FString Problem;
@@ -364,7 +364,7 @@ bool FSLDebugTeleportTest::RunTest(const FString& Parameters)
 
 	// Ziel noch nicht geladen: erst warten, nach 8 s trotzdem springen.
 	USLTestStreaming* const Streaming = NewObject<USLTestStreaming>(Game.GetGameInstance());
-	USLServices::Get(Game.GetWorld())->Register<ISLStreaming>(Streaming);
+	Streaming->TakeOver(*Game.GetWorld());
 	const FVector Before = Walker.Character->GetActorLocation();
 	const double StartSec = FPlatformTime::Seconds();
 	Teleporter.Start(*Game.GetWorld(), Places[0].Location, Places[0].View);

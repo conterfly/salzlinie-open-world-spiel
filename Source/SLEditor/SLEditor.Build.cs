@@ -29,6 +29,9 @@ public class SLEditor : ModuleRules
 		// Fahrphysik: DA_VehiclePhys_Limousine, DA_TireCurve_Road und BP_Vehicle_Limousine
 		PrivateDependencyModuleNames.Add("SLVehicle");
 
+		// World Partition: Data Layer in eine Karte eintragen
+		PrivateDependencyModuleNames.Add("DataLayerEditor");
+
 		// Gebäude: Static Meshes aus eigenen Formen
 		PrivateDependencyModuleNames.AddRange(new string[] { "MeshDescription", "StaticMeshDescription" });
 	}

@@ -13,6 +13,7 @@
 #include "HAL/PlatformTime.h"
 #include "Landscape.h"
 #include "LandscapeEditTypes.h"
+#include "LandscapeProxy.h"
 #include "LandscapeSubsystem.h"
 #include "Misc/App.h"
 #include "SLAssetWriter.h"
@@ -23,8 +24,11 @@
 #include "SLLightAssets.h"
 #include "SLLightTool.h"
 #include "SLLog.h"
+#include "SLPartitionAssets.h"
+#include "SLPartitionSetup.h"
 #include "SLPostProcessBase.h"
 #include "SLSkyRig.h"
+#include "SLStreamingSettings.h"
 #include "SLStreetBlock.h"
 #include "UObject/WeakObjectPtrTemplates.h"
 #include "WorldPartition/WorldPartition.h"
@@ -45,22 +49,36 @@ namespace
 		USLMapTool::RunCommand(USLMapTool::MapPackageName, Arguments, [](FString& OutProblem) { return USLMapTool::Create(OutProblem); });
 	}
 
+	void RunCreateWorld(const TArray<FString>& Arguments)
+	{
+		USLMapTool::RunCommand(USLMapTool::WorldPackageName, Arguments, [](FString& OutProblem) { return USLMapTool::CreateWorld(OutProblem); });
+	}
+
 	const FAutoConsoleCommand CreateMapCommand(
 		TEXT("sl.Map.Create"),
 		TEXT("Legt L_M1 mit Gelaende, Strassenblock und Beleuchtung an, wenn es sie noch nicht gibt. Quit beendet danach den Editor"),
 		FConsoleCommandWithArgsDelegate::CreateStatic(&RunCreateMap));
 
+	const FAutoConsoleCommand CreateWorldCommand(
+		TEXT("sl.Map.CreateWorld"),
+		TEXT("Legt L_Veyara mit demselben Inhalt und World Partition an, wenn es sie noch nicht gibt. Quit beendet danach den Editor"),
+		FConsoleCommandWithArgsDelegate::CreateStatic(&RunCreateWorld));
+
 	/** Baut die Nanite-Daten wie Build > Build Nanite Data. */
-	void BuildLandscapeNanite(UWorld& World, const ALandscape& Landscape)
+	void BuildLandscapeNanite(UWorld& World)
 	{
 		// [PRÜFEN: Aufruf in 5.9] Ohne Nanite-Daten bleibt das Gelände sichtbar, nur gröber.
 		if (ULandscapeSubsystem* const Subsystem = World.GetSubsystem<ULandscapeSubsystem>())
 		{
 			Subsystem->BuildNanite(UE::Landscape::EBuildFlags::None);
 		}
-		if (!Landscape.IsNaniteMeshUpToDate())
+		for (TActorIterator<ALandscapeProxy> It(&World); It; ++It)
 		{
-			UE_LOG(LogSLEditor, Warning, TEXT("Nanite-Daten des Gelaendes fehlen. In L_M1 Build > Build Nanite Data, dann File > Save All"));
+			if (!It->IsNaniteMeshUpToDate())
+			{
+				UE_LOG(LogSLEditor, Warning, TEXT("Nanite-Daten des Gelaendes fehlen. In der neuen Karte Build > Build Nanite Data, dann File > Save All"));
+				return;
+			}
 		}
 	}
 
@@ -115,19 +133,24 @@ FVector USLMapTool::GetStartLocation()
 	return FVector(0.0, OutwardCm, GroundCm + StartHalfHeightCm + StartGapCm);
 }
 
-bool USLMapTool::Fill(UWorld& World, FString& OutProblem)
+bool USLMapTool::Fill(UWorld& World, const USLStreamingSettings* Streaming, FString& OutProblem)
 {
 	FSLTerrainMaps Maps;
 	if (!USLHeightmapTool::LoadPrototypeMaps(Maps, OutProblem))
 	{
 		return false;
 	}
-	const ALandscape* const Landscape = USLHeightmapTool::Import(World, Maps, FSLTerrainSpec(), OutProblem);
+	ALandscape* const Landscape = USLHeightmapTool::Import(World, Maps, FSLTerrainSpec(), OutProblem);
 	if (Landscape == nullptr)
 	{
 		return false;
 	}
-	BuildLandscapeNanite(World, *Landscape);
+	// Erst teilen, dann rechnen: Die Nanite-Daten gehören zu den Stücken.
+	if (Streaming != nullptr && !FSLPartitionSetup::SplitLandscape(World, *Landscape, *Streaming, OutProblem))
+	{
+		return false;
+	}
+	BuildLandscapeNanite(World);
 
 	const TArray<const USLBuildingDef*> Buildings = USLBlockTool::LoadBuildings();
 	if (Buildings.IsEmpty())
@@ -163,9 +186,31 @@ bool USLMapTool::Create(FString& OutProblem)
 {
 	return CreateNew(MapPackageName, /*bPartitioned*/ true, [](UWorld& World, FString& OutFillProblem)
 	{
-		// In M1 ist die Karte vollständig geladen, Modul 010 schaltet das Nachladen ein (Master 3.1).
+		// In M1 ist die Karte vollständig geladen, L_Veyara lädt nach (Master 3.1).
 		World.GetWorldPartition()->SetEnableStreaming(false);
-		return Fill(World, OutFillProblem);
+		return Fill(World, /*Streaming*/ nullptr, OutFillProblem);
+	}, OutProblem);
+}
+
+bool USLMapTool::CreateWorld(FString& OutProblem)
+{
+	return CreateNew(WorldPackageName, /*bPartitioned*/ true, [](UWorld& World, FString& OutFillProblem)
+	{
+		const USLStreamingSettings* const Settings = FSLPartitionAssets::LoadSettings();
+		const TArray<UHLODLayer*> Models = Settings != nullptr ? FSLPartitionAssets::LoadDistanceModels(*Settings) : TArray<UHLODLayer*>();
+		const TArray<UDataLayerAsset*> DataLayers = FSLPartitionAssets::LoadDataLayers();
+		if (Models.IsEmpty() || DataLayers.IsEmpty())
+		{
+			OutFillProblem = FString::Printf(TEXT("Assets von Modul 010 fehlen. %s"), RunAssetScript);
+			return false;
+		}
+		if (!FSLPartitionSetup::ApplyGrids(World, *Settings, Models, OutFillProblem) || !FSLPartitionSetup::AddDataLayers(World, DataLayers, OutFillProblem)
+			|| !Fill(World, Settings, OutFillProblem))
+		{
+			return false;
+		}
+		FSLPartitionSetup::AssignActors(World, *Settings);
+		return true;
 	}, OutProblem);
 }
 

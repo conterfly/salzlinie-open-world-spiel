@@ -22,7 +22,7 @@ param(
     [string]$Filter = 'SL.',
     # Mit Grafikkarte statt -nullrhi, nötig für Grafiktests
     [switch]$Graphics,
-    # Startet das Spiel mit L_M1 in 2560x1440 statt des Editors, nötig für Messflüge wie GpuCost
+    # Startet das Spiel mit L_Veyara in 2560x1440 statt des Editors, nötig für Messungen wie GpuCost und Drive250
     [switch]$Game,
     # Vergleicht die Messroute danach mit den Leistungsgrenzen, nur mit -Filter SL.Core.008.PerfRepeat -Game
     [switch]$Gate,

@@ -29,6 +29,7 @@
 #include "SLLightAssets.h"
 #include "SLLog.h"
 #include "SLMaterialAssets.h"
+#include "SLPartitionAssets.h"
 #include "SLPerfRouteTable.h"
 #include "SLSeatAssets.h"
 #include "SLTeleportTable.h"
@@ -51,7 +52,8 @@ int32 USLCreateAssetsCommandlet::Main(const FString& Params)
 	ExistingCount = 0;
 
 	const bool bBuilt = CreateClockSettings() && CreateSaveSettings() && CreateEventPolicy() && CreateTeleports() && CreatePerfAssets() && CreateInput() && CreateDefinitions()
-		&& CreateTerrain() && CreateMaterials() && CreateBuildings() && CreateLight() && CreateCamera() && CreateCharacter() && CreateVehicle() && CreateSeats();
+		&& CreateTerrain() && CreateMaterials() && CreateBuildings() && CreateLight() && CreateCamera() && CreateCharacter() && CreateVehicle() && CreateSeats()
+		&& CreatePartition();
 	if (!bBuilt || !SaveCreated())
 	{
 		UE_LOG(LogSLEditor, Error, TEXT("Assets nicht vollstaendig angelegt"));
@@ -222,6 +224,14 @@ bool USLCreateAssetsCommandlet::CreateSeats()
 {
 	const FString Folder = FSLSeatAssets::GetFolder();
 	return FSLSeatAssets::Build([this, &Folder](UClass* Class, const FString& Name, bool& bOutFill) { return FindOrCreate(Folder, Class, Name, bOutFill); });
+}
+
+bool USLCreateAssetsCommandlet::CreatePartition()
+{
+	return FSLPartitionAssets::Build([this](UClass* Class, const FString& Name, bool& bOutFill)
+	{
+		return FindOrCreate(FSLPartitionAssets::GetFolder(), Class, Name, bOutFill);
+	});
 }
 
 bool USLCreateAssetsCommandlet::CreateKeyIcons(USLInputConfig& Config, const FString& Folder)

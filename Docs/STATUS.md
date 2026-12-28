@@ -22,7 +22,7 @@ Nr | Status | Tests bestanden | GPU ms | CPU ms | VRAM MB | RAM MB | Datum
 005 | ungeprüft | 0/6 | – | – | – | – | –
 007 | ungeprüft | 0/6 | – | – | – | – | –
 008 | ungeprüft | 0/5 | – | – | – | – | –
-010 | offen | 0/6 | – | – | – | – | –
+010 | ungeprüft | 0/6 | – | – | – | – | –
 011 | offen | 0/6 | – | – | – | – | –
 015 | offen | 0/6 | – | – | – | – | –
 022 | offen | 0/6 | – | – | – | – | –
@@ -249,11 +249,21 @@ Datum | Modul | Änderung | betroffene Module
 2026-12-28 | 008 | USLMapTool: `CreateNew()` und `RunCommand()` legen beliebige Karten an. Tools/CreateMap.ps1 legt L_M1 und L_Test_Template an | 010, alle mit Testkarten
 2026-12-28 | 008 | Tools/Test.ps1: neu `-Repeat <Anzahl>` und `-Gate`. Tools/Check.ps1: neu `-Repeat`, mit `-Measure` dazu Leistungsgrenze und Gesamtbericht. Bericht.html und junit.xml schreibt jetzt Tools/TestReport.py | 098
 2026-12-28 | 008 | Konsole: `sl.Test.Repeat <Namensanfang> <Anzahl> [Quit]`, im Editor `sl.Map.CreateTest [Quit]` | –
+2026-12-28 | 010 | ISLStreaming hat jetzt einen echten Anbieter: USLStreamingSubsystem. `RequestPreload` hält einen Ort 20 s lang fest, jede Nachfrage mit `IsReady` verlängert das. Ohne World Partition (L_M1, Testwelten) ist `IsReady` immer wahr | 007, 012, 019, 042, 058, 081, 082
+2026-12-28 | 010 | Neue Spielkarte /Game/SL/World/L_Veyara. EditorStartupMap, GameDefaultMap, Tools/Package.ps1 und Tools/Test.ps1 -Game nehmen sie. L_M1 bleibt für die Tests aus M1 | alle
+2026-12-28 | 010 | Jeder neue Actor in L_Veyara braucht ein Raster: Large (über 26 m), Medium (bis 26 m), Small (bis 10 m), Interior (Innenräume, bis 16 m). `sl.Map.ApplyGrids` ordnet alles nach Größe zu, SL.World.010.CellSize wird sonst rot | alle, die Actors in die Karte stellen
+2026-12-28 | 010 | DA_StreamingSettings mit Rastern, Fernmodellen, Vorhersage und Grenzen. HLOD Layer HL_Instanced, HL_Merged und HL_Approx, Data Layer DL_Night und DL_Region_PortHalden in /Game/SL/World/010_World-Partition | 012, 021, 023, 085
+2026-12-28 | 010 | USLStreamingPredictor fragt ISLRoadGraph nach der Spur. Bis Modul 011 fährt die Vorhersage die aktuelle Kurve weiter | 011
+2026-12-28 | 010 | USLSaveSubsystem: Nach dem Laden pausiert das Spiel, bis die Umgebung der Figur da ist, höchstens 8 s. Neu in DA_SaveSettings: MaxWorldWaitSec und WorldRadiusM | 004, 098
+2026-12-28 | 010 | USLMapTool: `Fill()` hat einen neuen Parameter für die Streaming-Einstellungen, neu ist `CreateWorld()`. USLBlockTool: neu ist `Place()` für einen Block an beliebiger Stelle | 012, 013
+2026-12-28 | 010 | USLPartitionAudit: Prüfung jeder Karte mit World Partition, auch per Code | alle mit Karteninhalt
+2026-12-28 | 010 | Tools: neu BuildHlods.ps1. CreateMap.ps1 legt auch L_Veyara und die Teststrecke L_Test_010 an. Check.ps1 -Measure baut die Fernmodelle und fährt die Messfahrten | 098
+2026-12-28 | 010 | Konsole: `sl.Streaming.Status`, `sl.Streaming.Preload X Y [Umkreis]`, im Editor `sl.Map.CreateWorld`, `sl.Map.CreateTrack`, `sl.Map.ApplyGrids`, `sl.Partition.Audit` | –
 
 ## Handarbeit offen
 Modul | Schritt | Stand
 --- | --- | ---
-M1 | Alles auf einmal: Editor schließen, im Hauptordner `Pruefen.bat` doppelklicken, das ZIP aus Saved/Protokolle schicken. Legt auch die Karte L_M1 an und füllt sie. Ersetzt in allen Zeilen darunter Build.ps1, CreateAssets.ps1, CreateMap.ps1 und Test.ps1 | offen
+M1 | Alles auf einmal: Editor schließen, im Hauptordner `Pruefen.bat` doppelklicken, das ZIP aus Saved/Protokolle schicken. Legt auch die Karten L_Veyara, L_M1, L_Test_Template und L_Test_010 an und füllt sie. Ersetzt in allen Zeilen darunter Build.ps1, CreateAssets.ps1, CreateMap.ps1 und Test.ps1 | offen
 M1 | Wenn dieser Lauf grün ist: `Pruefen.bat -Measure` in einem Terminal starten (Messungen auf der Grafikkarte) und das neue ZIP schicken | offen
 001 | Unreal Engine 5.9 mit „Engine Source“ installieren. `setx SL_ENGINE "<Engine-Ordner>"` nur, wenn die Skripte sie nicht finden | offen
 001 | `git lfs install`, dann Tools/Build.ps1 ausführen | offen
@@ -364,9 +374,18 @@ M1 | Wenn dieser Lauf grün ist: `Pruefen.bat -Measure` in einem Terminal starte
 008 | Tools > Session Frontend > Automation: Filter „SL“ eingeben, alle Tests starten | offen
 008 | L_Test_Template öffnen, Play drücken: Boden, Himmel und Sonne sind da. Im Automation-Fenster steht der Test unter Project > Functional Tests | offen
 008 | Nur wenn die Messstrecke geändert werden soll: ASLPerfRouteActor in L_M1 ziehen, bei Route DA_PerfRoute_M1 wählen, „Load Points“ drücken, Punkte verschieben, „Save Points“ drücken, Asset speichern, Actor löschen | freiwillig
-008 | `Pruefen.bat -Measure -Repeat 50` in einem Terminal starten (rund 3 Stunden, am besten nachts) und das ZIP schicken | offen
+008 | `Pruefen.bat -Measure -Repeat 50` in einem Terminal starten (rund 4 Stunden, am besten nachts) und das ZIP schicken | offen
 008 | GitHub-Prüfung einrichten: vier Schritte stehen oben in Tools/CI/quick.yml. Zuerst Punkt 208 lesen | offen
 008 | Danach die Sperre testen: auf einem eigenen Branch in SLAutomationTests.cpp bei MeanGoal 5.5 in 6.5 ändern, hochladen, Pull Request öffnen. „Merge“ muss gesperrt sein. Änderung verwerfen | offen
+010 | Tools/CreateAssets.ps1 legt DA_StreamingSettings, HL_Instanced, HL_Merged, HL_Approx, DL_Night und DL_Region_PortHalden an, Tools/CreateMap.ps1 die Karten L_Veyara und L_Test_010. Beides macht `Pruefen.bat` mit | offen
+010 | L_Veyara öffnen: Window > World Partition > World Partition Editor. Das Gelände liegt in Stücken, der Block in der Mitte. Rechtsklick auf die Karte dort > Load Region from Selection lädt einen Ausschnitt | offen
+010 | Window > World Settings > World Partition Setup: Enable Streaming ist an, unter Runtime Partitions stehen Large 256 m, Medium 128 m, Small 64 m und Interior 32 m | offen
+010 | Fernmodelle bauen: Editor schließen, Tools/BuildHlods.ps1 starten (macht auch `Pruefen.bat -Measure`). Von Hand: Build > Build HLODs. Danach die neuen Dateien mit einchecken | offen
+010 | L_Veyara öffnen, Play drücken, Konsole (Taste ö): `sl.Streaming.Status` zeigt die Zellen je Raster, `wp.Runtime.ToggleDrawRuntimeHash2D` die Karte dazu | offen
+010 | Spielstand in L_Veyara laden (`sl.Save.Slot 1`, `sl.Load.Slot 1`): Das Bild steht kurz, dann geht es ohne Loch in der Straße weiter | offen
+010 | HL_Instanced, HL_Merged und HL_Approx öffnen und ansehen: Typ Instancing, Merged Mesh und Approximated Mesh, jeweils mit dem nächsten als Parent Layer | offen
+010 | Tools/Test.ps1 -Filter SL.World.010 ausführen, danach je einmal mit -Game: SL.World.010.Drive250, .Preload, .UnloadAll, .HlodSwap und .MemoryCap (30 min, dazu -TimeoutMinutes 75). Protokolle und den Ordner Saved/Messwerte/010_World-Partition schicken | offen
+010 | 30 min mit dem Auto durch L_Veyara fahren: kein Absturz, kein Ladebild | offen, sinnvoll ab Modul 012, jetzt gibt es nur einen Block
 
 ## Offene Punkte
 Nr | [PRÜFEN] oder Fehler | Modul | Entscheidung
@@ -428,7 +447,7 @@ Nr | [PRÜFEN] oder Fehler | Modul | Entscheidung
 55 | Der Reibwert steht nur in DA_SurfaceTable, nicht zusätzlich in den Physical Materials | 009 | Annahme, eine einzige Quelle. Die Physik der Engine rechnet lose Gegenstände weiter mit ihren Standardwerten
 56 | Suche nach dem Boden: 50 cm über bis 200 cm unter dem abgefragten Ort. Ein Ergebnis gilt je 25-cm-Zelle 0,5 s | 009 | Annahme, einstellbar in DA_SurfaceTable. An einer Grenze kann der Typ bis 25 cm daneben liegen
 57 | Boden sind nur WorldStatic und WorldDynamic. Personen, Fahrzeuge und lose Gegenstände zählen nicht | 009 | Annahme
-58 | Das Gelände ist ein einziger Landscape-Actor ohne Streaming | 009 | Annahme, 500 x 500 m passen in den Speicher. Streaming kommt mit World Partition (010)
+58 | Das Gelände ist ein einziger Landscape-Actor ohne Streaming | 009 | Gilt nur noch für L_M1. In L_Veyara liegt dasselbe Gelände seit 010 in Stücken und lädt nach
 59 | [PRÜFEN] In 5.9: ALandscape::Import, AddTargetLayer, ForceLayersFullUpdate, Feld bEnableNanite, IsNaniteMeshUpToDate, SetLayerName, SetPhysicalMaterial und SetBlendMethod an der Layer Info | 009 | Namen stammen aus öffentlichem Code bis 5.8, der erste Build zeigt es. Ausweichlösung: Handarbeit wie im Modul beschrieben
 60 | [PRÜFEN] Entspricht ELandscapeTargetLayerBlendMethod::FinalWeightBlending der „Weight-Blended Layer Info“ aus dem Modul? | 009 | im Editor in LI_Asphalt nachsehen
 61 | Standardtexturen der Engine (WhiteSquareTexture, DefaultNormal) | 009 | erledigt, seit 025 benutzt das Projekt nur eigene Texturen
@@ -541,7 +560,7 @@ Nr | [PRÜFEN] oder Fehler | Modul | Entscheidung
 168 | Vor dem ersten Build ist der M1-Code mit den Headern von UE 5.8.4 verglichen: 214 Header, 213 Überschreibungen, 1.087 Funktionen (799 eindeutig gleich), 1.032 Zugriffsrechte, 826 Exporte, 224 Textausgaben | 001 bis 050 | Gefunden und behoben: ein Header, den es nicht gibt (Algo/LowerBound.h in SLLightSettings.cpp), zwei fehlende Includes, drei verdeckte Namen, die im Unity Build Fehler wären. 282 der Funktionen hatten im Vergleich kein Gegenstück, meist FString, FVector und Container. 5.9 kann trotzdem abweichen, das zeigt erst der echte Build
 169 | „Weiter“ kam am Ende von M1 zweimal ohne Protokoll | 004 | Modul 004 bleibt offen. Teil 1, Regel 5 verlangt zuerst Build und Tests aller M1-Module
 170 | Tools/Check.ps1 und Tools/CreateMap.ps1 liefen hier nur mit einer nachgestellten Engine unter PowerShell 7 auf Linux: alles grün, Build rot, Test rot, Karte rot, Engine fehlt, Leerzeichen im Pfad | 001 | Unter Windows PowerShell 5.1 zeigt es der erste Lauf
-171 | In L_M1 ist das Nachladen (Enable Streaming) ausgeschaltet, weil M1 eine vollständig geladene Karte verlangt (Teil 2, 3.1). Die Vorlage „Open World“ hätte es eingeschaltet | 010 | Modul 010 schaltet es ein und passt dann USLMapTool::FindProblems an, sonst wird SL.Core.001.MapLoads rot
+171 | In L_M1 ist das Nachladen (Enable Streaming) ausgeschaltet, weil M1 eine vollständig geladene Karte verlangt (Teil 2, 3.1). Die Vorlage „Open World“ hätte es eingeschaltet | 010 | L_M1 bleibt so. Nachgeladen wird seit Modul 010 in der neuen Karte L_Veyara
 172 | `sl.Map.Create` lief nur in der Nachbildung: 17 Actors, Startplatz frei und 11 cm über dem Gehweg, alle Fehlerfälle gemeldet | 001, 009, 013, 021 | [PRÜFEN] in 5.9: Bau der Nanite-Daten des Geländes direkt nach dem Import und Speichern der Karte ohne Rückfrage. Fehlen die Nanite-Daten, nennt das Protokoll die zwei Klicks dafür
 173 | Auftrag „Mach nun 5 Module in einen Rutsch“ | 004, 005, 007, 008, 010 | Hebt für diese fünf Module zwei Regeln auf: ein Modul je „weiter“ und M1 vor M2 testen. M1 bleibt „ungeprüft“, der erste Build bringt also Fehler aus 17 Modulen auf einmal
 174 | Logik von Modul 004 lief nur mit nachgebauten Unreal-Typen, nicht mit der Engine. Dort: 500 Objekte ohne Abweichung, 100 Speichervorgänge ohne Fehler, längster Halt 0,83 ms, 6 Bitfehler und 40 Abbruchstellen ohne Datenverlust, Auto fährt nach dem Laden mit altem Tempo weiter | 004 | zählt nicht als bestandener Test
@@ -551,7 +570,7 @@ Nr | [PRÜFEN] oder Fehler | Modul | Entscheidung
 178 | Zusätzliche Sperre beim Ein- und Aussteigen, sonst wäre die Figur nach dem Laden halb im Auto | 050 | Annahme
 179 | Die Automatik speichert frühestens 20 s nach dem letzten Speichern, auch nach einer Mission. Ohne Spielfigur wartet sie | 004, 085 | Annahme. MinAutoGapSec in DA_SaveSettings
 180 | Vorschaubild 512x288 ohne HUD, direkt aus dem fertigen Bild gelesen. Kommt es nach 0,5 s nicht, speichert das Spiel ohne Bild | 004, 095 | Annahme
-181 | Nach dem Laden wartet das Spiel noch nicht auf nachgeladene Weltzellen | 010 | Erledigt Modul 010 über ISLStreaming
+181 | Nach dem Laden wartet das Spiel höchstens 8 s auf 150 m Umgebung, dann geht es mit einer Warnung im Log weiter | 004, 010 | Erledigt mit 010. Ein Fehler beim Nachladen darf das Spiel nicht für immer anhalten
 182 | [PRÜFEN] In 5.9: FOodleDataCompression, FWorldSceneViewExtension mit FRHIGPUTextureReadback, FTSTicker, UE::Tasks::Launch, IFileManager::Move, PostEditImport und TSoftClassPtr aus der CSV | 004 | Namen stammen aus öffentlichem Code bis 5.8, der erste Build zeigt es
 183 | [PRÜFEN] Budget 0,05 ms CPU im Mittel und 100 MB RAM. Spalte im CSV Profiler: SLCore/Save | 004 | Erst im Spiel messen
 184 | Ein Test mehr als verlangt: Rules (Sperren, Reihenfolge, Zeiger, Uhr, Vorschaubild) | 004 | Zählt nicht zu den 6 Tests des Moduls
@@ -580,7 +599,7 @@ Nr | [PRÜFEN] oder Fehler | Modul | Entscheidung
 207 | Tools/CI/quick.yml und nightly.yml liegen nicht in .github/workflows. Auch ein grüner Lauf sperrt also noch nichts | 008 | Ohne eingerichteten Runner blieben alle Läufe bei GitHub in der Warteschlange. Kopieren ist Handarbeit
 208 | Sicherheit: Das Repository ist öffentlich. Ein eigener Runner führt dort im schlimmsten Fall fremden Code auf dem PC aus | 001, 008 | Die CI-Dateien starten nie bei Pull Requests, nur bei eigenen Branches. Empfohlen: Repository vor dem Einrichten privat stellen, siehe auch Punkt 16
 209 | BP_PerfRoute gibt es nicht als Blueprint in der Karte. Die 20 Punkte stehen in DA_PerfRoute_M1, der Actor entsteht nur während der Messung | 008 | So kann niemand die Strecke in L_M1 aus Versehen verschieben
-210 | Die Messroute folgt der alten Strecke aus 021 (367 m rund um den Block in 60 s). Mit dem neuen Viertel braucht es ab Modul 010 eine zweite Route | 008, 010 | Alte und neue Messwerte bleiben vergleichbar
+210 | Die Messroute folgt der alten Strecke aus 021 (367 m rund um den Block in 60 s). Mit dem neuen Viertel braucht es eine zweite Route | 008, 012 | Alte und neue Messwerte bleiben vergleichbar
 211 | Ein Messflug dauert jetzt 60 s länger, weil die erste Runde nicht zählt | 021, 025, 029 | Shader entstehen beim ersten Blick und verfälschen sonst Lauf 1
 212 | PerfGate.py wertet das Bild (16,6 ms Mittel, 20 ms Perzentil 99) ohne die 10 % Toleranz | 008 | Modul 008 erlaubt die Toleranz nur je Kategorie
 213 | SL.Core.008.PerfGateFail legt 2,5 ms Grundlast und 3 ms Zusatzlast in die Kategorie KI | 008 | Es gibt noch keine KI. Mit dem Budget von 3 ms bleibt der erste Lauf unter, der zweite über der Grenze
@@ -589,8 +608,21 @@ Nr | [PRÜFEN] oder Fehler | Modul | Entscheidung
 216 | Tools/Test.ps1 -Game stellt Windows für die Dauer der Messung auf den Energieplan „Höchstleistung“ und danach zurück | 008 | Wird das Fenster vorher geschlossen, bleibt der Plan stehen. Zurück: Systemsteuerung > Energieoptionen
 217 | Quarantäne für wackelnde Tests: Tools/CI/Quarantine.csv, höchstens 5 Zeilen, zurzeit leer. Ein Test dort ist gelb statt rot | 008 | Jede Zeile braucht Datum und Grund, die Ursache kommt hier in die Tabelle
 218 | [PRÜFEN] In 5.9: Modul FunctionalTesting im Spielziel, Plugins FunctionalTestingEditor und CQTest, FAutomationTestFramework::StartTestByName und OnTestStartEvent, Spaltennamen im CSV Profiler, Ort von python.exe in der Engine | 008 | Namen stammen aus öffentlichem Code bis 5.8. Fehlt ein Plugin, startet das Projekt trotzdem
+219 | L_Veyara enthält dasselbe wie L_M1: einen Block, 505 m Gelände und den Himmel. Der ganze Staat (15 x 10 km) kommt mit 012 und den Modulen danach | 010, 012 | Raster und Ladeentfernungen sind schon für die volle Größe eingestellt
+220 | Die Messfahrten laufen auf einer eigenen Teststrecke L_Test_010: 10,5 km mit 85 gleichen Straßenblöcken | 010 | In L_Veyara gibt es noch keine 10 km Straße. Gleiche Blöcke teilen sich ihre Meshes, der Speicherwert ist dort deshalb niedriger als später in der Stadt
+221 | Ein Stopp ist ein Bild, das mehr als 5 ms länger dauert als das gleitende Mittel der letzten rund 50 Bilder | 010 | Die Vorgabe nennt nur „über 5 ms“. Gemeint sein kann nicht die ganze Bildzeit
+222 | Die 0,90 ms sind die Summe der Spalten AddToWorld, RemoveFromWorld, UpdateStreamingState, UpdateLevelStreaming und AsyncLoading des CSV Profilers | 010 | Einen einzelnen Wert dafür hat die Engine nicht
+223 | VRAM der Zellen ist der belegte Grafikspeicher minus dem Wert an einem leeren Ort in derselben Karte | 010 | Getrennt je Zelle meldet ihn die Engine nicht. RAM wird genauso gemessen
+224 | DefaultEngine.ini gibt dem Nachladen zusammen 0,9 ms je Bild: 0,3 ms Actors einblenden, 0,4 ms asynchrones Laden, 0,2 ms Entladen | 010 | Reicht das bei 250 km/h nicht, fehlen Zellen und Drive250 wird rot. Dann zuerst die Zellen leichter machen
+225 | Die Vorhersage folgt dem Actor im Bild (Figur, Auto), nicht der Kamera, erst ab 30 km/h und höchstens 4 s voraus | 010 | Beim Umsehen soll nichts nachladen
+226 | Tests, die über die Vorgabe hinausgehen: SL.World.010.Predict, SL.World.010.Rules und SL.Core.004.WaitWorld | 004, 010 | Sie prüfen Vorhersage, Audit und das Warten nach dem Laden ohne Grafikkarte
+227 | DL_Mission_* legt Modul 085 an, sobald es Missionen gibt. DL_Night ist beim Start entladen, umschalten wird es 021 oder 022 | 010, 022, 085 | Leere Layer ohne Nutzer nützen nichts
+228 | Die Orte in DA_DebugTeleports gelten jetzt in jeder Karte, nicht nur in L_M1 | 007, 010 | L_Veyara steht an derselben Stelle. Ein vorhandenes Asset bleibt unverändert: löschen und Tools/CreateAssets.ps1 neu starten
+229 | Das Audit bemängelt nur zu große Actors in einem Raster. Kleine Dinge dürfen in ein größeres Raster | 010 | So lassen sich Wahrzeichen absichtlich von weit her sehen
+230 | Der Nachtlauf wird knapp: geschätzt 235 von erlaubten 240 min, weil Fernmodelle und Dauerfahrt dazukommen | 008, 010 | Dauert er länger, bekommt die Dauerfahrt eine eigene Nacht
+231 | [PRÜFEN] In 5.9: Felder RuntimePartitions und CellSize der Runtime Partitions (gesetzt über Reflection), ULandscapeSubsystem::ChangeGridSize, UDataLayerEditorSubsystem::CreateDataLayerInstance, Einstellungen für Leuchtflächen und Nanite in den HLOD Layern, Namen der s.*-Variablen, Spalten Exclusive/GameThread/* | 010 | Namen stammen aus öffentlichem Code bis 5.8. Fehlt ein Feld, meldet der Befehl es und legt keine halbe Karte an
 
 ## Nächster Schritt
-Module laufen ohne „weiter“ durch (Punkt 185). Geschrieben sind aus M2 004, 005, 007 und 008, weiter mit 010.
+Module laufen ohne „weiter“ durch (Punkt 185). Geschrieben sind aus M2 004, 005, 007, 008 und 010, weiter mit 011.
 
 Auf dem Rechner mit Unreal `Pruefen.bat` starten (baut, legt Assets und Karten an, testet) und das ZIP aus Saved/Protokolle schicken. Fehler daraus kommen zuerst.

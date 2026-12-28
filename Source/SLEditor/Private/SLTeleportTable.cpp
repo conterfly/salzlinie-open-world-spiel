@@ -24,7 +24,6 @@ namespace
 	{
 		FSLDebugPlace Place;
 		Place.Name = Name;
-		Place.Map = TEXT("L_M1");
 		Place.Location.X = SideX * (FSLStreetDims::BlockLengthCm / 2.0 + OutsideCm);
 		Place.Location.Y = SideY * (FSLStreetDims::BlockWidthCm / 2.0 + OutsideCm);
 		Place.Location.Z = PlaceHeightCm;

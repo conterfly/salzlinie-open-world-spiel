@@ -12,6 +12,9 @@ public class SLTests : ModuleRules
 		PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "FunctionalTesting", "SLCore" });
 		PrivateDependencyModuleNames.AddRange(new string[] { "PhysicsCore", "SLCharacter", "SLRender", "SLVehicle", "SLWorld" });
 
+		// Grafikspeicher bei Messfahrten, Klassen des Geländes im Kartentest
+		PrivateDependencyModuleNames.AddRange(new string[] { "Landscape", "RHI" });
+
 		// IPluginManager für den Plugin-Test
 		PrivateDependencyModuleNames.Add("Projects");
 

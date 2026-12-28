@@ -60,6 +60,11 @@ ASLStreetBlock* USLBlockTool::Build(UWorld& World, const FVector& Center, TConst
 		OutProblem = TEXT("Die Karte hat schon einen Strassenblock. Zum Ersetzen im Outliner den Ordner Block_M1 loeschen");
 		return nullptr;
 	}
+	return Place(World, Center, Buildings, TEXT("Block_M1"), OutProblem);
+}
+
+ASLStreetBlock* USLBlockTool::Place(UWorld& World, const FVector& Center, TConstArrayView<const USLBuildingDef*> Buildings, const FString& Name, FString& OutProblem)
+{
 	TArray<FTransform> Places;
 	if (!FSLBlockLayout::PlaceBuildings(Buildings, Places, OutProblem))
 	{
@@ -67,7 +72,7 @@ ASLStreetBlock* USLBlockTool::Build(UWorld& World, const FVector& Center, TConst
 	}
 
 	const FScopedTransaction Transaction(NSLOCTEXT("SLEditor", "BuildBlock", "Stra\u00DFenblock anlegen"));
-	const FName Folder = TEXT("Block_M1");
+	const FName Folder(Name);
 	const FTransform Origin(Center);
 	ASLStreetBlock* const Street = World.SpawnActor<ASLStreetBlock>(Center, FRotator::ZeroRotator);
 	if (Street == nullptr)
@@ -75,20 +80,20 @@ ASLStreetBlock* USLBlockTool::Build(UWorld& World, const FVector& Center, TConst
 		OutProblem = TEXT("Der Editor legt keinen Actor an");
 		return nullptr;
 	}
-	Street->SetActorLabel(TEXT("Street_Block_M1"));
+	Street->SetActorLabel(TEXT("Street_") + Name);
 	Street->SetFolderPath(Folder);
 
 	for (int32 Index = 0; Index < Buildings.Num(); ++Index)
 	{
-		const FTransform Place = Places[Index] * Origin;
-		ASLBuilding* const Building = World.SpawnActorDeferred<ASLBuilding>(ASLBuilding::StaticClass(), Place);
+		const FTransform BuildingPlace = Places[Index] * Origin;
+		ASLBuilding* const Building = World.SpawnActorDeferred<ASLBuilding>(ASLBuilding::StaticClass(), BuildingPlace);
 		if (Building == nullptr)
 		{
 			OutProblem = TEXT("Der Editor legt nicht alle Gebaeude an. Mit Strg+Z rueckgaengig machen");
 			return nullptr;
 		}
 		Building->SetBuildingDef(Buildings[Index]);
-		Building->FinishSpawning(Place);
+		Building->FinishSpawning(BuildingPlace);
 		// Aus Building.PH_01 wird Building_PH_01.
 		Building->SetActorLabel(Buildings[Index]->Id.ToString().Replace(TEXT("."), TEXT("_")));
 		Building->SetFolderPath(Folder);

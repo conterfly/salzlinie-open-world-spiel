@@ -37,6 +37,14 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SL|Save", meta = (ClampMin = "0.1", ClampMax = "5", Units = "ms"))
 	float CollectBudgetMs = 1.0f;
 
+	/** So lange hält das Spiel nach dem Laden höchstens an, bis die Umgebung der Figur da ist. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SL|Save", meta = (ClampMin = "1", ClampMax = "60", Units = "s"))
+	float MaxWorldWaitSec = 8.0f;
+
+	/** Umkreis, der dafür geladen sein muss. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SL|Save", meta = (ClampMin = "10", ClampMax = "1000", Units = "m"))
+	float WorldRadiusM = 150.0f;
+
 	/** Ist das Speichern gesperrt, versucht es die Automatik nach dieser Zeit erneut. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SL|Save|Lock", meta = (ClampMin = "0.5", ClampMax = "60", Units = "s"))
 	float LockRetrySec = 2.0f;

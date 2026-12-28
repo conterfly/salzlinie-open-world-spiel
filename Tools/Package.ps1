@@ -15,7 +15,7 @@ param(
     # Zielordner, Standard ist ein neuer Ordner in Saved/Packages
     [string]$OutputDir = '',
     # Karte, die beim Start geladen sein muss
-    [string]$Map = '/Game/SL/World/L_M1',
+    [string]$Map = '/Game/SL/World/L_Veyara',
     [double]$MaxSizeGB = 3,
     [double]$MaxStartSeconds = 20,
     [switch]$SkipStartTest
@@ -63,7 +63,7 @@ try {
 
     $MapFile = Join-Path $ProjectFile.DirectoryName ($Map -replace '^/Game/', 'Content/')
     if (-not (Test-Path -LiteralPath "$MapFile.umap")) {
-        throw "Karte fehlt: $MapFile.umap. L_M1 legt Tools\CreateMap.ps1 an."
+        throw "Karte fehlt: $MapFile.umap. Die Karten legt Tools\CreateMap.ps1 an."
     }
 
     $Name = "Package_$Configuration"

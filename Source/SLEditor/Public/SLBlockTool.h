@@ -36,4 +36,7 @@ public:
 	 * nullptr mit Grund, wenn die Karte schon einen Block hat: Handarbeit wird nie überschrieben.
 	 */
 	static ASLStreetBlock* Build(UWorld& World, const FVector& Center, TConstArrayView<const USLBuildingDef*> Buildings, FString& OutProblem);
+
+	/** Stellt einen weiteren Block auf, seine Actors liegen im Outliner im Ordner Name. Für Karten mit vielen Blöcken. */
+	static ASLStreetBlock* Place(UWorld& World, const FVector& Center, TConstArrayView<const USLBuildingDef*> Buildings, const FString& Name, FString& OutProblem);
 };

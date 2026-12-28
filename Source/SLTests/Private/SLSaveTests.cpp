@@ -5,6 +5,7 @@
 #include "HAL/FileManager.h"
 #include "HAL/PlatformProcess.h"
 #include "HAL/PlatformTime.h"
+#include "Kismet/GameplayStatics.h"
 #include "Misc/AutomationTest.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
@@ -21,9 +22,11 @@
 #include "SLGameplayTags.h"
 #include "SLMeasureLog.h"
 #include "SLPlaceSaveSubsystem.h"
+#include "SLServices.h"
 #include "SLTestGame.h"
 #include "SLTestListener.h"
 #include "SLTestSaveable.h"
+#include "SLTestStreaming.h"
 #include "SLVehicle.h"
 #include "SLVehicleEntryComponent.h"
 #include "SLVehicleTestRig.h"
@@ -377,7 +380,8 @@ bool FSLSavePowerLossTest::RunTest(const FString& Parameters)
 			break;
 		}
 		const ESLSaveResult ReadResult = Store.Read(Slot, Data);
-		TestTrue(FString::Printf(TEXT("Abbruch an Stelle %d: der alte Stand ist lesbar"), StopAt), (ReadResult == ESLSaveResult::Ok || ReadResult == ESLSaveResult::Restored) && IsSame(Data, 5));
+		const bool bReadable = ReadResult == ESLSaveResult::Ok || ReadResult == ESLSaveResult::Restored;
+		TestTrue(FString::Printf(TEXT("Abbruch an Stelle %d: der alte Stand ist lesbar"), StopAt), bReadable && IsSame(Data, 5));
 	}
 	return true;
 }
@@ -514,6 +518,72 @@ bool FSLSaveUnknownBlockTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("Laden trotz unbekanntem Block"), RunLoad(*Save, FSLSaveSlot::Manual(1)) == ESLSaveResult::Ok);
 	TestEqual(TEXT("Der Block mit neuerer Fassung bleibt unberuehrt"), Newer->Count, NewerCount);
 	TestEqual(TEXT("Der bekannte Block ist geladen"), Known->Count, WantedCount);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FSLSaveWaitWorldTest,
+	"SL.Core.004.WaitWorld",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
+
+bool FSLSaveWaitWorldTest::RunTest(const FString& Parameters)
+{
+	using namespace SLSaveTests;
+
+	constexpr double SaveSec = 1.0;
+
+	const FFolder Folder(TEXT("WaitWorld"));
+	FSLEntryTestRig Rig;
+	if (!Rig.Spawn(*this, FVector(0.0, -250.0, 0.0)))
+	{
+		return false;
+	}
+	UWorld* const World = Rig.GetCar().GetWorld();
+	USLSaveSubsystem* const Save = USLSaveSubsystem::Get(World);
+	if (!TestNotNull(TEXT("Speichersystem"), Save))
+	{
+		return false;
+	}
+	Save->UseFolder(Folder.Path);
+	if (!TestTrue(TEXT("Speichern"), RunSave(*Save, FSLSaveSlot::Manual(1)) == ESLSaveResult::Ok))
+	{
+		return false;
+	}
+	const TStrongObjectPtr<USLTestStreaming> Streaming(NewObject<USLTestStreaming>());
+	Streaming->TakeOver(*World);
+
+	// Solange die Umgebung fehlt, steht das Spiel. Danach läuft es weiter.
+	ESLSaveResult Result = ESLSaveResult::Busy;
+	Save->LoadAsync(FSLSaveSlot::Manual(1), FSLSaveFinished::CreateLambda([&Result](ESLSaveResult InResult) { Result = InResult; }));
+	const double StartSec = FPlatformTime::Seconds();
+	while (FPlatformTime::Seconds() - StartSec < SaveSec)
+	{
+		Save->Step();
+		FPlatformProcess::Sleep(0.001f);
+	}
+	TestTrue(TEXT("Fordert die Umgebung an"), Streaming->RequestCount > 0);
+	TestTrue(TEXT("Wartet auf die Umgebung"), Save->IsBusy() && Result == ESLSaveResult::Busy);
+	TestTrue(TEXT("Das Spiel steht so lange still"), UGameplayStatics::IsGamePaused(World));
+	Streaming->bReady = true;
+	Save->Step();
+	TestTrue(TEXT("Fertig, sobald sie da ist"), !Save->IsBusy() && Result == ESLSaveResult::Ok);
+	TestFalse(TEXT("Das Spiel laeuft weiter"), UGameplayStatics::IsGamePaused(World));
+
+	// Eine Pause, die jemand anders gesetzt hat, bleibt bestehen.
+	UGameplayStatics::SetGamePaused(World, true);
+	TestTrue(TEXT("Laden in der Pause"), RunLoad(*Save, FSLSaveSlot::Manual(1)) == ESLSaveResult::Ok);
+	TestTrue(TEXT("Das Pausenmenue bleibt offen"), UGameplayStatics::IsGamePaused(World));
+	UGameplayStatics::SetGamePaused(World, false);
+
+	// Kommt die Umgebung nie, geht es nach der Frist trotzdem weiter.
+	Streaming->bReady = false;
+	AddExpectedMessagePlain(TEXT("noch nicht ganz geladen"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
+	const double WaitStartSec = FPlatformTime::Seconds();
+	TestTrue(TEXT("Laden ohne Umgebung"), RunLoad(*Save, FSLSaveSlot::Manual(1)) == ESLSaveResult::Ok);
+	const double WaitSec = FPlatformTime::Seconds() - WaitStartSec;
+	TestTrue(FString::Printf(TEXT("Wartet %.1f s, eingestellt sind %.1f s"), WaitSec, Save->GetSettings().MaxWorldWaitSec), FMath::Abs(WaitSec - Save->GetSettings().MaxWorldWaitSec) < 1.0);
+	TestFalse(TEXT("Auch danach laeuft das Spiel"), UGameplayStatics::IsGamePaused(World));
+	USLServices::Get(World)->Unregister<ISLStreaming>(Streaming.Get());
 	return true;
 }
 

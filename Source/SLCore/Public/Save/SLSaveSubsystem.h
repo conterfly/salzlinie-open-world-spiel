@@ -123,7 +123,10 @@ private:
 
 		/** Andere Karte öffnet sich. */
 		Travel,
-		Apply
+		Apply,
+
+		/** Der Stand ist gesetzt, die Umgebung der Figur lädt noch. Das Spiel steht so lange still. */
+		WaitWorld
 	};
 
 	struct FEntry
@@ -160,6 +163,7 @@ private:
 	void StepRead();
 	void StepTravel();
 	void StepApply();
+	void StepWaitWorld();
 
 	/** Zeit, Karte und Spieluhr. */
 	void FillHeader(FSLSaveHeader& OutHeader) const;
@@ -175,6 +179,9 @@ private:
 	/** Leer, wenn die Karte nicht auf dem Datenträger liegt, z. B. in Tests. */
 	FString GetMapName() const;
 	bool HasPlayer() const;
+
+	/** Ist der Umkreis der Figur geladen? Fordert ihn sonst an. */
+	bool IsWorldReady() const;
 
 	void ScheduleAutoSave(double DelaySec);
 	void HandleMission(FGameplayTag Tag, const FInstancedStruct& Payload);
@@ -212,6 +219,9 @@ private:
 
 	TSharedPtr<FSLSavePreview> Preview;
 	TWeakObjectPtr<const UObject> OldWorld;
+
+	/** Das Spiel steht nur wegen WaitWorld still. */
+	bool bPausedByLoad = false;
 	double BeginSec = 0.0;
 	double StageStartSec = 0.0;
 	double StepStartSec = 0.0;

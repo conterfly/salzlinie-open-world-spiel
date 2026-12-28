@@ -6,6 +6,7 @@
 #include "GameFramework/PlayerController.h"
 #include "HAL/PlatformTime.h"
 #include "Interfaces/SLSaveable.h"
+#include "Interfaces/SLStreaming.h"
 #include "Interfaces/SLWorldClock.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/PackageName.h"
@@ -243,6 +244,7 @@ void USLSaveSubsystem::Step()
 	case EStage::Read: StepRead(); break;
 	case EStage::Travel: StepTravel(); break;
 	case EStage::Apply: StepApply(); break;
+	case EStage::WaitWorld: StepWaitWorld(); break;
 	}
 	LongestStepMs = FMath::Max(LongestStepMs, (FPlatformTime::Seconds() - StepStartSec) * 1000.0);
 }
@@ -378,6 +380,32 @@ void USLSaveSubsystem::StepTravel()
 void USLSaveSubsystem::StepApply()
 {
 	ReadAllBlocks(Data);
+	if (IsWorldReady())
+	{
+		Finish(CollectResult);
+		return;
+	}
+	// Noch im selben Bild anhalten, sonst fällt die Figur durch den fehlenden Boden.
+	bPausedByLoad = !UGameplayStatics::IsGamePaused(this) && UGameplayStatics::SetGamePaused(this, true);
+	Stage = EStage::WaitWorld;
+	StageStartSec = FPlatformTime::Seconds();
+	OldWorld = GetWorld();
+}
+
+void USLSaveSubsystem::StepWaitWorld()
+{
+	const bool bSameWorld = GetWorld() == OldWorld.Get();
+	const bool bTooLate = FPlatformTime::Seconds() - StageStartSec > Settings->MaxWorldWaitSec;
+	if (bSameWorld && !bTooLate && !IsWorldReady())
+	{
+		return;
+	}
+	UE_CLOG(bTooLate, LogSLCore, Warning, TEXT("Die Umgebung der Figur ist nach %.0f s noch nicht ganz geladen"), Settings->MaxWorldWaitSec);
+	if (bPausedByLoad && bSameWorld)
+	{
+		UGameplayStatics::SetGamePaused(this, false);
+	}
+	bPausedByLoad = false;
 	Finish(CollectResult);
 }
 
@@ -525,6 +553,18 @@ bool USLSaveSubsystem::HasPlayer() const
 	const UWorld* const World = GetWorld();
 	const APlayerController* const Player = World != nullptr ? World->GetFirstPlayerController() : nullptr;
 	return Player != nullptr && Player->GetPawn() != nullptr;
+}
+
+bool USLSaveSubsystem::IsWorldReady() const
+{
+	if (!HasPlayer())
+	{
+		return true;
+	}
+	const FVector Location = GetWorld()->GetFirstPlayerController()->GetPawn()->GetActorLocation();
+	ISLStreaming* const Streaming = USLServices::Find<ISLStreaming>(this);
+	Streaming->RequestPreload(Location, Settings->WorldRadiusM * 100.0f);
+	return Streaming->IsReady(Location);
 }
 
 void USLSaveSubsystem::AddLock(ESLSaveLock Reason, const UObject& Owner)

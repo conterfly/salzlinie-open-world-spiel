@@ -1,4 +1,4 @@
-// Legt die Inhalte von Modul 007 an: 20 Orte rund um den Straßenblock von L_M1 für sl.Teleport.To.
+// Legt die Inhalte von Modul 007 an: 20 Orte rund um den Straßenblock von Modul 013 für sl.Teleport.To.
 
 #pragma once
 

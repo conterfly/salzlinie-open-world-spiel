@@ -32,7 +32,7 @@ private:
 	/** Modul 005: Vorrang und Zusammenfassen der Ereignisse. */
 	bool CreateEventPolicy();
 
-	/** Modul 007: Orte zum Springen in L_M1. */
+	/** Modul 007: Orte zum Springen. */
 	bool CreateTeleports();
 
 	/** Modul 008: Leistungsgrenzen und Messroute. */
@@ -67,6 +67,9 @@ private:
 
 	/** Modul 050: DA_SeatLayout_Sedan. */
 	bool CreateSeats();
+
+	/** Modul 010: DA_StreamingSettings, drei Stufen Fernmodelle und die Data Layer. */
+	bool CreatePartition();
 
 	/** Legt fehlende Definitionen aus <SourceFolder>/<Klasse>.csv an. */
 	bool ImportDefinitions(const FString& SourceFolder, UClass& Class, const FString& Folder);

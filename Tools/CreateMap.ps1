@@ -1,6 +1,6 @@
 ﻿<#
 .SYNOPSIS
-    Legt die Karte L_M1 mit Gelände, Straßenblock, Beleuchtung und Startplatz an, dazu die Testkarte L_Test_Template.
+    Legt die Spielkarte L_Veyara an, dazu L_M1 und die Testkarten L_Test_Template und L_Test_010.
     Vorhandene Karten bleiben unverändert.
     Exitcode 0 bei Erfolg, 1 bei Fehler. Vorher Tools\CreateAssets.ps1 ausführen und den Editor schließen.
     Braucht eine Grafikkarte, weil Unreal das Gelände auf ihr berechnet.
@@ -64,8 +64,10 @@ try {
     $ProjectFile = Resolve-SLProject -Path $Project
     $EngineRoot = Resolve-SLEngine -Path $Engine
     $Maps = [ordered]@{
+        'SL/World/L_Veyara'                                         = 'sl.Map.CreateWorld'
         'SL/World/L_M1'                                             = 'sl.Map.Create'
         'SL/Core/008_Automatische-Tests/Testkarten/L_Test_Template' = 'sl.Map.CreateTest'
+        'SL/Core/008_Automatische-Tests/Testkarten/L_Test_010'      = 'sl.Map.CreateTrack'
     }
     $AllDone = $true
     foreach ($MapPath in $Maps.Keys) {

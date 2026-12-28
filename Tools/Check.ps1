@@ -15,7 +15,7 @@ param(
     [string]$Engine = $env:SL_ENGINE,
     # .uproject-Datei, Standard ist Salzlinie.uproject
     [string]$Project = '',
-    # Zusätzlich die Tests mit Grafikkarte und die Messflüge, rund 30 min länger. Danach müssen alle Tests aus STATUS.md gelaufen sein.
+    # Zusätzlich die Tests mit Grafikkarte und die Messflüge, rund 90 min länger, davon 30 min Dauerfahrt. Danach müssen alle Tests aus STATUS.md gelaufen sein.
     [switch]$Measure,
     # Startet danach jeden Logiktest so oft und meldet wackelnde Tests. 50 dauert bis zu 2,5 Stunden.
     [ValidateRange(0, 1000)]
@@ -56,12 +56,17 @@ try {
         @{ Name = 'Tests'; Script = 'Test.ps1'; Arguments = @(); Required = $false }
     )
     if ($Measure) {
+        $Steps += @{ Name = 'Fernmodelle bauen'; Script = 'BuildHlods.ps1'; Arguments = @(); Required = $false }
         foreach ($Filter in @('SL.World.013', 'SL.Render.025')) {
             $Steps += @{ Name = "Grafik $Filter"; Script = 'Test.ps1'; Arguments = @('-Filter', $Filter, '-Graphics'); Required = $false }
         }
         foreach ($Filter in @('SL.Render.021.GpuCost', 'SL.Render.025.TexturePool', 'SL.Render.029.ExposureTime', 'SL.Render.029.GpuCost')) {
             $Steps += @{ Name = "Messung $Filter"; Script = 'Test.ps1'; Arguments = @('-Filter', $Filter, '-Game'); Required = $false }
         }
+        foreach ($Filter in @('SL.World.010.Drive250', 'SL.World.010.Preload', 'SL.World.010.UnloadAll', 'SL.World.010.HlodSwap')) {
+            $Steps += @{ Name = "Fahrt $Filter"; Script = 'Test.ps1'; Arguments = @('-Filter', $Filter, '-Game'); Required = $false }
+        }
+        $Steps += @{ Name = 'Dauerfahrt'; Script = 'Test.ps1'; Arguments = @('-Filter', 'SL.World.010.MemoryCap', '-Game', '-TimeoutMinutes', '75'); Required = $false }
         $Steps += @{ Name = 'Leistungsgrenze'; Script = 'Test.ps1'; Arguments = @('-Filter', 'SL.Core.008.PerfRepeat', '-Game', '-Gate'); Required = $false }
     }
     if ($Repeat -gt 0) {

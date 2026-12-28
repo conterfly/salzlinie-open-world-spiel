@@ -123,7 +123,7 @@ bool FSLMeasureFlight::Start()
 	}
 	if (!TActorIterator<ASLSkyRig>(World) || !TActorIterator<ASLPostProcessBase>(World))
 	{
-		Test.AddError(TEXT("In L_M1 fehlt die Beleuchtung. Im Editor sl.Light.Setup ausfuehren und speichern"));
+		Test.AddError(TEXT("In der Karte fehlt die Beleuchtung. Im Editor sl.Light.Setup ausfuehren und speichern"));
 		return false;
 	}
 	Route = USLPerfRoute::Load();

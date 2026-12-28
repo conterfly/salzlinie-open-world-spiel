@@ -169,7 +169,8 @@ function Invoke-SLTool {
 function Invoke-SLCommandlet {
     # Startet ein Editor-Commandlet ohne Fenster. Success gilt nur, wenn die Schlusszeile im Protokoll steht:
     # Ein unbekanntes Commandlet beendet den Editor sonst unbemerkt.
-    param([string]$Engine, [string]$Project, [string]$Name, [string[]]$Arguments = @(), [string]$SummaryPattern)
+    # -Graphics erlaubt dem Commandlet die Grafikkarte, nötig für Fernmodelle.
+    param([string]$Engine, [string]$Project, [string]$Name, [string[]]$Arguments = @(), [string]$SummaryPattern, [switch]$Graphics)
 
     $ProjectFile = Resolve-SLProject -Path $Project
     $EngineRoot = Resolve-SLEngine -Path $Engine
@@ -178,7 +179,7 @@ function Invoke-SLCommandlet {
 
     $LogFile = New-SLLogPath -Path '' -ProjectDir $ProjectFile.DirectoryName -Name $Name
     $AllArguments = @($ProjectFile.FullName, "-run=$Name") + $Arguments +
-        @('-unattended', '-nopause', '-nosplash', '-nullrhi', '-stdout', '-FullStdOutLogOutput')
+        @('-unattended', '-nopause', '-nosplash', $(if ($Graphics) { '-AllowCommandletRendering' } else { '-nullrhi' }), '-stdout', '-FullStdOutLogOutput')
     $Result = Invoke-SLTool -FilePath $EditorExe -LogFile $LogFile -Arguments $AllArguments
 
     $Summary = Get-Content -LiteralPath $LogFile -Encoding UTF8 |
