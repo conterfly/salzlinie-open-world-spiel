@@ -63,6 +63,13 @@ void FSLMeshShape::AddFace(TConstArrayView<FVector> Corners, const FVector& Outw
 		Algo::Reverse(Face.Corners);
 		Face.Normal = -Face.Normal;
 	}
+	if (Painter)
+	{
+		for (const int32 Corner : Face.Corners)
+		{
+			Face.Colors.Add(Painter(Points[Corner]));
+		}
+	}
 	Faces.Add(MoveTemp(Face));
 }
 

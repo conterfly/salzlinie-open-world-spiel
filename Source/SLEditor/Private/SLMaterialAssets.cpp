@@ -2,11 +2,13 @@
 
 #include "Data/SLSurfaceTable.h"
 #include "Engine/Texture2D.h"
+#include "Engine/TextureRenderTarget2D.h"
 #include "Materials/Material.h"
 #include "Materials/MaterialFunction.h"
 #include "Materials/MaterialInstanceConstant.h"
 #include "Materials/MaterialParameterCollection.h"
 #include "SLAssetWriter.h"
+#include "SLGrassTracks.h"
 #include "SLMasterMaterials.h"
 #include "SLMaterialFunctions.h"
 #include "SLMaterialParams.h"
@@ -72,6 +74,20 @@ namespace
 			}
 		}
 		return true;
+	}
+
+	/** Ein Wert je Bildpunkt: die Uhr des letzten Tritts. Läuft an allen Rändern um, siehe FSLGrassTracks. */
+	void SetUpTracks(UTextureRenderTarget2D& Tracks)
+	{
+		Tracks.RenderTargetFormat = RTF_R32f;
+		Tracks.ClearColor = FLinearColor(FSLGrassTracks::Never, 0.0f, 0.0f, 0.0f);
+		Tracks.AddressX = TA_Wrap;
+		Tracks.AddressY = TA_Wrap;
+		// Zwischen „nie“ und „eben“ gibt es nichts zu mischen.
+		Tracks.Filter = TF_Nearest;
+		Tracks.bAutoGenerateMips = false;
+		Tracks.InitAutoFormat(FSLGrassTracks::PixelCount, FSLGrassTracks::PixelCount);
+		Tracks.UpdateResourceImmediate(/*bClearRenderTarget*/ true);
 	}
 
 	bool BuildMasters(FObjectSource Source, const FSLMaterialParts& Parts)
@@ -183,7 +199,17 @@ bool FSLMaterialAssets::Build(FObjectSource Source)
 		return false;
 	}
 
-	const FSLMaterialParts Parts{ *World, *Wetness, *Dirt, *Triplanar, *CastChecked<UTexture>(Color), *CastChecked<UTexture>(Normal), *CastChecked<UTexture>(Orm), *Surfaces };
+	auto* const Tracks = FindOrCreate<UTextureRenderTarget2D>(Source, TrackTextureName, bIsNew);
+	if (Tracks == nullptr)
+	{
+		return false;
+	}
+	if (bIsNew)
+	{
+		SetUpTracks(*Tracks);
+	}
+
+	const FSLMaterialParts Parts{ *World, *Wetness, *Dirt, *Triplanar, *CastChecked<UTexture>(Color), *CastChecked<UTexture>(Normal), *CastChecked<UTexture>(Orm), *Tracks, *Surfaces };
 	return BuildMasters(Source, Parts) && BuildInstances(Source);
 }
 

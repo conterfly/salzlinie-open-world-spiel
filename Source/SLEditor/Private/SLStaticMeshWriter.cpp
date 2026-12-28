@@ -18,6 +18,7 @@ namespace
 		TVertexAttributesRef<FVector3f> Positions = Attributes.GetVertexPositions();
 		TVertexInstanceAttributesRef<FVector3f> Normals = Attributes.GetVertexInstanceNormals();
 		TVertexInstanceAttributesRef<FVector2f> Uvs = Attributes.GetVertexInstanceUVs();
+		TVertexInstanceAttributesRef<FVector4f> Colors = Attributes.GetVertexInstanceColors();
 		TPolygonGroupAttributesRef<FName> SlotNames = Attributes.GetPolygonGroupMaterialSlotNames();
 
 		TArray<FVertexID> Vertices;
@@ -40,11 +41,17 @@ namespace
 		{
 			// Eigene Eckpunkte je Fläche, damit die Kanten hart bleiben.
 			TArray<FVertexInstanceID> Corners;
-			for (const int32 Point : Face.Corners)
+			for (int32 Index = 0; Index < Face.Corners.Num(); ++Index)
 			{
+				const int32 Point = Face.Corners[Index];
 				const FVertexInstanceID Corner = Description.CreateVertexInstance(Vertices[Point]);
 				Normals[Corner] = FVector3f(Face.Normal);
 				Uvs.Set(Corner, 0, FVector2f(FSLMeshShape::GetUv(Shape.Points[Point], Face)));
+				if (Face.Colors.IsValidIndex(Index))
+				{
+					// Der Import speichert linear und wandelt beim Bauen zurück. Im Material kommt genau der Wert aus Colors an.
+					Colors[Corner] = FVector4f(FLinearColor(Face.Colors[Index]));
+				}
 				Corners.Add(Corner);
 			}
 			for (const FSLMeshShape::FTriangle& Triangle : Shape.Triangulate(Face))
@@ -88,7 +95,7 @@ namespace
 	}
 }
 
-bool FSLStaticMeshWriter::Write(UStaticMesh& Mesh, const FSLMeshShape& Shape, FMaterialSource Materials, UPhysicalMaterial* Surface)
+bool FSLStaticMeshWriter::Write(UStaticMesh& Mesh, const FSLMeshShape& Shape, FMaterialSource Materials, UPhysicalMaterial* Surface, bool bFoliage)
 {
 	const TArray<FString> Problems = Shape.FindProblems();
 	if (Shape.Faces.IsEmpty() || !Problems.IsEmpty())
@@ -132,6 +139,7 @@ bool FSLStaticMeshWriter::Write(UStaticMesh& Mesh, const FSLMeshShape& Shape, FM
 	// [PRÜFEN] Get/SetNaniteSettings gibt es seit 5.7.
 	FMeshNaniteSettings Nanite = Mesh.GetNaniteSettings();
 	Nanite.bEnabled = true;
+	Nanite.ShapePreservation = bFoliage ? ENaniteShapePreservation::PreserveArea : ENaniteShapePreservation::None;
 	Mesh.SetNaniteSettings(Nanite);
 
 	Mesh.CreateBodySetup();

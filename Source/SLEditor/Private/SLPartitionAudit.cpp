@@ -7,7 +7,6 @@
 #include "Engine/World.h"
 #include "GameFramework/Actor.h"
 #include "HAL/IConsoleManager.h"
-#include "LandscapeProxy.h"
 #include "Materials/MaterialInterface.h"
 #include "Misc/FileHelper.h"
 #include "Misc/PackageName.h"
@@ -204,8 +203,7 @@ void USLPartitionAudit::CheckActor(const FActorEntry& Actor, const USLStreamingS
 			Add(EFinding::OutsideWorld, FString::Printf(TEXT("%s bei X %.0f m, Y %.0f m"), *Actor.Name, Center.X / 100.0, Center.Y / 100.0));
 		}
 	}
-	// Das Gelände verteilt seine Teile selbst und braucht keinen Eintrag.
-	if (!Actor.bIsSpatiallyLoaded || (Actor.Class != nullptr && Actor.Class->IsChildOf<ALandscapeProxy>()))
+	if (!Actor.bIsSpatiallyLoaded || (Actor.Class != nullptr && FSLPartitionSetup::SplitsItself(*Actor.Class)))
 	{
 		return;
 	}

@@ -37,5 +37,8 @@ public class SLEditor : ModuleRules
 
 		// Gebäude: Static Meshes aus eigenen Formen
 		PrivateDependencyModuleNames.AddRange(new string[] { "MeshDescription", "StaticMeshDescription" });
+
+		// Vegetation: PCG-Graphen anlegen und in die Karte setzen
+		PrivateDependencyModuleNames.Add("PCG");
 	}
 }

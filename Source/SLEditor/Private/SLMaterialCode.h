@@ -94,16 +94,32 @@ float3 FromZ = SurfaceNormal + float3(AlongZ.x, AlongZ.y, 0.0);
 return normalize(FromX * Weights.x + FromY * Weights.y + FromZ * Weights.z);
 )");
 
-	/** Schwanken im Wind in cm. Halme biegen sich von unten an, Bäume neigen sich höchstens um einen festen Anteil ihrer Höhe. Böen ziehen über die Karte. */
+	/**
+	 * Bewegung im Wind in cm, in drei Ebenen aus den Eckfarben: Rot = Stamm, Grün = Ast, Blau = Blatt, Alpha = Takt des Asts.
+	 * Der Stamm neigt sich mit dem Wind, in der stärksten Böe genau um WindTipCm. Äste wippen, Blätter flattern. Böen ziehen als Wellen über die Karte.
+	 */
 	inline const TCHAR* const Sway = TEXT(R"(
 float SpeedMs = length(WindMs.xy);
-float HeightM = max(Position.z - Base.z, 0.0) * 0.01;
 float2 Along = SpeedMs > 0.01 ? WindMs.xy / SpeedMs : float2(1.0, 0.0);
-float Phase = dot(Position.xy, Along) * 0.002 - TimeSec * 1.6;
-float Gust = 0.6 + 0.3 * sin(Phase) + 0.1 * sin(Phase * 3.7 + Position.x * 0.01);
-float LeanCmPerM = min(0.2 * SpeedMs * SpeedMs, 40.0);
-float OffsetCm = LeanCmPerM * HeightM * HeightM / (HeightM + 1.0) * Gust * Flexibility01;
-return float3(Along.x * OffsetCm, Along.y * OffsetCm, 0.0);
+float Beat = Shares.a * 6.2831853;
+float Wave = dot(Position.xy, Along) * 0.0006 - TimeSec * 1.1;
+float Gust = 0.7 + 0.2 * sin(Wave) + 0.1 * sin(Wave * 2.7);
+float TrunkCm = WindTipCm * Shares.r * Gust;
+float BranchCm = 0.4 * WindTipCm * Shares.g * sin(TimeSec * 2.1 + Wave + Beat);
+float LeafCm = 0.2 * min(SpeedMs, 12.0) * Shares.b * sin(TimeSec * 9.0 + Beat * 7.0 + Position.z * 0.05);
+return float3(Along.x * TrunkCm, Along.y * TrunkCm, BranchCm + LeafCm) * SwayShare01;
+)");
+
+	/** Gras unter Füßen und Reifen in cm. Tracks: Mitte des Quadrats, Uhr, Kantenlänge. Rechnet wie FSLGrassTracks::GetBend01. */
+	inline const TCHAR* const Bend = TEXT(R"(
+float2 FromCenter = abs(Position.xy - Tracks.xy);
+if (max(FromCenter.x, FromCenter.y) > Tracks.w * 0.49)
+{
+	return float3(0.0, 0.0, 0.0);
+}
+float PressedAt = Texture2DSampleLevel(TrackMap, TrackMapSampler, frac(Position.xy / Tracks.w), 0).r;
+float Bend01 = saturate(1.0 - (Tracks.z - PressedAt));
+return float3(0.0, 0.0, -0.9 * Bend01 * max(Position.z - Base.z, 0.0));
 )");
 
 	/** Vier Wellen laufen mit dem Wind über tiefes Wasser, Regen macht die Fläche unruhig. Ergebnis: Normale. */

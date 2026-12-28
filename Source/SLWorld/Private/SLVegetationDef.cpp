@@ -1,0 +1,60 @@
+#include "SLVegetationDef.h"
+
+#if WITH_EDITOR
+#include "Misc/DataValidation.h"
+#endif
+
+FSLPlantSpecies USLVegetationDef::MakeSpecies(double StopTrunkCm) const
+{
+	FSLPlantSpecies Kind;
+	Kind.Layer = Layer;
+	switch (Layer)
+	{
+	case ESLPlantLayer::Bush:
+		Kind.Group = ESLPlantGroup::Bush;
+		break;
+	case ESLPlantLayer::Grass:
+		Kind.Group = ESLPlantGroup::Grass;
+		break;
+	case ESLPlantLayer::Cover:
+		Kind.Group = ESLPlantGroup::Cover;
+		break;
+	default:
+		Kind.Group = StopsVehicles(StopTrunkCm) ? ESLPlantGroup::Tree : ESLPlantGroup::ThinTree;
+		break;
+	}
+	Kind.ForestPerHa = ForestPerHaCount;
+	Kind.MeadowPerHa = MeadowPerHaCount;
+	Kind.StreetShare = StreetShareFactor;
+	Kind.MaxSlopeDeg = MaxSlopeDeg;
+	Kind.MinHeightCm = MinHeightM * 100.0;
+	Kind.MaxHeightCm = MaxHeightM * 100.0;
+	Kind.MinMoisture01 = MinMoisture01;
+	Kind.MaxMoisture01 = MaxMoisture01;
+	Kind.MinScale = MinScaleFactor;
+	Kind.MaxScale = MaxScaleFactor;
+	Kind.Mesh = Mesh.ToSoftObjectPath();
+	return Kind;
+}
+
+#if WITH_EDITOR
+EDataValidationResult USLVegetationDef::IsDataValid(FDataValidationContext& Context) const
+{
+	EDataValidationResult Result = Super::IsDataValid(Context);
+	const auto Check = [&Context, &Result](bool bOk, const TCHAR* Problem)
+	{
+		if (!bOk)
+		{
+			Context.AddError(FText::FromString(Problem));
+			Result = EDataValidationResult::Invalid;
+		}
+	};
+	Check(MinHeightM < MaxHeightM, TEXT("MinHeightM muss kleiner sein als MaxHeightM"));
+	Check(MinMoisture01 < MaxMoisture01, TEXT("MinMoisture01 muss kleiner sein als MaxMoisture01"));
+	Check(MinScaleFactor <= MaxScaleFactor, TEXT("MinScaleFactor darf nicht groesser sein als MaxScaleFactor"));
+	Check((Layer == ESLPlantLayer::Tree) == (TrunkCm > 0.0f), TEXT("TrunkCm: Baeume brauchen einen Stamm, alles andere hat keinen"));
+	Check(Layer == ESLPlantLayer::Tree || StreetShareFactor == 0.0f, TEXT("StreetShareFactor: Nur Baeume stehen an der Strasse"));
+	Check(ForestPerHaCount > 0.0f || MeadowPerHaCount > 0.0f || StreetShareFactor > 0.0f, TEXT("Die Art waechst nirgends: Wald, Wiese und Strasse sind 0"));
+	return Result;
+}
+#endif

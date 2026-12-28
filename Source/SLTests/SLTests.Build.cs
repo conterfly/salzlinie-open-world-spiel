@@ -15,6 +15,9 @@ public class SLTests : ModuleRules
 		// Grafikspeicher bei Messfahrten, Klassen des Geländes im Kartentest
 		PrivateDependencyModuleNames.AddRange(new string[] { "Landscape", "RHI" });
 
+		// Vegetation: Graphen prüfen
+		PrivateDependencyModuleNames.Add("PCG");
+
 		// IPluginManager für den Plugin-Test
 		PrivateDependencyModuleNames.Add("Projects");
 

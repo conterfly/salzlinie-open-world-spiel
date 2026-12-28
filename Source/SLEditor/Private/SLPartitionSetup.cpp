@@ -4,6 +4,7 @@
 #include "Editor.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "Grid/PCGPartitionActor.h"
 #include "HAL/IConsoleManager.h"
 #include "Landscape.h"
 #include "LandscapeInfo.h"
@@ -171,14 +172,18 @@ bool FSLPartitionSetup::AddDataLayers(UWorld& World, TConstArrayView<UDataLayerA
 	return true;
 }
 
+bool FSLPartitionSetup::SplitsItself(const UClass& Class)
+{
+	return Class.IsChildOf<ALandscapeProxy>() || Class.IsChildOf<APCGPartitionActor>();
+}
+
 int32 FSLPartitionSetup::AssignActors(UWorld& World, const USLStreamingSettings& Settings)
 {
 	int32 ChangedCount = 0;
 	for (TActorIterator<AActor> It(&World); It; ++It)
 	{
 		AActor& Actor = **It;
-		// Das Gelände verteilt seine Teile selbst, sie laden im ersten Raster.
-		if (!Actor.GetIsSpatiallyLoaded() || !Actor.IsPackageExternal() || !Actor.GetRuntimeGrid().IsNone() || Actor.IsA<ALandscapeProxy>())
+		if (!Actor.GetIsSpatiallyLoaded() || !Actor.IsPackageExternal() || !Actor.GetRuntimeGrid().IsNone() || SplitsItself(*Actor.GetClass()))
 		{
 			continue;
 		}

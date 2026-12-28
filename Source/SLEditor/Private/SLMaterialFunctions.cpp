@@ -10,6 +10,8 @@
 #include "Materials/MaterialParameterCollection.h"
 #include "SLMaterialCode.h"
 #include "SLMaterialGraph.h"
+#include "SLMaterialParams.h"
+#include "SLWind.h"
 
 namespace
 {
@@ -70,7 +72,13 @@ void FSLMaterialFunctions::FillWorldParams(UMaterialParameterCollection& Collect
 	FCollectionVectorParameter& Wind = Collection.VectorParameters.AddDefaulted_GetRef();
 	Wind.ParameterName = SLWorldParams::WindMs;
 	// Schwacher Wind vom Meer, bis das Wetter (Modul 023) ihn vorgibt.
-	Wind.DefaultValue = FLinearColor(0.0f, -2.0f, 0.0f);
+	const FVector DefaultWindMs(0.0, -2.0, 0.0);
+	Wind.DefaultValue = FLinearColor(DefaultWindMs);
+	AddScalar(SLWorldParams::WindTipCm, static_cast<float>(FSLWind::GetTipCm(DefaultWindMs.Size2D())));
+	// Ohne Spiel liegt das Quadrat weit weg, im Editor steht deshalb alles Gras.
+	FCollectionVectorParameter& Tracks = Collection.VectorParameters.AddDefaulted_GetRef();
+	Tracks.ParameterName = SLWorldParams::GrassTracks;
+	Tracks.DefaultValue = FLinearColor(1.0e9f, 1.0e9f, 0.0f, 4000.0f);
 	Collection.PostEditChange();
 }
 

@@ -53,6 +53,7 @@ try {
         @{ Name = 'Bauen'; Script = 'Build.ps1'; Arguments = @(); Required = $true }
         @{ Name = 'Assets anlegen'; Script = 'CreateAssets.ps1'; Arguments = @(); Required = $true }
         @{ Name = 'Karten anlegen'; Script = 'CreateMap.ps1'; Arguments = @(); Required = $false }
+        @{ Name = 'Pflanzen setzen'; Script = 'BuildVegetation.ps1'; Arguments = @('-IfNeeded'); Required = $false }
         @{ Name = 'Tests'; Script = 'Test.ps1'; Arguments = @(); Required = $false }
     )
     if ($Measure) {
@@ -60,7 +61,7 @@ try {
         foreach ($Filter in @('SL.World.013', 'SL.Render.025')) {
             $Steps += @{ Name = "Grafik $Filter"; Script = 'Test.ps1'; Arguments = @('-Filter', $Filter, '-Graphics'); Required = $false }
         }
-        foreach ($Filter in @('SL.Render.021.GpuCost', 'SL.Render.025.TexturePool', 'SL.Render.029.ExposureTime', 'SL.Render.029.GpuCost')) {
+        foreach ($Filter in @('SL.World.015.GpuCost', 'SL.Render.021.GpuCost', 'SL.Render.025.TexturePool', 'SL.Render.029.ExposureTime', 'SL.Render.029.GpuCost')) {
             $Steps += @{ Name = "Messung $Filter"; Script = 'Test.ps1'; Arguments = @('-Filter', $Filter, '-Game'); Required = $false }
         }
         foreach ($Filter in @('SL.World.010.Drive250', 'SL.World.010.Preload', 'SL.World.010.UnloadAll', 'SL.World.010.HlodSwap')) {

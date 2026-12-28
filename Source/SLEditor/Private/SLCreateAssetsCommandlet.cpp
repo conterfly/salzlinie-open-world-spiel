@@ -36,6 +36,8 @@
 #include "SLSeatAssets.h"
 #include "SLTeleportTable.h"
 #include "SLTerrainAssets.h"
+#include "SLVegetationAssets.h"
+#include "SLVegetationDef.h"
 #include "SLVehicleAssets.h"
 #include "UObject/Package.h"
 
@@ -54,8 +56,8 @@ int32 USLCreateAssetsCommandlet::Main(const FString& Params)
 	ExistingCount = 0;
 
 	const bool bBuilt = CreateClockSettings() && CreateSaveSettings() && CreateEventPolicy() && CreateTeleports() && CreatePerfAssets() && CreateInput() && CreateDefinitions()
-		&& CreateTerrain() && CreateMaterials() && CreateBuildings() && CreateRoads() && CreateLight() && CreateCamera() && CreateCharacter() && CreateVehicle()
-		&& CreateSeats() && CreatePartition();
+		&& CreateTerrain() && CreateMaterials() && CreateBuildings() && CreateRoads() && CreateVegetation() && CreateLight() && CreateCamera() && CreateCharacter()
+		&& CreateVehicle() && CreateSeats() && CreatePartition();
 	if (!bBuilt || !SaveCreated())
 	{
 		UE_LOG(LogSLEditor, Error, TEXT("Assets nicht vollstaendig angelegt"));
@@ -197,6 +199,15 @@ bool USLCreateAssetsCommandlet::CreateRoads()
 		&& FSLRoadAssets::Build(
 			[this, &Folder](UClass* Class, const FString& Name, bool& bOutFill) { return FindOrCreate(Folder, Class, Name, bOutFill); },
 			[this, &Folder](UClass* ParentClass, const FString& Name) { return FindOrCreateBlueprint(Folder, ParentClass, Name); });
+}
+
+bool USLCreateAssetsCommandlet::CreateVegetation()
+{
+	// Erst die Meshes, dann die Arten aus der CSV-Datei, sie verweisen darauf. Die Graphen brauchen beides.
+	const FString Folder = FSLVegetationAssets::GetFolder();
+	const auto Source = [this, &Folder](UClass* Class, const FString& Name, bool& bOutFill) { return FindOrCreate(Folder, Class, Name, bOutFill); };
+	return FSLVegetationAssets::BuildMeshes(Source) && ImportDefinitions(TEXT("SourceData/015_Vegetation"), *USLVegetationDef::StaticClass(), Folder)
+		&& FSLVegetationAssets::BuildSettings(Source);
 }
 
 bool USLCreateAssetsCommandlet::CreateLight()

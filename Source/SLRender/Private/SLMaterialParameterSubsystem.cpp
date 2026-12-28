@@ -6,6 +6,7 @@
 #include "Materials/MaterialParameterCollectionInstance.h"
 #include "Misc/PackageName.h"
 #include "SLLog.h"
+#include "SLWind.h"
 
 void USLMaterialParameterSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
@@ -53,7 +54,18 @@ void USLMaterialParameterSubsystem::SetWind(const FVector& WindMs)
 	if (UMaterialParameterCollectionInstance* const Instance = GetInstance())
 	{
 		Instance->SetVectorParameterValue(SLWorldParams::WindMs, FLinearColor(WindMs));
+		Instance->SetScalarParameterValue(SLWorldParams::WindTipCm, static_cast<float>(FSLWind::GetTipCm(WindMs.Size2D())));
 	}
+}
+
+double USLMaterialParameterSubsystem::GetWindTipCm() const
+{
+	float TipCm = 0.0f;
+	if (const UMaterialParameterCollectionInstance* const Instance = GetInstance())
+	{
+		Instance->GetScalarParameterValue(SLWorldParams::WindTipCm, TipCm);
+	}
+	return TipCm;
 }
 
 void USLMaterialParameterSubsystem::SetObjectState(UPrimitiveComponent& Component, ESLSurfaceState State, float Value01)

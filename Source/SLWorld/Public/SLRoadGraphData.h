@@ -53,6 +53,10 @@ struct FSLRoadLane
 	UPROPERTY()
 	float WidthCm = 0.0f;
 
+	/** Vom Rand der äußersten Spur bis zum Ende von Parkstreifen, Standstreifen und Gehweg. Dahinter darf etwas wachsen. */
+	UPROPERTY()
+	float SideWidthCm = 0.0f;
+
 	/** Ampelphase, INDEX_NONE ohne Ampel. */
 	UPROPERTY()
 	int32 Phase = INDEX_NONE;

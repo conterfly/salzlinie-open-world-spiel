@@ -1,5 +1,5 @@
 // Legt die Karten L_M1 und L_Veyara an und füllt sie mit Gelände (009), Baublöcken (013) und Beleuchtung (021).
-// L_M1 hat einen Block und ist immer ganz geladen. L_Veyara ist die Karte des Spiels: Sie lädt nach (010) und hat ein Straßennetz (011).
+// L_M1 hat einen Block und ist immer ganz geladen. L_Veyara ist die Karte des Spiels: Sie lädt nach (010), hat ein Straßennetz (011) und Pflanzen (015).
 //
 // Konsolenbefehle im Editor: sl.Map.Create und sl.Map.CreateWorld
 // Mit dem Zusatz Quit beendet sich der Editor danach selbst, so ruft ihn Tools/CreateMap.ps1 auf.

@@ -15,6 +15,9 @@ struct SLEDITOR_API FSLMaterialAssets
 
 	static FString GetFolder() { return TEXT("/Game/SL/Render/025_Materialien"); }
 
+	/** Render Target mit den Spuren im Gras, gefüllt von USLFoliageInteractionSubsystem. */
+	static constexpr const TCHAR* TrackTextureName = TEXT("RT_GrassTracks");
+
 	/** Braucht DA_SurfaceTable aus FSLTerrainAssets::Build. false mit Log-Fehler, wenn etwas nicht anlegbar ist. */
 	static bool Build(FObjectSource Source);
 

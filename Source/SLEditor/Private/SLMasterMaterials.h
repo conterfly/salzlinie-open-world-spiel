@@ -23,6 +23,9 @@ struct FSLMaterialParts
 	UTexture& Normal;
 	UTexture& Orm;
 
+	/** RT_GrassTracks: wo zuletzt jemand ins Gras getreten ist. */
+	UTexture& Tracks;
+
 	/** Farben der Bodenebenen von M_Landscape. */
 	const USLSurfaceTable& Surfaces;
 };

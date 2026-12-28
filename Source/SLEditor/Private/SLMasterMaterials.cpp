@@ -7,13 +7,14 @@
 #include "Materials/MaterialExpressionLandscapeLayerBlend.h"
 #include "Materials/MaterialExpressionLandscapeLayerCoords.h"
 #include "Materials/MaterialExpressionMaterialFunctionCall.h"
-#include "Materials/MaterialExpressionObjectPositionWS.h"
 #include "Materials/MaterialExpressionPerInstanceCustomData.h"
 #include "Materials/MaterialExpressionPixelDepth.h"
 #include "Materials/MaterialExpressionSubstrate.h"
 #include "Materials/MaterialExpressionTextureCoordinate.h"
 #include "Materials/MaterialExpressionTime.h"
 #include "Materials/MaterialExpressionTransform.h"
+#include "Materials/MaterialExpressionTransformPosition.h"
+#include "Materials/MaterialExpressionVertexColor.h"
 #include "Materials/MaterialExpressionWorldPosition.h"
 #include "SLLog.h"
 #include "SLMaterialCode.h"
@@ -346,6 +347,20 @@ namespace
 		ConnectSurface(Graph, Slab, Surface);
 	}
 
+	/** Fußpunkt der einzelnen Pflanze in der Welt, auch wenn Tausende in einer Komponente stecken. */
+	FSLPin AddPivot(FSLMaterialGraph& Graph)
+	{
+		auto* const Node = Graph.Add<UMaterialExpressionTransformPosition>();
+		if (Node != nullptr)
+		{
+			Node->TransformSourceType = TRANSFORMPOSSOURCE_Instance;
+			Node->TransformType = TRANSFORMPOSSOURCE_World;
+			const FSLPin Zero = Graph.Constant(0.0f);
+			Graph.Link(Node->Input, Graph.Append(Graph.Append(Zero, Zero), Zero));
+		}
+		return Node;
+	}
+
 	void BuildFoliage(FSLMaterialGraph& Graph, const FSLMaterialParts& Parts)
 	{
 		FLook Look;
@@ -360,17 +375,26 @@ namespace
 		if (Slab != nullptr)
 		{
 			Slab->SubSurfaceType = MSS_TwoSidedWrap;
-			Graph.Link(Slab->SSSMFP, AddFreePath(Graph, Graph.AddVector(TEXT("LeafLight"), FLinearColor(0.35f, 0.5f, 0.1f))));
+			Graph.Link(Slab->SSSMFP, AddFreePath(Graph, Graph.AddVector(SLMaterialParams::LeafLight, FLinearColor(0.35f, 0.5f, 0.1f))));
 		}
 		ConnectSurface(Graph, Slab, Surface);
 		Graph.Connect(Surface.Alpha, MP_OpacityMask);
-		Graph.Connect(Graph.AddCode(TEXT("Schwanken im Wind"), SLMaterialCode::Sway, CMOT_Float3,
+
+		// Vom Knoten für Eckfarben: 0 = RGB, 4 = Alpha
+		UMaterialExpression* const Colors = Graph.Add<UMaterialExpressionVertexColor>();
+		UMaterialExpression* const Position = Graph.Add<UMaterialExpressionWorldPosition>();
+		const FSLPin Sway = Graph.AddCode(TEXT("Schwanken im Wind"), SLMaterialCode::Sway, CMOT_Float3,
 		{
-			{ TEXT("Position"), Graph.Add<UMaterialExpressionWorldPosition>() }, { TEXT("Base"), Graph.Add<UMaterialExpressionObjectPositionWS>() },
-			{ TEXT("WindMs"), Graph.AddWorldParam(Parts.World, SLWorldParams::WindMs) }, { TEXT("TimeSec"), Graph.Add<UMaterialExpressionTime>() },
-			// 0,2 passt zu Bäumen, Gras braucht etwa 1.
-			{ TEXT("Flexibility01"), Graph.AddScalar(TEXT("Flexibility01"), 0.2f) }
-		}), MP_WorldPositionOffset);
+			{ TEXT("Position"), Position }, { TEXT("Shares"), Graph.Append(FSLPin(Colors, 0), FSLPin(Colors, 4)) },
+			{ TEXT("WindMs"), Graph.AddWorldParam(Parts.World, SLWorldParams::WindMs) }, { TEXT("WindTipCm"), Graph.AddWorldParam(Parts.World, SLWorldParams::WindTipCm) },
+			{ TEXT("TimeSec"), Graph.Add<UMaterialExpressionTime>() }, { TEXT("SwayShare01"), Graph.AddScalar(SLMaterialParams::SwayShare01, 1.0f) }
+		});
+		const FSLPin Bend = Graph.AddCode(TEXT("Spuren im Gras"), SLMaterialCode::Bend, CMOT_Float3,
+		{
+			{ TEXT("Position"), Position }, { TEXT("Base"), AddPivot(Graph) },
+			{ TEXT("Tracks"), Graph.AddWorldParam(Parts.World, SLWorldParams::GrassTracks) }, { TEXT("TrackMap"), Graph.AddTextureObject(SLMaterialParams::TrackMap, Parts.Tracks) }
+		});
+		Graph.Connect(Graph.AddSwitch(SLMaterialParams::UseTracks, Graph.Sum(Sway, Bend), Sway), MP_WorldPositionOffset);
 	}
 
 	/** Je Oberfläche eine Ebene mit eigenen Texturen und eigener Farbe, z. B. Asphalt_BaseColor und Asphalt_Color. */

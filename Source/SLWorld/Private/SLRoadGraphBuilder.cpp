@@ -1,6 +1,7 @@
 #include "SLRoadGraphBuilder.h"
 
 #include "SLJunctionShape.h"
+#include "SLRoadMeshBuilder.h"
 #include "SLRoadPath.h"
 
 namespace
@@ -51,7 +52,7 @@ namespace
 		FSLRoadGraphData Data;
 
 	private:
-		int32 AddLane(const TArray<FVector>& Points, double SpeedKmh, const FSLRoadProfile& Profile);
+		int32 AddLane(const TArray<FVector>& Points, double SpeedKmh, const FSLRoadProfile& Profile, double SideWidthCm);
 		int32 AddEdge(const FSLRoadRecord& Road, const FSLRoadPath& Path, bool bForward);
 		void AddTurn(int32 FromEdge, int32 ToEdge, int32 FromLane, int32 ToLane, int32 Connector, double DelaySec);
 		void AddEnd(const FSLRoadSocket& Socket, int32 InEdge, int32 OutEdge);
@@ -88,7 +89,13 @@ namespace
 		return Socket;
 	}
 
-	int32 FBuilder::AddLane(const TArray<FVector>& Points, double SpeedKmh, const FSLRoadProfile& Profile)
+	/** Alles neben der äußersten Spur, was noch zur Straße gehört. */
+	double GetSideWidthCm(const FSLRoadProfile& Profile, double EdgeCm)
+	{
+		return Profile.ParkingWidthCm + Profile.ShoulderWidthCm + EdgeCm;
+	}
+
+	int32 FBuilder::AddLane(const TArray<FVector>& Points, double SpeedKmh, const FSLRoadProfile& Profile, double SideWidthCm)
 	{
 		FSLRoadLane& Lane = Data.Lanes.AddDefaulted_GetRef();
 		const TArray<FVector> Simple = FSLRoadGraphBuilder::Simplify(Points, Rules.LaneErrorCm);
@@ -101,6 +108,7 @@ namespace
 		Lane.LengthCm = static_cast<float>(GetLineLength(Simple));
 		Lane.SpeedKmh = static_cast<float>(SpeedKmh);
 		Lane.WidthCm = static_cast<float>(Profile.LaneWidthCm);
+		Lane.SideWidthCm = static_cast<float>(SideWidthCm);
 		Lane.Uses = Profile.Uses;
 		NextByLane.AddDefaulted();
 		YieldsByLane.AddDefaulted();
@@ -112,10 +120,11 @@ namespace
 		const int32 Edge = Data.Edges.AddDefaulted();
 		TurnsByEdge.AddDefaulted();
 		const int32 FirstLane = Data.Lanes.Num();
+		const double EdgeCm = FMath::Max(USLRoadMeshBuilder::GetEdgeWidthCm(Road.LeftEdge), USLRoadMeshBuilder::GetEdgeWidthCm(Road.RightEdge));
 		for (int32 Index = 0; Index < Road.Profile.LaneCount; ++Index)
 		{
 			const int32 ProfileLane = bForward ? Index : Road.Profile.LaneCount + Index;
-			const int32 Lane = AddLane(Path.GetLine(Road.Profile.GetLaneOffsetCm(ProfileLane), !bForward), Road.Profile.SpeedKmh, Road.Profile);
+			const int32 Lane = AddLane(Path.GetLine(Road.Profile.GetLaneOffsetCm(ProfileLane), !bForward), Road.Profile.SpeedKmh, Road.Profile, GetSideWidthCm(Road.Profile, EdgeCm));
 			Data.Lanes[Lane].Edge = Edge;
 		}
 		FSLRoadEdge& New = Data.Edges[Edge];
@@ -269,7 +278,8 @@ namespace
 			const FSLRoadProfile& Profile = Junction.Arms[Lane.FromArm].Profile;
 			const bool bStraight = Lane.Turn == ESLTurn::Straight;
 			const double SpeedKmh = FMath::Min(Profile.SpeedKmh, bStraight ? Junction.Arms[Lane.ToArm].Profile.SpeedKmh : Rules.TurnSpeedKmh);
-			const int32 Connector = AddLane(Lane.Points, SpeedKmh, Profile);
+			// An den Ecken liegt fast immer ein Gehweg, einzeln nachzusehen lohnt sich nicht.
+			const int32 Connector = AddLane(Lane.Points, SpeedKmh, Profile, GetSideWidthCm(Profile, USLRoadMeshBuilder::GetEdgeWidthCm(ESLRoadEdge::Sidewalk)));
 			Data.Lanes[Connector].Node = Node;
 			Data.Lanes[Connector].Phase = Junction.bHasLights ? Shape.Arms[Lane.FromArm].Phase : INDEX_NONE;
 			LaneNumbers[Index] = Connector;

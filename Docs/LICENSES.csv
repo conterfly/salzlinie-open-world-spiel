@@ -6,3 +6,4 @@ SourceData/021_Beleuchtung/SLLightCurve.csv;eigene Erstellung, per Skript erzeug
 Texturen aus SourceData/025_Materialien/SLTextureSets.csv (49 Texturen T_*) und Mastermaterialien;eigene Erstellung, per Code erzeugt (FSLTextureMaker, FSLMasterMaterials);Projekteigentum;–;2026-12-26
 Gelände und Bauplan von L_Veyara aus SourceArt/011_Strassennetz und SourceData/011_Strassennetz (2 Bilder, 5 Tabellen);eigene Erstellung, per Skript erzeugt (make_veyara.py);Projekteigentum;–;2026-12-28
 Straßen, Kreuzungen und Ampeln (SM_TrafficLight, SM_TrafficLamp, MI_Lamp_*, Straßen-Meshes in L_Veyara);eigene Erstellung, per Code erzeugt (FSLRoadMeshBuilder, FSLRoadAssets);Projekteigentum;–;2026-12-28
+Pflanzen SM_Veg_*, Baumscheibe SM_TreePit und MI_Veg_* aus SourceData/015_Vegetation (24 Arten, 27 Materialien);eigene Erstellung, per Code erzeugt (FSLPlantShapes, FSLVegetationAssets);Projekteigentum;–;2026-12-28

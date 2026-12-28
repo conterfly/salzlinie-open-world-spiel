@@ -24,6 +24,7 @@
 #include "FileHelpers.h"
 #include "HAL/FileManager.h"
 #include "GameFramework/PlayerStart.h"
+#include "Grid/PCGPartitionActor.h"
 #include "LandscapeProxy.h"
 #include "LandscapeStreamingProxy.h"
 #include "Misc/PackageName.h"
@@ -242,6 +243,8 @@ bool FSLStreamingRulesTest::RunTest(const FString& Parameters)
 	Actors.Add(MakeEntry(TEXT("Vergessen"), FVector(50.0, 900.0, 0.0), 5.0, TEXT("")));
 	Actors.Add(MakeEntry(TEXT("Gelaende"), FVector(50.0, 900.0, 0.0), 200.0, TEXT("")));
 	Actors.Last().Class = ALandscapeStreamingProxy::StaticClass();
+	Actors.Add(MakeEntry(TEXT("Wald"), FVector(300.0, 900.0, 0.0), 256.0, TEXT("")));
+	Actors.Last().Class = APCGPartitionActor::StaticClass();
 	Actors.Add(MakeEntry(TEXT("Insel"), FVector(7600.0, 0.0, 0.0), 5.0, TEXT("Small")));
 	Actors.Add(MakeEntry(TEXT("Himmel"), FVector::ZeroVector, 5.0, TEXT("")));
 	Actors.Last().bIsSpatiallyLoaded = false;

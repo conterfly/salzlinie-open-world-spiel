@@ -25,6 +25,12 @@ namespace SLWorldParams
 
 	/** Windgeschwindigkeit in m/s, XYZ in Weltachsen. */
 	inline constexpr const TCHAR* WindMs = TEXT("WindMs");
+
+	/** So weit neigt sich die Spitze eines Baums in einer Böe, in cm. Kommt mit WindMs aus FSLWind. */
+	inline constexpr const TCHAR* WindTipCm = TEXT("WindTipCm");
+
+	/** Spuren im Gras: Mitte des Quadrats (cm, XY), Uhr und Kantenlänge (cm). Schreibt USLFoliageInteractionSubsystem. */
+	inline constexpr const TCHAR* GrassTracks = TEXT("GrassTracks");
 }
 
 /** Parameter der Mastermaterialien, je Instanz einstellbar. */
@@ -63,6 +69,17 @@ namespace SLMaterialParams
 	inline constexpr const TCHAR* LitShare01 = TEXT("LitShare01");
 	inline constexpr const TCHAR* LitBrightness = TEXT("LitBrightness");
 	inline constexpr const TCHAR* DayBrightness01 = TEXT("DayBrightness01");
+
+	// Pflanzen (M_Foliage)
+	/** Bewegung im Vergleich zu einem Baum. 1 = Baum, Gras und Büsche weniger. */
+	inline constexpr const TCHAR* SwayShare01 = TEXT("SwayShare01");
+
+	/** Farbe des Lichts, das von hinten durch ein Blatt scheint. */
+	inline constexpr const TCHAR* LeafLight = TEXT("LeafLight");
+
+	/** Weicht Figuren und Autos aus. Nur für Gras, kostet eine Textur im Vertex Shader. */
+	inline constexpr const TCHAR* UseTracks = TEXT("UseTracks");
+	inline constexpr const TCHAR* TrackMap = TEXT("TrackMap");
 
 	// Autolack (M_CarPaint)
 	inline constexpr const TCHAR* FlakeDensity01 = TEXT("FlakeDensity01");

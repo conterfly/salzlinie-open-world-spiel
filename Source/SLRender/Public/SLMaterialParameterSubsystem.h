@@ -34,8 +34,11 @@ public:
 	/** Uhrzeit in Stunden, auch über 24 hinaus. */
 	void SetTimeOfDay(double Hour);
 
-	/** Windgeschwindigkeit in m/s. */
+	/** Windgeschwindigkeit in m/s, für Pflanzen, Wasser und Stoffe. Setzt auch, wie weit sich Bäume neigen (FSLWind). */
 	void SetWind(const FVector& WindMs);
+
+	/** So weit neigt sich die Spitze eines Baums gerade, ohne MPC_World 0. */
+	double GetWindTipCm() const;
 
 	/** Gilt nur für dieses Objekt, 0 bis 1. Bei Instanced Static Meshes für alle Instanzen zusammen. */
 	static void SetObjectState(UPrimitiveComponent& Component, ESLSurfaceState State, float Value01);

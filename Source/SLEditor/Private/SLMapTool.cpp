@@ -36,6 +36,7 @@
 #include "SLSkyRig.h"
 #include "SLStreamingSettings.h"
 #include "SLStreetBlock.h"
+#include "SLVegetationTool.h"
 #include "UObject/WeakObjectPtrTemplates.h"
 #include "WorldPartition/WorldPartition.h"
 
@@ -188,7 +189,8 @@ bool USLMapTool::FillWorld(UWorld& World, const USLStreamingSettings& Streaming,
 	}
 	BuildLandscapeNanite(World);
 
-	if (!USLRoadTool::PlaceBlocks(World, *Plan, OutProblem) || !AddLightAndStart(World, OutProblem))
+	// Pflanzen zuletzt: Sie sparen Straßen und Gebäude aus.
+	if (!USLRoadTool::PlaceBlocks(World, *Plan, OutProblem) || !AddLightAndStart(World, OutProblem) || !USLVegetationTool::Place(World, OutProblem))
 	{
 		return false;
 	}

@@ -56,6 +56,9 @@ private:
 	/** Modul 011: fünf DA_RoadType_*, DA_RoadSettings, Ampel und die Blueprints der Straßen. */
 	bool CreateRoads();
 
+	/** SM_Veg_*, DA_Veg_*, DA_VegetationSettings und PCG_* (Modul 015). Braucht die Materialien aus 025. */
+	bool CreateVegetation();
+
 	/** Modul 021: DA_LightSettings und BP_SkyRig. */
 	bool CreateLight();
 

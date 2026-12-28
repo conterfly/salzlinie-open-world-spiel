@@ -14,6 +14,10 @@ public class SLWorld : ModuleRules
 		// Öffentlich, weil EPhysicalSurface in SLSurfaceTypes.h vorkommt.
 		PublicDependencyModuleNames.Add("PhysicsCore");
 
+		// Vegetation: Der Verteiler ist ein PCG-Knoten, die Spuren im Gras gehen direkt in ein Render Target.
+		PublicDependencyModuleNames.Add("PCG");
+		PrivateDependencyModuleNames.AddRange(new string[] { "RenderCore", "RHI" });
+
 		if (Target.bBuildEditor)
 		{
 			// Straßen entstehen nur im Editor (Modul 011), im Spiel liegen fertige Meshes in der Karte.

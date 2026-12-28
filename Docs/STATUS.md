@@ -24,7 +24,7 @@ Nr | Status | Tests bestanden | GPU ms | CPU ms | VRAM MB | RAM MB | Datum
 008 | ungeprüft | 0/5 | – | – | – | – | –
 010 | ungeprüft | 0/6 | – | – | – | – | –
 011 | ungeprüft | 0/6 | – | – | – | – | –
-015 | offen | 0/6 | – | – | – | – | –
+015 | ungeprüft | 0/6 | – | – | – | – | –
 022 | offen | 0/6 | – | – | – | – | –
 023 | offen | 0/6 | – | – | – | – | –
 026 | offen | 0/6 | – | – | – | – | –
@@ -269,6 +269,18 @@ Datum | Modul | Änderung | betroffene Module
 2026-12-28 | 011 | USLBlockTool::Place und ASLStreetBlock: neu `bWithRoad`. Ohne Fahrbahn bringt der Block nur Hof und Gehweg mit, die Straßen kommen aus 011. L_M1 und L_Test_010 bleiben, wie sie waren | 012, 013
 2026-12-28 | 011 | `sl.Map.ApplyGrids`: Angehängte Actors bekommen das Raster ihres Trägers, z. B. Ampeln das der Kreuzung. HLOD wird nur noch ausgeschaltet, nie wieder ein, Ampeln haben von sich aus keins | 010, 012, 027
 2026-12-28 | 011 | Konsole: im Editor `sl.Road.Rebuild`, `sl.Road.Check` und `sl.Road.FitTerrain` | –
+2026-12-28 | 015 | Neue Definition USLVegetationDef (Domäne Veg) mit 24 Arten DA_Veg_* in /Game/SL/World/015_Vegetation, dazu DA_VegetationSettings und die Graphen PCG_Forest, PCG_Meadow und PCG_StreetTrees. Werte ändern in SourceData/015_Vegetation: SLVegetationDef.csv (Standort und Dichte), SLPlantShapes.csv (Form), SLPlantLooks.csv (Farbe) | 012, 027
+2026-12-28 | 015 | Neuer PCG-Knoten „SL Plants“ (USLPlantScatterSettings): verteilt Pflanzen nach denselben Regeln wie FSLPlantScatter, liest das Gelände und spart Straßen und Bauteile aus. Neue Bauteile auf ASLPartActor werden von selbst ausgespart | 012, 013, 014
+2026-12-28 | 015 | FSLRoadLane: neu `SideWidthCm` (Rand neben der Spur samt Gehweg oder Bankett). Damit weiß die Pflanzung, wo die Straße aufhört | 011, 056
+2026-12-28 | 015 | Tools/BuildVegetation.ps1 setzt Bäume, Büsche und Straßenbäume in L_Veyara. `Pruefen.bat` ruft es nach den Karten auf. Nach Änderungen an Straßen oder Gelände erneut starten, danach Tools/BuildHlods.ps1 | 010, 011, 012
+2026-12-28 | 015 | USLMapTool::FillWorld stellt drei PCG-Volumen auf (Befehl `sl.Vegetation.Place`). L_Veyara bekommt sie beim Anlegen, L_M1 bleibt ohne Pflanzen | 011, 012
+2026-12-28 | 015 | MPC_World: neu `WindTipCm` (Ausschlag einer Baumspitze) und `GrassTracks` (Lage und Uhr der Spuren im Gras). FSLWind rechnet m/s in cm um: 10 m/s sind 15 cm, 25 m/s sind 60 cm. USLMaterialParameterSubsystem: neu `GetWindTipCm()` | 023, 025
+2026-12-28 | 015 | M_Foliage: Wind in drei Ebenen aus den Eckfarben (Rot Stamm, Grün Ast, Blau Blatt, Alpha Takt). `SwayShare01` ersetzt `Flexibility01`, neu ist der Schalter `UseTracks` für Gras | 025, 012
+2026-12-28 | 015 | Neue Textur RT_GrassTracks (1.024 x 1.024 px, eine Zahl je Bildpunkt) für 40 x 40 m rund um die Kamera. Beschrieben von USLFoliageInteractionSubsystem, Tiere und Boote drücken Gras nieder, sobald ihr Kollisionskörper Pawn oder Vehicle ist | 045, 051, 056
+2026-12-28 | 015 | Neues Kollisionsprofil SLBush: Autos fahren hindurch und verlieren 15 % Tempo, alle anderen merken nichts. Bäume ab 30 cm Stamm nutzen BlockAll und lösen SL.Event.Vehicle.Impact aus | 020, 041, 045
+2026-12-28 | 015 | ASLTree für Bäume von Hand (Ordner Vegetation/Handgesetzt im Outliner). Die Pflanzung fasst sie nie an | 012, 014
+2026-12-28 | 015 | FSLStaticMeshWriter::Write: neu `bFoliage`. Nanite erhält dann die Blattfläche in der Ferne, Eckfarben werden mitgeschrieben | 013, 027
+2026-12-28 | 015 | Kartenprüfung und `sl.Map.ApplyGrids` behandeln die Teilstücke von PCG wie das Gelände: Sie verteilen sich selbst und laden im Raster Large | 010
 
 ## Handarbeit offen
 Modul | Schritt | Stand
@@ -405,6 +417,14 @@ M1 | Wenn dieser Lauf grün ist: `Pruefen.bat -Measure` in einem Terminal starte
 011 | Tools/Test.ps1 -Filter SL.World.011 ausführen, Protokoll und den Ordner Saved/Messwerte/011_Strassennetz mitschicken (macht auch `Pruefen.bat`) | offen
 011 | Mit dem Auto alle 8 km abfahren, auch Autobahnring und Feldweg: kein Schlag, kein Spalt an den Zellgrenzen | offen
 011 | Eine geänderte Karte speichert ihre Straßen-Meshes mit in den Dateien der Actors. Mit einchecken | offen
+015 | `Pruefen.bat` macht alles von selbst: Arten, Modelle, Graphen, Volumen und Bäume. Lief es schon vor diesem Stand, vorher im Content Browser löschen: L_Veyara unter SL/World sowie MPC_World und M_Foliage unter SL/Render/025_Materialien. Vorhandenes wird nie überschrieben | offen
+015 | L_Veyara öffnen: Im Outliner stehen PCGVolume_PCG_Forest, PCGVolume_PCG_Meadow und PCGVolume_PCG_StreetTrees im Ordner Vegetation. Bäume und Büsche sind zu sehen, Gras erst nach Play | offen
+015 | Ohne Skript: Volumen anklicken, Details > PCG > Generate (Wald und Straßenbäume), dann File > Save All. Taste D auf einem Knoten im Graph zeigt die Punkte | freiwillig
+015 | Play drücken und durch eine Wiese laufen: Das Gras liegt unter den Füßen flach und steht nach 4 s wieder. Danach dasselbe mit dem Auto | offen
+015 | In den Wald gehen und aus 1 m und 500 m hinsehen: keine schwebenden Stämme am Hang, kein Flimmern im Schatten, kein Sprung beim Wechsel zum Fernmodell | offen
+015 | Tools/Test.ps1 -Filter SL.World.015 ausführen (macht auch `Pruefen.bat`), danach Tools/Test.ps1 -Filter SL.World.015.GpuCost -Game (rund 2 min, beim ersten Mal länger). Protokolle und Saved/Messwerte/015_Vegetation mitschicken | offen
+015 | Nanite Foliage testen: Project Settings > Rendering > Nanite nach „Foliage“ suchen, einschalten, GpuCost noch einmal messen. Beide Werte schicken, die bessere Variante bleibt | offen
+015 | Echte Pflanzen: Megaplants oder Megascans über Fab laden (auf „NoAI“ achten), je Art das Mesh in DA_Veg_* unter Mesh eintragen und jede Datei mit Lizenz in Docs/LICENSES.csv. Bis dahin stehen Modelle aus Code | offen, gut mit Modul 012 zusammen
 
 ## Offene Punkte
 Nr | [PRÜFEN] oder Fehler | Modul | Entscheidung
@@ -514,7 +534,7 @@ Nr | [PRÜFEN] oder Fehler | Modul | Entscheidung
 103 | Es wirkt der größere Wert aus Karte und Objekt. Eine Instanz kann den Wert der Karte über WetnessShare01, DirtShare01 und AgeShare01 abschwächen, z. B. unter Dächern | 025 | Annahme
 104 | M_Landscape reagiert nur auf Nässe, M_Water nur auf Regen (rauere Fläche). Schmutz und Alter haben dort keine Wirkung | 025 | Annahme, Schmutz ist beim Boden eine eigene Ebene
 105 | M_Skin, M_Hair, M_Cloth, M_Water und M_CarPaint sind Grundlagen und noch auf keinem Objekt der Karte zu sehen | 024, 036, 037, 042 | Feinabstimmung dort
-106 | Der Wind steht fest auf 2 m/s, das Wetter gibt ihn erst später vor. Flexibility01: Bäume etwa 0,2, Gras etwa 1 | 015, 023 | Annahme
+106 | Der Wind steht fest auf 2 m/s, das Wetter gibt ihn erst mit 023 vor. Seit 015 heißt der Anteil je Pflanze SwayShare01: Baum 1, Busch 0,35, Gras 0,3, Bodendecker 0,1 | 015, 023 | Die Rechnung für 0 bis 25 m/s steht schon in FSLWind
 107 | [PRÜFEN] r.Substrate.ProjectGBufferFormat und r.Substrate.ProjectClosuresPerPixel in 5.9, dazu die Mehrkosten gegenüber dem einfachen GBuffer | 025 | Nötig für den Lack in zwei Schichten. Ist es zu teuer: beide Zeilen in DefaultEngine.ini entfernen, der Autolack wird dann vereinfacht
 108 | [PRÜFEN] In 5.9: UMaterialEditingLibrary (GetNumShaderTypes, GetStatistics, UpdateMaterialInstance), Substrate-Knoten und ihre Eingänge, SetStaticSwitchParameterValueEditorOnly, FMeshUVChannelInfo, FImage, GetNumWantingResources | 025 | Namen stammen aus öffentlichem Code bis 5.8, der erste Build zeigt es
 109 | [PRÜFEN] Name der GPU-Spalte „BasePass“ im CSV Profiler | 025 | TexturePool warnt nur, wenn die Spalte fehlt oder die Materialien mehr als 1,20 ms brauchen
@@ -639,6 +659,7 @@ Nr | [PRÜFEN] oder Fehler | Modul | Entscheidung
 228 | Die Orte in DA_DebugTeleports gelten jetzt in jeder Karte, nicht nur in L_M1 | 007, 010 | L_Veyara steht an derselben Stelle. Ein vorhandenes Asset bleibt unverändert: löschen und Tools/CreateAssets.ps1 neu starten
 229 | Das Audit bemängelt nur zu große Actors in einem Raster. Kleine Dinge dürfen in ein größeres Raster | 010 | So lassen sich Wahrzeichen absichtlich von weit her sehen
 230 | Der Nachtlauf wird knapp: geschätzt 235 von erlaubten 240 min, weil Fernmodelle und Dauerfahrt dazukommen | 008, 010 | Dauert er länger, bekommt die Dauerfahrt eine eigene Nacht
+231 | [PRÜFEN] In 5.9: Felder RuntimePartitions und CellSize der Runtime Partitions (gesetzt über Reflection), ULandscapeSubsystem::ChangeGridSize, UDataLayerEditorSubsystem::CreateDataLayerInstance, Einstellungen für Leuchtflächen und Nanite in den HLOD Layern, Namen der s.*-Variablen, Spalten Exclusive/GameThread/* | 010 | Namen stammen aus öffentlichem Code bis 5.8. Fehlt ein Feld, meldet der Befehl es und legt keine halbe Karte an
 232 | Wunsch: großer Verkehrsflughafen mit Terminal und Linienflügen. Geplant sind bisher 4 Flugplätze und 6 Behelfspisten (046) | 012, 046 | 012 hält beim Aufbau des Staats eine freie, ebene Fläche von 3 x 1 km dafür frei. Der Flughafen selbst wird mit 046 entschieden
 233 | Ein Actor ASLRoadNetwork je Karte hält das ganze Netz, er entsteht mit der ersten Straße | 011 | Wegsuche und Ampeln gehen dadurch auch ohne geladene Zellen
 234 | Straßen-Meshes stecken in der Datei ihres Actors, nicht als eigene Assets | 011 | Eine Straße verschieben ändert eine Datei. Alternativ lägen hunderte Meshes im Content Browser
@@ -651,11 +672,21 @@ Nr | [PRÜFEN] oder Fehler | Modul | Entscheidung
 241 | Brücken: Das Netz unterscheidet Ebenen nach Höhe, Pfeiler und Geländer baut 011 nicht. L_Veyara hat noch keine Brücke | 011, 012 | SL.World.011.Bridge prüft zwei Straßen übereinander
 242 | Tests, die über die Vorgabe hinausgehen: SL.World.011.Types, .Plan, .Yield, .Bridge und .Terrain | 011 | Sie prüfen Lane Profiles, Bauplan, Vorfahrt, Höhenebenen und Gelände
 243 | L_M1 behält die Fahrbahn aus 013 | 011, 013 | An ihr hängen die Messwerte aus M1. In L_Veyara ersetzt 011 sie wie vorgesehen
-244 | Bäume, Zäune und Laternen neben der Straße fehlen noch | 011, 015, 027 | 015 pflanzt, 027 stellt Laternen auf
+244 | Zäune und Laternen neben der Straße fehlen noch | 011, 027 | Bäume pflanzt 015, Laternen und Zäune stellt 027 auf
 245 | [PRÜFEN] In 5.9: UZoneShapeComponent::SetCommonLaneProfile, FZoneGraphTagMask im ini, ZoneGraphDelegates::OnZoneGraphRequestRebuild, FHeightmapAccessor mit Edit Layers, UStaticMesh als Unterobjekt eines Actors mit Nanite, UWorld::CreateWorld für Editor-Testwelten | 011 | Namen stammen aus öffentlichem Code bis 5.8
-231 | [PRÜFEN] In 5.9: Felder RuntimePartitions und CellSize der Runtime Partitions (gesetzt über Reflection), ULandscapeSubsystem::ChangeGridSize, UDataLayerEditorSubsystem::CreateDataLayerInstance, Einstellungen für Leuchtflächen und Nanite in den HLOD Layern, Namen der s.*-Variablen, Spalten Exclusive/GameThread/* | 010 | Namen stammen aus öffentlichem Code bis 5.8. Fehlt ein Feld, meldet der Befehl es und legt keine halbe Karte an
+246 | Pflanzen verteilt ein eigener Knoten statt Surface Sampler, Density Filter und Self Pruning aus der Vorgabe | 015 | Nur so lässt sich die Verteilung ohne Karte testen, und Nachbarzellen passen immer zusammen
+247 | 600 Bäume/ha gelten im dichten Wald. Wald bedeckt 35 % der freien Fläche, die Lage kommt aus einem festen Muster von rund 260 m Größe | 015, 012 | Annahme. ForestShare01 und ForestPatchM stehen in DA_VegetationSettings
+248 | Straßenbäume stehen in einem 1 m breiten Pflanzstreifen am Bordstein in einer Baumscheibe, alle 12 m, eine Art je Straße. Daneben bleiben 1,85 m Gehweg frei | 015, 013 | Die Vorgabe will Bäume an der Straße und zugleich keinen auf dem Gehweg. Der Test prüft deshalb, dass sie genau im Streifen stehen
+249 | Bäume unter 30 cm Stamm bremsen Autos wie ein Busch um 15 % und bleiben stehen | 015, 020 | Abknicken kommt mit der Zerstörung (020)
+250 | Spuren im Gras sind flach: Wer auf einer Brücke steht, drückt auch das Gras darunter nieder. Halme sinken nach unten, eine Richtung ist nicht gespeichert | 015 | Reicht bei 0,6 m Radius. Richtung wäre ein zweiter Kanal
+251 | Alle Pflanzen sind Modelle aus Code mit echten Blättern statt durchsichtiger Karten, das größte hat 3.644 Dreiecke | 015 | Platzhalter, bis Fab-Pflanzen eingetragen sind
+252 | Gras wirft keinen Schatten, Wind endet ab 150 m Entfernung ganz statt nur im Schatten | 015, 021 | Spart Bildzeit und verhindert flimmernde Schatten. Auf 150 m sind 15 cm Ausschlag kaum ein Bildpunkt
+253 | Bäume lädt World Partition bis 1,5 km, dahinter zeigen die Fernmodelle aus 010 den Wald bis 3 km und weiter | 010, 015 | Darum nach der Pflanzung Tools/BuildHlods.ps1 starten
+254 | Ob Bäume 500 MB Grafikspeicher einhalten, misst erst Unreal. Auf der Probe stehen in L_Veyara rund 87.000 Bäume und 77.000 Büsche | 015 | Sind es zu viele, zuerst ForestShare01 senken
+255 | Test, der über die Vorgabe hinausgeht: SL.World.015.Graphs | 015 | Prüft die drei PCG-Graphen und die Zahl der Arten je Gruppe
+256 | [PRÜFEN] In 5.9: Nanite Foliage, Überlappung je Instanz bei Instanced Static Meshes, UpdateTexture2D auf einem Render Target, Zwischenspeicher des Geländes und Gras im Spieltest ohne Cooken, Laufzeit-Radius der 32-m-Zellen (Feld Radius3200) | 015 | Namen stammen aus öffentlichem Code bis 5.8
 
 ## Nächster Schritt
-Module laufen ohne „weiter“ durch (Punkt 185). Geschrieben sind aus M2 004, 005, 007, 008, 010 und 011, weiter mit 015.
+Module laufen ohne „weiter“ durch (Punkt 185). Geschrieben sind aus M2 004, 005, 007, 008, 010, 011 und 015, weiter mit 022.
 
 Auf dem Rechner mit Unreal `Pruefen.bat` starten (baut, legt Assets und Karten an, testet) und das ZIP aus Saved/Protokolle schicken. Fehler daraus kommen zuerst.

@@ -8,6 +8,7 @@
 
 class AActor;
 class ALandscape;
+class UClass;
 class UDataLayerAsset;
 class UHLODLayer;
 class USLStreamingSettings;
@@ -29,6 +30,9 @@ struct SLEDITOR_API FSLPartitionSetup
 
 	/** Unterschiede zwischen der Karte und DA_StreamingSettings. Leer, wenn alles passt. */
 	static TArray<FString> FindProblems(const UWorld& World, const USLStreamingSettings& Settings);
+
+	/** Gelände und PCG verteilen ihre Teile selbst. Sie brauchen kein eigenes Raster und laden im ersten, dem gröbsten. */
+	static bool SplitsItself(const UClass& Class);
 
 	/** Längste Kante des Quaders um einen Actor. */
 	static double GetSizeCm(const FBox& Bounds) { return Bounds.IsValid ? Bounds.GetSize().GetMax() : 0.0; }

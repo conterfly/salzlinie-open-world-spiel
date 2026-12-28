@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Templates/Function.h"
 
 struct SLEDITOR_API FSLMeshShape
 {
@@ -12,6 +13,9 @@ struct SLEDITOR_API FSLMeshShape
 		TArray<int32> Corners;
 		FVector Normal = FVector::ZeroVector;
 		FName Slot;
+
+		/** Farbe je Ecke, leer ohne Painter. */
+		TArray<FColor> Colors;
 	};
 
 	/** Dreieck als Stellen in FFace::Corners. */
@@ -22,6 +26,9 @@ struct SLEDITOR_API FSLMeshShape
 
 	/** Vereinfachte Körper für die Kollision, jeder für sich konvex. */
 	TArray<TArray<FVector>> Hulls;
+
+	/** Färbt die Ecken aller folgenden Flächen, z. B. mit Anteilen für den Wind. */
+	TFunction<FColor(const FVector& Point)> Painter;
 
 	/** Ebene Fläche. Die Reihenfolge der Ecken ist frei, Outward zeigt grob nach außen. */
 	void AddFace(TConstArrayView<FVector> Corners, const FVector& Outward, FName Slot);
