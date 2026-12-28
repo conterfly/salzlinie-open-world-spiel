@@ -123,7 +123,7 @@ namespace
 				Report(FString::Printf(TEXT("%s: Grundfarbe von %.3f bis %.3f, %d von %d Werten ausserhalb"), *Material->GetName(), Range.Min, Range.Max, Range.OutsideCount, Range.SampleCount));
 			}
 			UMaterial* const Master = Cast<UMaterial>(Material);
-			if (Master == nullptr)
+			if (Master == nullptr || !USLMaterialAudit::IsMaster(*Master))
 			{
 				continue;
 			}
@@ -173,6 +173,11 @@ namespace
 TArray<UMaterialInterface*> USLMaterialAudit::LoadMaterials()
 {
 	return LoadAssets<UMaterialInterface>(/*bWithSubclasses*/ true);
+}
+
+bool USLMaterialAudit::IsMaster(const UMaterial& Material)
+{
+	return !Material.bIsSky && (Material.MaterialDomain == MD_Surface || Material.MaterialDomain == MD_DeferredDecal);
 }
 
 TArray<UStaticMesh*> USLMaterialAudit::LoadMeshes()

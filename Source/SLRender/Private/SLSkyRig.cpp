@@ -4,10 +4,15 @@
 #include "Components/ExponentialHeightFogComponent.h"
 #include "Components/SkyAtmosphereComponent.h"
 #include "Components/SkyLightComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Components/VolumetricCloudComponent.h"
+#include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "Interfaces/SLWorldClock.h"
 #include "Misc/PackageName.h"
 #include "Perf/SLTimingScope.h"
+#include "SLCloudController.h"
+#include "SLCloudSettings.h"
 #include "SLEventBus.h"
 #include "SLGameplayTags.h"
 #include "SLLightSettings.h"
@@ -58,12 +63,14 @@ ASLSkyRig::ASLSkyRig()
 	SetUpLight(*SunLight, Root);
 	SunLight->bAtmosphereSunLight = true;
 	SunLight->AtmosphereSunLightIndex = 0;
+	SunLight->bCastCloudShadows = true;
 
 	MoonLight = CreateDefaultSubobject<UDirectionalLightComponent>(TEXT("MoonLight"));
 	SetUpLight(*MoonLight, Root);
 	MoonLight->bAtmosphereSunLight = true;
 	MoonLight->AtmosphereSunLightIndex = 1;
 	MoonLight->CastShadows = false;
+	MoonLight->CloudScatteredLuminanceScale = FLinearColor::Black;
 
 	StarLight = CreateDefaultSubobject<UDirectionalLightComponent>(TEXT("StarLight"));
 	SetUpLight(*StarLight, Root);
@@ -86,6 +93,30 @@ ASLSkyRig::ASLSkyRig()
 	// Schwarz heißt: Der Dunst bekommt seine Farbe nur von Atmosphäre, Sonne und Mond.
 	HeightFog->FogInscatteringLuminance = FLinearColor::Black;
 	HeightFog->DirectionalInscatteringLuminance = FLinearColor::Black;
+
+	CloudLayer = CreateDefaultSubobject<UVolumetricCloudComponent>(TEXT("CloudLayer"));
+	CloudLayer->SetupAttachment(Root);
+	// Sonst lädt jede Karte das Wolkenmaterial der Engine mit. Unseres kommt aus DA_CloudSettings.
+	CloudLayer->Material = nullptr;
+	CloudLayer->SetVisibility(false);
+
+	SkyDome = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("SkyDome"));
+	SkyDome->SetupAttachment(Root);
+	SkyDome->SetMobility(EComponentMobility::Movable);
+	// Der Sternenhimmel steht fest um den Nullpunkt der Karte, egal wo der Actor steht.
+	SkyDome->SetUsingAbsoluteLocation(true);
+	SkyDome->SetUsingAbsoluteRotation(true);
+	SkyDome->SetUsingAbsoluteScale(true);
+	SkyDome->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	SkyDome->SetGenerateOverlapEvents(false);
+	SkyDome->SetCanEverAffectNavigation(false);
+	SkyDome->SetCastShadow(false);
+	SkyDome->bReceivesDecals = false;
+	SkyDome->bAffectDynamicIndirectLighting = false;
+	SkyDome->bAffectDistanceFieldLighting = false;
+	SkyDome->bVisibleInRayTracing = false;
+
+	Clouds = CreateDefaultSubobject<USLCloudController>(TEXT("Clouds"));
 
 #if WITH_EDITORONLY_DATA
 	// Der Himmel gilt überall und darf nicht mit einer Zelle der Karte verschwinden.
@@ -145,6 +176,7 @@ void ASLSkyRig::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 	SL_TIMING_SCOPE(SLRender, SkyRig, Gameplay);
+	Clouds->Advance(*CloudLayer, DeltaTime, ReadCamera());
 	ApplyTime(ReadTotalHours());
 }
 
@@ -162,6 +194,28 @@ void ASLSkyRig::ApplySettings()
 	}
 	HeightFog->SetFogDensity(Settings->FogDensityFactor);
 	HeightFog->SetFogHeightFalloff(Settings->FogHeightFalloffFactor);
+
+	const USLCloudSettings& CloudSettings = Clouds->SetUp(*CloudLayer);
+	Clouds->Advance(*CloudLayer, 0.0, ReadCamera());
+	for (UDirectionalLightComponent* const Light : { SunLight.Get(), MoonLight.Get() })
+	{
+		// CloudShadowStrength würde die Wolken dünner rechnen. Dieser Wert mischt erst am Boden, hier stimmt die Lichtabnahme.
+		Light->CloudShadowOnSurfaceStrength = CloudSettings.LightLoss01;
+		Light->CloudShadowExtent = CloudSettings.ShadowRadiusKm;
+		Light->MarkRenderStateDirty();
+	}
+
+	constexpr double CmPerKm = 100000.0;
+	constexpr double DomeMeshRadiusCm = 100.0;
+	SkyDome->SetStaticMesh(CloudSettings.DomeMesh);
+	SkyDome->SetWorldScale3D(FVector(CloudSettings.DomeRadiusKm * CmPerKm / DomeMeshRadiusCm));
+	SkyDome->SetWorldLocation(FVector::ZeroVector);
+}
+
+FVector ASLSkyRig::ReadCamera() const
+{
+	const UWorld* const World = GetWorld();
+	return World != nullptr && World->ViewLocationsRenderedLastFrame.Num() > 0 ? World->ViewLocationsRenderedLastFrame[0] : GetActorLocation();
 }
 
 double ASLSkyRig::ReadTotalHours() const
@@ -205,8 +259,7 @@ void ASLSkyRig::ApplyTime(double TotalHours)
 	// Diese Setter bauen das Licht in der Engine neu auf. Deshalb ein Wechsel je Auf- und Untergang, kein Überblenden.
 	SunLight->SetDiffuseScale(bSunUp ? 1.0f : 0.0f);
 	SunLight->SetSpecularScale(bSunUp ? 1.0f : 0.0f);
-	SunLight->SetCastShadows(bSunUp);
-	MoonLight->SetCastShadows(!bSunUp);
+	SelectShadowLight(bSunUp);
 
 	const int32 MoonDay = FMath::FloorToInt32(SnappedHours / HoursPerDay);
 	const double MoonAge01 = USLSunMath::GetMoonAge01(SnappedHours / HoursPerDay, Settings->MoonStartAgeDays, Settings->MoonPeriodDays);
@@ -216,14 +269,50 @@ void ASLSkyRig::ApplyTime(double TotalHours)
 	MoonLight->SetIntensity(static_cast<float>(FullMoonLx * USLSunMath::GetMoonLightShare01(MoonAge01)));
 	MoonLight->SetVisibility(MoonLight->Intensity > 0.0f);
 
-	StarLight->SetIntensity(SunCurve.NightLx);
+	// Für dieses Licht rechnet die Engine keine Wolken.
+	StarLight->SetIntensity(static_cast<float>(SunCurve.NightLx * Clouds->GetField().GetMeanSunShare01(FVector::UpVector)));
 	StarLight->SetVisibility(StarLight->Intensity > 0.0f);
+	ApplyNightSky(TotalHours);
 
 	const UWorld* const World = GetWorld();
 	if (USLMaterialParameterSubsystem* const Materials = World != nullptr ? World->GetSubsystem<USLMaterialParameterSubsystem>() : nullptr)
 	{
 		Materials->SetTimeOfDay(TotalHours);
 	}
+}
+
+void ASLSkyRig::ApplyNightSky(double TotalHours)
+{
+	const int32 Day = FMath::FloorToInt32(TotalHours / HoursPerDay);
+	const int32 YearDay = Settings->StartYearDay + Day;
+	const double SolarHour = TotalHours - Day * HoursPerDay;
+	const FQuat Rotation = USLSunMath::GetStarRotation(Settings->LatitudeDeg, YearDay, SolarHour);
+	SkyDome->SetWorldRotation(Rotation);
+
+	const double MoonAge01 = USLSunMath::GetMoonAge01(TotalHours / HoursPerDay, Settings->MoonStartAgeDays, Settings->MoonPeriodDays);
+	FSLNightView Night;
+	Night.ToMoon = USLSunMath::GetMoonDirection(Settings->LatitudeDeg, YearDay, SolarHour, MoonAge01);
+	Night.StarRotation = Rotation;
+	// Die Sonne ist 400-mal so weit weg wie der Mond. Vom Mond aus steht sie deshalb in derselben Richtung wie von hier.
+	Night.MoonToSun = USLSunMath::GetSunDirection(Settings->LatitudeDeg, YearDay, SolarHour);
+	Clouds->SetNight(Night);
+}
+
+void ASLSkyRig::SelectShadowLight(bool bSun)
+{
+	const auto Select = [](UDirectionalLightComponent& Light, bool bSelected)
+	{
+		Light.SetCastShadows(bSelected);
+		if (Light.bCastCloudShadows != static_cast<uint32>(bSelected))
+		{
+			// Beides hat keinen Setter. Schwarz heißt: Die Wolken rechnen nur mit einem Licht statt mit zwei.
+			Light.bCastCloudShadows = bSelected;
+			Light.CloudScatteredLuminanceScale = bSelected ? FLinearColor::White : FLinearColor::Black;
+			Light.MarkRenderStateDirty();
+		}
+	};
+	Select(*SunLight, bSun);
+	Select(*MoonLight, !bSun);
 }
 
 FVector ASLSkyRig::GetDirectionTo(const UDirectionalLightComponent& Light)
@@ -236,7 +325,7 @@ FLinearColor ASLSkyRig::GetTransmittance(UDirectionalLightComponent& Light) cons
 	return Atmosphere->GetAtmosphereTransmitanceOnGroundAtPlanetTop(&Light);
 }
 
-double ASLSkyRig::GetGroundLuxFrom(UDirectionalLightComponent& Light) const
+double ASLSkyRig::GetGroundLuxFrom(UDirectionalLightComponent& Light, const FVector* Location) const
 {
 	if (!Light.GetVisibleFlag())
 	{
@@ -248,15 +337,28 @@ double ASLSkyRig::GetGroundLuxFrom(UDirectionalLightComponent& Light) const
 	const double Transmittance = 0.2126 * Color.R + 0.7152 * Color.G + 0.0722 * Color.B;
 	const double DirectShare = Transmittance * FMath::Max(0.0, Direction.Z) * Light.DiffuseScale;
 	const double SkyShare = Settings->SampleCurve(USLSunMath::GetHeightDeg(Direction)).SkyShare01;
-	return Light.Intensity * (DirectShare + SkyShare * SkyLight->Intensity);
+	// Unter einer Wolke wird auch der Himmel dunkler, im Mittel im gleichen Verhältnis wie die Sonne.
+	const FSLCloudField& Field = Clouds->GetField();
+	const double CloudShare = Location != nullptr ? Field.GetSunShare01(*Location, Direction) : Field.GetMeanSunShare01(Direction);
+	return Light.Intensity * (DirectShare + SkyShare * SkyLight->Intensity) * CloudShare;
 }
 
-double ASLSkyRig::GetGroundLux() const
+double ASLSkyRig::SumGroundLux(const FVector* Location) const
 {
 	if (Settings == nullptr)
 	{
 		return 0.0;
 	}
 	const double StarLux = StarLight->GetVisibleFlag() ? StarLight->Intensity : 0.0;
-	return GetGroundLuxFrom(*SunLight) + GetGroundLuxFrom(*MoonLight) + StarLux;
+	return GetGroundLuxFrom(*SunLight, Location) + GetGroundLuxFrom(*MoonLight, Location) + StarLux;
+}
+
+double ASLSkyRig::GetGroundLux() const
+{
+	return SumGroundLux(nullptr);
+}
+
+double ASLSkyRig::GetGroundLuxAt(const FVector& Location) const
+{
+	return SumGroundLux(&Location);
 }

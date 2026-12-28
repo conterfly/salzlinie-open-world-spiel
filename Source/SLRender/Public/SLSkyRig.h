@@ -1,4 +1,4 @@
-// Sonne, Mond, Himmel, Himmelslicht und Dunst einer Karte. Als BP_SkyRig genau einmal je Karte.
+// Sonne, Mond, Sterne, Wolken, Himmelslicht und Dunst einer Karte. Als BP_SkyRig genau einmal je Karte.
 
 #pragma once
 
@@ -14,11 +14,15 @@ class UDirectionalLightComponent;
 class UExponentialHeightFogComponent;
 class USkyAtmosphereComponent;
 class USkyLightComponent;
+class USLCloudController;
 class USLLightSettings;
+class UStaticMeshComponent;
+class UVolumetricCloudComponent;
 struct FInstancedStruct;
 
 /**
  * Folgt der Weltuhr (ISLWorldClock). Alle Werte kommen aus DA_LightSettings, die Lichtfarbe allein aus der Atmosphäre.
+ * Wolken und Sternenhimmel beschreibt DA_CloudSettings, gesteuert von USLCloudController.
  *
  * Tick ist nötig, weil die Zeit jeden Frame weiterläuft und der Himmel ihr ohne Sprung folgen muss.
  */
@@ -40,11 +44,15 @@ public:
 	void ApplyTime(double TotalHours);
 
 	/**
-	 * Beleuchtungsstärke in Lux auf einer waagerechten Fläche unter freiem Himmel, ohne Wolken.
-	 * Summe aus Sonne, Mond, Himmel und Sternen, wie die Komponenten gerade eingestellt sind.
+	 * Beleuchtungsstärke in Lux auf einer waagerechten Fläche unter freiem Himmel, im Mittel über die ganze Karte.
+	 * Summe aus Sonne, Mond, Himmel und Sternen, wie die Komponenten gerade eingestellt sind. Wolken sind eingerechnet.
 	 */
 	UFUNCTION(BlueprintCallable, Category = "SL|Light")
 	double GetGroundLux() const;
+
+	/** Wie GetGroundLux, aber genau hier: im Schatten einer Wolke dunkler, in der Lücke heller. Ort in cm. */
+	UFUNCTION(BlueprintCallable, Category = "SL|Light")
+	double GetGroundLuxAt(const FVector& Location) const;
 
 	/** Durchlässigkeit der Atmosphäre für dieses Licht am Boden, mit Farbe. */
 	FLinearColor GetTransmittance(UDirectionalLightComponent& Light) const;
@@ -54,6 +62,12 @@ public:
 
 	UDirectionalLightComponent& GetSunLight() const { return *SunLight; }
 	UDirectionalLightComponent& GetMoonLight() const { return *MoonLight; }
+	UVolumetricCloudComponent& GetCloudLayer() const { return *CloudLayer; }
+	UStaticMeshComponent& GetSkyDome() const { return *SkyDome; }
+
+	/** Himmelsbild wählen und abfragen. */
+	UFUNCTION(BlueprintPure, Category = "SL|Sky")
+	USLCloudController* GetClouds() const { return Clouds; }
 
 protected:
 	virtual void BeginPlay() override;
@@ -65,10 +79,22 @@ private:
 	/** Zeitpunkt aus der Weltuhr. Ohne laufende Uhr gilt PreviewHour. */
 	double ReadTotalHours() const;
 
+	/** Ort des Betrachters im letzten Bild, im Spiel wie im Editor. */
+	FVector ReadCamera() const;
+
+	/** Sternenhimmel und Mondgesicht. Beide drehen sich stufenlos, sie werfen keine Schatten. */
+	void ApplyNightSky(double TotalHours);
+
+	/** Nur eins der beiden Lichter wirft Schatten, auch durch die Wolken. */
+	void SelectShadowLight(bool bSun);
+
 	void HandleHourChanged(FGameplayTag Tag, const FInstancedStruct& Payload);
 
 	/** Atmosphäre und Himmelslicht für eins der beiden Gestirne. */
-	double GetGroundLuxFrom(UDirectionalLightComponent& Light) const;
+	double GetGroundLuxFrom(UDirectionalLightComponent& Light, const FVector* Location) const;
+
+	/** Location nullptr = Mittelwert der Karte. */
+	double SumGroundLux(const FVector* Location) const;
 
 	/** Aus DefaultGame.ini. */
 	UPROPERTY(Config)
@@ -92,6 +118,16 @@ private:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "SL|Light", meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<UExponentialHeightFogComponent> HeightFog;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "SL|Sky", meta = (AllowPrivateAccess = "true"))
+	TObjectPtr<UVolumetricCloudComponent> CloudLayer;
+
+	/** Kugel mit Sternen um die ganze Karte. Zeichnet den Himmel hinter den Wolken, auch am Tag. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "SL|Sky", meta = (AllowPrivateAccess = "true"))
+	TObjectPtr<UStaticMeshComponent> SkyDome;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "SL|Sky", meta = (AllowPrivateAccess = "true"))
+	TObjectPtr<USLCloudController> Clouds;
 
 	/** Uhrzeit der Vorschau im Editor. Im Spiel gilt die Weltuhr. */
 	UPROPERTY(EditAnywhere, Category = "SL|Light", meta = (ClampMin = "0", ClampMax = "24"))

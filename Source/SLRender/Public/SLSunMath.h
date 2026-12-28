@@ -38,6 +38,17 @@ public:
 	UFUNCTION(BlueprintPure, Category = "SL|Light")
 	static double GetMoonLightShare01(double MoonAge01);
 
+	/** Beleuchteter Anteil der Mondscheibe: 0 Neumond, 0,5 Halbmond, 1 Vollmond. */
+	UFUNCTION(BlueprintPure, Category = "SL|Light")
+	static double GetMoonLitShare01(double MoonAge01);
+
+	/**
+	 * Drehung des Sternenhimmels. In der eigenen Achse des Himmels ist X der Frühlingspunkt und Z der Himmelsnordpol,
+	 * Y zeigt zur Rektaszension 270 Grad. Dreht sich je Tag 360,99 Grad, deshalb stehen im Sommer andere Sterne am Himmel als im Winter.
+	 */
+	UFUNCTION(BlueprintPure, Category = "SL|Light")
+	static FQuat GetStarRotation(double LatitudeDeg, int32 YearDay, double SolarHour);
+
 	/** Höhe über dem Horizont zu einem Einheitsvektor. */
 	UFUNCTION(BlueprintPure, Category = "SL|Light")
 	static double GetHeightDeg(const FVector& Direction);

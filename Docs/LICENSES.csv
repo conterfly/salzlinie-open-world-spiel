@@ -7,3 +7,5 @@ Texturen aus SourceData/025_Materialien/SLTextureSets.csv (49 Texturen T_*) und 
 Gelände und Bauplan von L_Veyara aus SourceArt/011_Strassennetz und SourceData/011_Strassennetz (2 Bilder, 5 Tabellen);eigene Erstellung, per Skript erzeugt (make_veyara.py);Projekteigentum;–;2026-12-28
 Straßen, Kreuzungen und Ampeln (SM_TrafficLight, SM_TrafficLamp, MI_Lamp_*, Straßen-Meshes in L_Veyara);eigene Erstellung, per Code erzeugt (FSLRoadMeshBuilder, FSLRoadAssets);Projekteigentum;–;2026-12-28
 Pflanzen SM_Veg_*, Baumscheibe SM_TreePit und MI_Veg_* aus SourceData/015_Vegetation (24 Arten, 27 Materialien);eigene Erstellung, per Code erzeugt (FSLPlantShapes, FSLVegetationAssets);Projekteigentum;–;2026-12-28
+Himmel aus Modul 022 (T_WeatherMap, T_CloudShape, T_CloudDetail, T_MilkyWay, T_Moon, SM_SkyDome, M_VolumetricCloud, M_NightSky);eigene Erstellung, per Code erzeugt (FSLSkyImages, FSLSkyDome, FSLSkyMaterials);Projekteigentum;–;2026-12-28
+SourceData/022_Himmel-und-Wolken/SLStarCatalog.csv (9.000 Sterne);Yale Bright Star Catalogue 5, aufbereitet von Bretton Wade;MIT;https://github.com/brettonw/YaleBrightStarCatalog;2026-12-28

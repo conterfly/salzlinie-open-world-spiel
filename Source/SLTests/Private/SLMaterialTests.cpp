@@ -40,7 +40,8 @@ namespace SLMaterialTests
 		TArray<UMaterial*> Masters;
 		for (UMaterialInterface* const Material : Materials)
 		{
-			if (UMaterial* const Master = Cast<UMaterial>(Material))
+			UMaterial* const Master = Cast<UMaterial>(Material);
+			if (Master != nullptr && USLMaterialAudit::IsMaster(*Master))
 			{
 				Masters.Add(Master);
 			}

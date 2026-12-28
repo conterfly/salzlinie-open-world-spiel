@@ -22,6 +22,7 @@
 #include "SLAssetWriter.h"
 #include "SLCsvImporter.h"
 #include "SLDefinitionValidator.h"
+#include "SLSkyDef.h"
 #include "SLTestContent.h"
 #include "SLTestGame.h"
 
@@ -346,6 +347,17 @@ bool FSLCsvBadRowTest::RunTest(const FString& Parameters)
 	if (Vehicle != nullptr)
 	{
 		TestEqual(TEXT("Das abgelehnte Asset behaelt seinen Wert"), Vehicle->MassKg, 1500.0f);
+	}
+
+	// Ein Punkt im Spaltennamen führt in eine Struktur.
+	const FSLCsvResult Third = Importer->ImportText(
+		TEXT("Id;DisplayName;State.Coverage01;State.Dichte\nSky.Csv;Test;0,25;1\nSky.Bad;Test;1,5;1\n"), *USLSkyDef::StaticClass(), FSLTestContent::GetFolder(), ESLCsvMode::Update);
+	TestEqual(TEXT("Ein Himmelsbild importiert"), Third.GetImportedCount(), 1);
+	TestEqual(TEXT("Unbekannte Spalte und zu grosser Wert gemeldet"), Third.Errors.Num(), 2);
+	const USLSkyDef* const Sky = Cast<USLSkyDef>(FSLAssetWriter::Load(FSLTestContent::GetFolder() / TEXT("DA_Sky_Csv"), USLSkyDef::StaticClass()));
+	if (TestNotNull(TEXT("Asset mit Struktur"), Sky))
+	{
+		TestEqual(TEXT("Wert in der Struktur"), Sky->State.Coverage01, 0.25f);
 	}
 	return !HasAnyErrors();
 }

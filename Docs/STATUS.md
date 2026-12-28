@@ -25,7 +25,7 @@ Nr | Status | Tests bestanden | GPU ms | CPU ms | VRAM MB | RAM MB | Datum
 010 | ungeprüft | 0/6 | – | – | – | – | –
 011 | ungeprüft | 0/6 | – | – | – | – | –
 015 | ungeprüft | 0/6 | – | – | – | – | –
-022 | offen | 0/6 | – | – | – | – | –
+022 | ungeprüft | 0/6 | – | – | – | – | –
 023 | offen | 0/6 | – | – | – | – | –
 026 | offen | 0/6 | – | – | – | – | –
 027 | offen | 0/6 | – | – | – | – | –
@@ -281,6 +281,15 @@ Datum | Modul | Änderung | betroffene Module
 2026-12-28 | 015 | ASLTree für Bäume von Hand (Ordner Vegetation/Handgesetzt im Outliner). Die Pflanzung fasst sie nie an | 012, 014
 2026-12-28 | 015 | FSLStaticMeshWriter::Write: neu `bFoliage`. Nanite erhält dann die Blattfläche in der Ferne, Eckfarben werden mitgeschrieben | 013, 027
 2026-12-28 | 015 | Kartenprüfung und `sl.Map.ApplyGrids` behandeln die Teilstücke von PCG wie das Gelände: Sie verteilen sich selbst und laden im Raster Large | 010
+2026-12-28 | 022 | ASLSkyRig trägt jetzt Wolkenschicht und Sternenhimmel. `GetClouds()` liefert USLCloudController. Damit setzt das Wetter ein Himmelsbild: `SetSky(FSLSkyState, Sekunden)`, dazu `GetState()`, `IsBlending()`, `GetSightM()` | 021, 023, 024
+2026-12-28 | 022 | Neue Definition USLSkyDef (Domäne Sky) mit acht Bildern DA_Sky_* in /Game/SL/Render/022_Himmel-und-Wolken: Clear, Fair, Cloudy, Overcast, Fog, Rain, Thunderstorm, Sandstorm. Werte ändern in SourceData/022_Himmel-und-Wolken/SLSkyDef.csv | 023
+2026-12-28 | 022 | Aufbau, Kosten und Nachthimmel stehen in DA_CloudSettings | 023, 024, 046
+2026-12-28 | 022 | `GetGroundLux` rechnet die Wolken jetzt mit ein. Neu ist `GetGroundLuxAt(Ort)` für eine bestimmte Stelle unter Wolken oder in einer Lücke | 021, 026, 051
+2026-12-28 | 022 | USLMaterialParameterSubsystem: neu `GetWindMs()`. Die Wolken ziehen mit dem Wind | 023, 025
+2026-12-28 | 022 | Tabellen: Ein Punkt im Spaltennamen führt in eine Struktur, zum Beispiel `State.Coverage01` | 006
+2026-12-28 | 022 | USLMaterialAudit: neu `IsMaster()`. Himmel und Wolken zählen nicht zu den 12 Mastermaterialien | 025
+2026-12-28 | 022 | Neue Befehle `sl.Sky.Set <Name> [Sekunden]`, `sl.Sky.Coverage <0-100>`, `sl.Sky.Status` | 008
+2026-12-28 | 022 | `Tools/Check.ps1` verlangt zusätzlich SL.Render.022.GpuCost | 001, 009
 
 ## Handarbeit offen
 Modul | Schritt | Stand
@@ -425,6 +434,11 @@ M1 | Wenn dieser Lauf grün ist: `Pruefen.bat -Measure` in einem Terminal starte
 015 | Tools/Test.ps1 -Filter SL.World.015 ausführen (macht auch `Pruefen.bat`), danach Tools/Test.ps1 -Filter SL.World.015.GpuCost -Game (rund 2 min, beim ersten Mal länger). Protokolle und Saved/Messwerte/015_Vegetation mitschicken | offen
 015 | Nanite Foliage testen: Project Settings > Rendering > Nanite nach „Foliage“ suchen, einschalten, GpuCost noch einmal messen. Beide Werte schicken, die bessere Variante bleibt | offen
 015 | Echte Pflanzen: Megaplants oder Megascans über Fab laden (auf „NoAI“ achten), je Art das Mesh in DA_Veg_* unter Mesh eintragen und jede Datei mit Lizenz in Docs/LICENSES.csv. Bis dahin stehen Modelle aus Code | offen, gut mit Modul 012 zusammen
+022 | `Pruefen.bat` legt Texturen, Materialien, Sternenkuppel und Himmelsbilder von selbst an. Am SkyRig in der Karte ist nichts zu tun | offen
+022 | Play drücken, in der Konsole nacheinander `sl.Sky.Set Fair`, `Cloudy`, `Overcast`, `Thunderstorm` eingeben und je ein Bild morgens (`sl.Time.Set 7`), mittags (`12`) und nachts (`0`) schicken | offen
+022 | Mit freier Kamera durch eine Wolke fliegen (Taste F8 im Spiel, Ziel 2 km Höhe): Die Sicht sinkt weich auf rund 50 m, keine Schlieren, keine Kanten | offen
+022 | Aus 10 km Höhe hinuntersehen: kein Muster, das sich wiederholt | offen
+022 | Tools/Test.ps1 -Filter SL.Render.022 ausführen (macht auch `Pruefen.bat`), danach Tools/Test.ps1 -Filter SL.Render.022.GpuCost -Game. Kosten die Wolken mehr als 0,80 ms: DA_CloudSettings > Cost > View Sample Factor von 0,8 auf 0,6 senken und noch einmal messen | offen
 
 ## Offene Punkte
 Nr | [PRÜFEN] oder Fehler | Modul | Entscheidung
@@ -515,7 +529,7 @@ Nr | [PRÜFEN] oder Fehler | Modul | Entscheidung
 84 | Bei -1 Grad wechseln die Schatten einmal von der Sonne zum Mond, ohne Überblenden | 021 | Annahme. Zwei Schatten zugleich sprengen das Budget. Waagerecht ändert sich nichts. [PRÜFEN] Im Zeitraffer an Wänden auf einen sichtbaren Wechsel achten
 85 | Uhrzeit ist die wahre Ortszeit, Spieltag 0 ist der 21. März. Keine Sommerzeit, keine Zeitgleichung | 021 | Annahme, die Sonne steht genau um 12 Uhr am höchsten
 86 | Der Mond läuft auf der Bahn der Sonne, ein Umlauf dauert 28 Spieltage, Vollmond ist in der ersten Nacht | 021 | Annahme, passend zu Modul 022
-87 | Mondtextur und sichtbare Sterne fehlen noch | 022 | kommen mit 022. Bis dahin ist der Mond eine helle Scheibe und die Sterne sind nur ein Grundlicht von 0,002 lx
+87 | Erledigt mit 022: Mond mit Kratern und Phase, 9.000 Sterne aus einem echten Katalog, Milchstraße | 022 | Das Grundlicht von 0,002 lx bleibt für die Landschaft
 88 | Bei 5 Grad Sonnenhöhe hat die Sonne rund 2.700 K statt 2.500 K | 021 | Ergebnis der Standard-Atmosphäre, „ca.“ gilt als erfüllt (Test: höchstens 300 K daneben)
 89 | PostProcessBase ist ein eigener Actor statt eines Post Process Volume von Hand | 021 | Annahme, der Modultext nennt die Klasse ASLPostProcessBase. Werte wie in der Klickliste
 90 | SunLux, NightLevel und NoPop rechnen die Helligkeit aus den Lichtern der Szene, der Atmosphäre der Engine und einer Tabelle für den Himmelsanteil. Sie messen kein fertiges Bild | 021 | Annahme. Das Bild prüft die Handarbeit mit `sl.Light.Status` und ShowFlag.VisualizeSkyLightIlluminance
@@ -655,7 +669,7 @@ Nr | [PRÜFEN] oder Fehler | Modul | Entscheidung
 224 | DefaultEngine.ini gibt dem Nachladen zusammen 0,9 ms je Bild: 0,3 ms Actors einblenden, 0,4 ms asynchrones Laden, 0,2 ms Entladen | 010 | Reicht das bei 250 km/h nicht, fehlen Zellen und Drive250 wird rot. Dann zuerst die Zellen leichter machen
 225 | Die Vorhersage folgt dem Actor im Bild (Figur, Auto), nicht der Kamera, erst ab 30 km/h und höchstens 4 s voraus | 010 | Beim Umsehen soll nichts nachladen
 226 | Tests, die über die Vorgabe hinausgehen: SL.World.010.Predict, SL.World.010.Rules und SL.Core.004.WaitWorld | 004, 010 | Sie prüfen Vorhersage, Audit und das Warten nach dem Laden ohne Grafikkarte
-227 | DL_Mission_* legt Modul 085 an, sobald es Missionen gibt. DL_Night ist beim Start entladen, umschalten wird es 021 oder 022 | 010, 022, 085 | Leere Layer ohne Nutzer nützen nichts
+227 | DL_Mission_* legt Modul 085 an, sobald es Missionen gibt. DL_Night ist beim Start entladen und bekommt seinen ersten Inhalt mit den Laternen aus 027, dort wird auch umgeschaltet | 010, 027, 085 | Leere Layer ohne Nutzer nützen nichts
 228 | Die Orte in DA_DebugTeleports gelten jetzt in jeder Karte, nicht nur in L_M1 | 007, 010 | L_Veyara steht an derselben Stelle. Ein vorhandenes Asset bleibt unverändert: löschen und Tools/CreateAssets.ps1 neu starten
 229 | Das Audit bemängelt nur zu große Actors in einem Raster. Kleine Dinge dürfen in ein größeres Raster | 010 | So lassen sich Wahrzeichen absichtlich von weit her sehen
 230 | Der Nachtlauf wird knapp: geschätzt 235 von erlaubten 240 min, weil Fernmodelle und Dauerfahrt dazukommen | 008, 010 | Dauert er länger, bekommt die Dauerfahrt eine eigene Nacht
@@ -684,9 +698,20 @@ Nr | [PRÜFEN] oder Fehler | Modul | Entscheidung
 253 | Bäume lädt World Partition bis 1,5 km, dahinter zeigen die Fernmodelle aus 010 den Wald bis 3 km und weiter | 010, 015 | Darum nach der Pflanzung Tools/BuildHlods.ps1 starten
 254 | Ob Bäume 500 MB Grafikspeicher einhalten, misst erst Unreal. Auf der Probe stehen in L_Veyara rund 87.000 Bäume und 77.000 Büsche | 015 | Sind es zu viele, zuerst ForestShare01 senken
 255 | Test, der über die Vorgabe hinausgeht: SL.World.015.Graphs | 015 | Prüft die drei PCG-Graphen und die Zahl der Arten je Gruppe
+257 | Wunsch des Auftraggebers: Wolken auf dem Stand aktueller Spitzentitel, als echte 3D-Körper, mit dem Flugzeug durchfliegbar, Licht streut im Inneren | 022, 024, 046 | Umgesetzt als Volumen statt als Mesh, denn nur durch ein Volumen kann man fliegen. Zwei zusätzliche Runden Streuung, helle Ränder gegen die Sonne, drei Stufen Beulen. Lichtstrahlen durch Wolkenlücken kommen mit dem Nebel (024)
+258 | Die schöneren Wolken kosten mehr als der erste Entwurf. Ob 0,80 ms reichen, misst erst Unreal | 022 | Zuerst ViewSampleFactor, dann ShadowSampleFactor in DA_CloudSettings senken, zuletzt die zweite Streurunde im Material
+259 | Die Engine lässt „Cloud Shadow Strength“ nur auf die Dichte wirken. Die 85 % Lichtabnahme stehen deshalb in „Cloud Shadow On Surface Strength“ | 022 | Abweichung von der Vorgabe, Ergebnis ist dasselbe
+260 | Sterne drehen sich 360,99° je Spieltag statt 360°, wie am echten Himmel | 022 | Liegt in der erlaubten Abweichung von 1°
+261 | Der Mond erscheint 1,1° groß statt echter 0,53° | 022 | Auf dem Bildschirm wirkt der echte Durchmesser zu klein. MoonSizeDeg in DA_CloudSettings
+262 | Keine Schicht zieht schneller als 60 km/h, auch wenn es weiter oben stärker weht | 022 | Vorgabe nennt 5 bis 60 km/h
+263 | Bis zum Wetter (023) startet jede Karte mit dem Bild Fair | 022, 023 | StartSky in DA_CloudSettings
+264 | Über dem Horizont stehen im Mittel 4.413 von 9.000 Sternen, die Vorgabe nennt 4.500 sichtbare | 022 | Mehr als 9.000 mit bloßem Auge sichtbare Sterne hat der Katalog nicht
+265 | Der Anteil des Himmelslichts sinkt unter Wolken genauso wie die Sonne [PRÜFEN] | 021, 022 | In echt bleibt etwas mehr übrig. Vergleich mit einem Foto der Karte bei Overcast
+266 | Die Vorschaubilder der Wolken stammen aus einem eigenen Rechner mit denselben Formeln, nicht aus Unreal | 022 | Farbe des Himmels und Licht im Schatten können in Unreal anders ausfallen
+267 | [PRÜFEN] In 5.9: Substrate Volumetric Fog Cloud BSDF im Wolkenmaterial, zwei Streurunden im Advanced Output, Sonnenfarbe je Messpunkt, r.VolumetricRenderTarget.MinimumDistanceKmToEnableReprojection=1 | 022 | Namen stammen aus öffentlichem Code bis 5.8
 256 | [PRÜFEN] In 5.9: Nanite Foliage, Überlappung je Instanz bei Instanced Static Meshes, UpdateTexture2D auf einem Render Target, Zwischenspeicher des Geländes und Gras im Spieltest ohne Cooken, Laufzeit-Radius der 32-m-Zellen (Feld Radius3200) | 015 | Namen stammen aus öffentlichem Code bis 5.8
 
 ## Nächster Schritt
-Module laufen ohne „weiter“ durch (Punkt 185). Geschrieben sind aus M2 004, 005, 007, 008, 010, 011 und 015, weiter mit 022.
+Module laufen ohne „weiter“ durch (Punkt 185). Geschrieben sind aus M2 004, 005, 007, 008, 010, 011, 015 und 022, weiter mit 023.
 
 Auf dem Rechner mit Unreal `Pruefen.bat` starten (baut, legt Assets und Karten an, testet) und das ZIP aus Saved/Protokolle schicken. Fehler daraus kommen zuerst.

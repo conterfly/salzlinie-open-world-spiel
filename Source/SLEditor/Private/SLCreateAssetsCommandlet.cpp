@@ -34,6 +34,8 @@
 #include "SLRoadAssets.h"
 #include "SLRoadType.h"
 #include "SLSeatAssets.h"
+#include "SLSkyAssets.h"
+#include "SLSkyDef.h"
 #include "SLTeleportTable.h"
 #include "SLTerrainAssets.h"
 #include "SLVegetationAssets.h"
@@ -56,7 +58,7 @@ int32 USLCreateAssetsCommandlet::Main(const FString& Params)
 	ExistingCount = 0;
 
 	const bool bBuilt = CreateClockSettings() && CreateSaveSettings() && CreateEventPolicy() && CreateTeleports() && CreatePerfAssets() && CreateInput() && CreateDefinitions()
-		&& CreateTerrain() && CreateMaterials() && CreateBuildings() && CreateRoads() && CreateVegetation() && CreateLight() && CreateCamera() && CreateCharacter()
+		&& CreateTerrain() && CreateMaterials() && CreateBuildings() && CreateRoads() && CreateVegetation() && CreateSky() && CreateLight() && CreateCamera() && CreateCharacter()
 		&& CreateVehicle() && CreateSeats() && CreatePartition();
 	if (!bBuilt || !SaveCreated())
 	{
@@ -208,6 +210,13 @@ bool USLCreateAssetsCommandlet::CreateVegetation()
 	const auto Source = [this, &Folder](UClass* Class, const FString& Name, bool& bOutFill) { return FindOrCreate(Folder, Class, Name, bOutFill); };
 	return FSLVegetationAssets::BuildMeshes(Source) && ImportDefinitions(TEXT("SourceData/015_Vegetation"), *USLVegetationDef::StaticClass(), Folder)
 		&& FSLVegetationAssets::BuildSettings(Source);
+}
+
+bool USLCreateAssetsCommandlet::CreateSky()
+{
+	const FString Folder = FSLSkyAssets::GetFolder();
+	return ImportDefinitions(TEXT("SourceData/022_Himmel-und-Wolken"), *USLSkyDef::StaticClass(), Folder)
+		&& FSLSkyAssets::Build([this, &Folder](UClass* Class, const FString& Name, bool& bOutFill) { return FindOrCreate(Folder, Class, Name, bOutFill); });
 }
 
 bool USLCreateAssetsCommandlet::CreateLight()

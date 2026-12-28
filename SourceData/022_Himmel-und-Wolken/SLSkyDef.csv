@@ -1,0 +1,9 @@
+﻿Id;DisplayName;State.Coverage01;State.MiddleCoverage01;State.HighCoverage01;State.DensityPerM;State.TowerM;State.Color;State.Rain01
+Sky.Clear;Klar;0;0;0;0,04;800;#FDFDFD;0
+Sky.Fair;Heiter;0,3;0,1;0,3;0,05;1700;#FDFDFD;0
+Sky.Cloudy;Wolkig;0,55;0,3;0,4;0,05;2300;#FDFDFD;0
+Sky.Overcast;Bedeckt;1;0,7;0,5;0,04;1200;#FCFCFD;0,1
+Sky.Fog;Nebel;0,7;0,3;0,2;0,03;500;#FDFDFD;0
+Sky.Rain;Regen;1;0,8;0,5;0,06;2200;#FBFBFC;0,7
+Sky.Thunderstorm;Gewitter;0,95;0,8;0,7;0,08;6000;#FAFAFC;1
+Sky.Sandstorm;Sandsturm;0,85;0,3;0,1;0,02;700;#E6C99A;0

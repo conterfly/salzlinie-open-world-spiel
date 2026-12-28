@@ -9,6 +9,7 @@
 #include "Engine/World.h"
 #include "Misc/AutomationTest.h"
 #include "SLClockSettings.h"
+#include "SLCloudController.h"
 #include "SLLightSettings.h"
 #include "SLSkyRig.h"
 #include "SLSunMath.h"
@@ -28,7 +29,11 @@ namespace SLLightTests
 				return;
 			}
 			Rig = Game.GetWorld()->SpawnActor<ASLSkyRig>();
-			Test.TestNotNull(TEXT("SkyRig"), Rig);
+			if (Test.TestNotNull(TEXT("SkyRig"), Rig))
+			{
+				// Alle Vorgaben von Modul 021 gelten für wolkenlosen Himmel.
+				Rig->GetClouds()->SetSky(FSLSkyState(), 0.0f);
+			}
 		}
 
 		double GetSunHeightDeg() const { return USLSunMath::GetHeightDeg(ASLSkyRig::GetDirectionTo(Rig->GetSunLight())); }

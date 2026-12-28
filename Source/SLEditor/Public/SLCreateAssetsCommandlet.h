@@ -60,6 +60,7 @@ private:
 	bool CreateVegetation();
 
 	/** Modul 021: DA_LightSettings und BP_SkyRig. */
+	bool CreateSky();
 	bool CreateLight();
 
 	/** Modul 029: DA_CameraSettings und je Modus ein DA_CameraMode_<Name>. */

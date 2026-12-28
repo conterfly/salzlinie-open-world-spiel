@@ -1,4 +1,5 @@
 // Ordnet die Spalten einer CSV-Tabelle den Feldern einer Klasse oder eines Structs zu.
+// Ein Punkt führt in ein Struct hinein: State.Coverage01 ist das Feld Coverage01 im Feld State.
 
 #pragma once
 
@@ -17,14 +18,20 @@ public:
 
 	int32 Num() const { return Fields.Num(); }
 
-	/** Nummer der Spalte zu diesem Feld oder INDEX_NONE. */
+	/** Nummer der Spalte zu diesem Feld der Klasse selbst oder INDEX_NONE. */
 	int32 Find(FName FieldName) const;
 
 	/** Überträgt eine Zeile und liefert alle ihre Fehler. Leere Zellen lassen den bisherigen Wert stehen. */
 	TArray<FString> Fill(void* Container, const TArray<FString>& Cells, const FString& TextKey) const;
 
 private:
-	/** Je Spalte das Feld, nullptr bei einer ignorierten Spalte. */
-	TArray<const FProperty*> Fields;
+	/** Weg von der Klasse bis zum Feld, meist nur ein Schritt. */
+	using FPath = TArray<const FProperty*>;
+
+	/** Leer, wenn es das Feld nicht gibt oder es im Editor nicht änderbar ist. */
+	static FPath FindPath(const UStruct& Type, const FString& Name);
+
+	/** Je Spalte das Feld, leer bei einer ignorierten Spalte. */
+	TArray<FPath> Fields;
 	bool bDecimalComma = false;
 };

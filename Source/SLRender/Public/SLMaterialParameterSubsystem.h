@@ -37,6 +37,9 @@ public:
 	/** Windgeschwindigkeit in m/s, für Pflanzen, Wasser und Stoffe. Setzt auch, wie weit sich Bäume neigen (FSLWind). */
 	void SetWind(const FVector& WindMs);
 
+	/** Wind aus dem letzten SetWind in m/s, davor der Vorgabewert aus MPC_World. Ohne MPC_World 0. */
+	FVector GetWindMs() const;
+
 	/** So weit neigt sich die Spitze eines Baums gerade, ohne MPC_World 0. */
 	double GetWindTipCm() const;
 

@@ -58,6 +58,16 @@ void USLMaterialParameterSubsystem::SetWind(const FVector& WindMs)
 	}
 }
 
+FVector USLMaterialParameterSubsystem::GetWindMs() const
+{
+	FLinearColor WindMs(0.0f, 0.0f, 0.0f, 0.0f);
+	if (const UMaterialParameterCollectionInstance* const Instance = GetInstance())
+	{
+		Instance->GetVectorParameterValue(SLWorldParams::WindMs, WindMs);
+	}
+	return FVector(WindMs);
+}
+
 double USLMaterialParameterSubsystem::GetWindTipCm() const
 {
 	float TipCm = 0.0f;

@@ -9,12 +9,23 @@ namespace
 		double AscensionRad = 0.0;
 	};
 
+	double GetYearDays(int32 YearDay, double SolarHour)
+	{
+		return YearDay - 1 + SolarHour / 24.0;
+	}
+
+	/** Mittlere Länge der Sonne, wächst gleichmäßig. Zugleich die Rektaszension, die um 12 Uhr im Süden steht. */
+	double GetMeanLongitudeDeg(double Days)
+	{
+		return 280.4 + 0.9856474 * Days;
+	}
+
 	/** Länge der Sonne auf ihrer Jahresbahn, Kurzformel des Astronomical Almanac. Die Jahreslänge steckt in den Faktoren. */
 	double GetSunLongitudeDeg(int32 YearDay, double SolarHour)
 	{
-		const double Days = YearDay - 1 + SolarHour / 24.0;
+		const double Days = GetYearDays(YearDay, SolarHour);
 		const double MeanAnomalyRad = FMath::DegreesToRadians(357.2 + 0.9856003 * Days);
-		return 280.4 + 0.9856474 * Days + 1.915 * FMath::Sin(MeanAnomalyRad) + 0.020 * FMath::Sin(2.0 * MeanAnomalyRad);
+		return GetMeanLongitudeDeg(Days) + 1.915 * FMath::Sin(MeanAnomalyRad) + 0.020 * FMath::Sin(2.0 * MeanAnomalyRad);
 	}
 
 	FSkyPosition ToSkyPosition(double LongitudeDeg)
@@ -74,6 +85,20 @@ double USLSunMath::GetMoonLightShare01(double MoonAge01)
 	const double AngleDeg = FMath::Abs(MoonAge01 - 0.5) * 360.0;
 	const double Magnitude = 0.026 * AngleDeg + 4.0e-9 * FMath::Pow(AngleDeg, 4.0);
 	return FMath::Pow(10.0, -0.4 * Magnitude);
+}
+
+double USLSunMath::GetMoonLitShare01(double MoonAge01)
+{
+	return 0.5 * (1.0 - FMath::Cos(MoonAge01 * UE_DOUBLE_TWO_PI));
+}
+
+FQuat USLSunMath::GetStarRotation(double LatitudeDeg, int32 YearDay, double SolarHour)
+{
+	// Stundenwinkel des Frühlingspunkts, also die Sternzeit
+	const double StarTimeRad = GetSunHourAngleRad(SolarHour) + FMath::DegreesToRadians(GetMeanLongitudeDeg(GetYearDays(YearDay, SolarHour)));
+	const FVector SpringPoint = ToWorld(LatitudeDeg, 0.0, StarTimeRad);
+	const FVector Pole = ToWorld(LatitudeDeg, UE_DOUBLE_HALF_PI, 0.0);
+	return FQuat(FMatrix(SpringPoint, FVector::CrossProduct(Pole, SpringPoint), Pole, FVector::ZeroVector));
 }
 
 double USLSunMath::GetHeightDeg(const FVector& Direction)
