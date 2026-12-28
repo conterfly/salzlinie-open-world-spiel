@@ -8,17 +8,28 @@ namespace
 	/** Dünner lohnt keine Form der Rinde mehr. */
 	constexpr double ReliefRadiusCm = 3.0;
 
-	int32 GetCornerCount(double RadiusCm)
+	/** Ab dieser Höhe sieht niemand mehr die Risse in der Rinde, die Flächen werden nach oben größer. */
+	constexpr double FineBarkTopCm = 350.0;
+	constexpr double BarkGrowthCm = 450.0;
+	constexpr double MaxBarkGrowth = 5.0;
+
+	double GetCoarseness(double PlaceZ)
 	{
-		if (RadiusCm < 0.35)
+		return FMath::Clamp(1.0 + (PlaceZ - FineBarkTopCm) / BarkGrowthCm, 1.0, MaxBarkGrowth);
+	}
+
+	int32 GetCornerCount(double RadiusCm, double PlaceZ)
+	{
+		const double Coarseness = GetCoarseness(PlaceZ);
+		if (RadiusCm < 0.35 * Coarseness)
 		{
 			return 3;
 		}
-		if (RadiusCm < 0.8)
+		if (RadiusCm < 0.8 * Coarseness)
 		{
 			return 4;
 		}
-		return FMath::Clamp(FMath::RoundToInt32(UE_DOUBLE_TWO_PI * RadiusCm / BarkStepCm), 5, 64);
+		return FMath::Clamp(FMath::RoundToInt32(UE_DOUBLE_TWO_PI * RadiusCm / (BarkStepCm * Coarseness)), 5, 96);
 	}
 
 	uint8 ToByte(double Value01)
@@ -101,6 +112,23 @@ FBox FSLPlantMesh::GetBounds() const
 	return Bounds;
 }
 
+void FSLPlantMesh::DropEmptySlots()
+{
+	TArray<int32> NewSlots;
+	NewSlots.Init(INDEX_NONE, Slots.Num());
+	TArray<FName> Used;
+	for (FTriangle& Triangle : Triangles)
+	{
+		int32& NewSlot = NewSlots[Triangle.Slot];
+		if (NewSlot == INDEX_NONE)
+		{
+			NewSlot = Used.Add(Slots[Triangle.Slot]);
+		}
+		Triangle.Slot = NewSlot;
+	}
+	Slots = MoveTemp(Used);
+}
+
 TArray<FString> FSLPlantMesh::FindProblems() const
 {
 	TArray<FString> Problems;
@@ -148,7 +176,7 @@ TArray<FSLTubePoint> FSLPlantTube::Refine(TConstArrayView<FSLTubePoint> Points)
 		const double LengthCm = FVector::Dist(From.Place, To.Place);
 		const double RadiusCm = FMath::Max(From.RadiusCm, To.RadiusCm);
 		// Dicke Rinde braucht Ringe für ihre Form, dünne Zweige nur für den Bogen.
-		const double StepCm = RadiusCm > ReliefRadiusCm ? BarkStepCm * 1.25 : FMath::Max(RadiusCm * 8.0, 6.0);
+		const double StepCm = GetCoarseness(FMath::Min(From.Place.Z, To.Place.Z)) * (RadiusCm > ReliefRadiusCm ? BarkStepCm * 1.25 : FMath::Max(RadiusCm * 8.0, 6.0));
 		const int32 StepCount = FMath::Clamp(FMath::RoundToInt32(LengthCm / StepCm), 1, 200);
 		for (int32 Step = 0; Step < StepCount; ++Step)
 		{
@@ -183,7 +211,8 @@ void FSLPlantTube::Add(FSLPlantMesh& Mesh, TConstArrayView<FSLTubePoint> Points,
 	const double SizeCm = Look.TextureSizeCm;
 	const double GirthCm = UE_DOUBLE_TWO_PI * Points[Points.Num() / 4].RadiusCm;
 	const int32 RepeatCount = FMath::Max(FMath::RoundToInt32(GirthCm / SizeCm), 1);
-	const auto Repeats = [SizeCm, RepeatCount](double RadiusCm) { return UE_DOUBLE_TWO_PI * RadiusCm > 0.5 * RepeatCount * SizeCm; };
+	// Der Wechsel kommt erst weit oben, sonst sähe man am Stamm einen Ring. Bis dahin wird die Rinde mit dem Ast feiner.
+	const auto Repeats = [SizeCm, RepeatCount](double RadiusCm, bool bBefore) { return UE_DOUBLE_TWO_PI * RadiusCm > (bBefore ? 0.12 : 0.5) * RepeatCount * SizeCm; };
 
 	double AlongCm = Look.OffsetCm;
 	FRing Last;
@@ -203,7 +232,7 @@ void FSLPlantTube::Add(FSLPlantMesh& Mesh, TConstArrayView<FSLTubePoint> Points,
 		}
 		Up = FVector::CrossProduct(Axis, Side);
 
-		const int32 CornerCount = GetCornerCount(Point.RadiusCm);
+		const int32 CornerCount = GetCornerCount(Point.RadiusCm, Point.Place.Z);
 		const double Slope = Index + 1 < Points.Num() ? (Point.RadiusCm - Points[Index + 1].RadiusCm) / FMath::Max(FVector::Dist(Point.Place, Points[Index + 1].Place), 0.1) : 0.0;
 		const uint8 TrunkShare = Look.TrunkShare ? ToByte(Look.TrunkShare(Point.Place)) : 0;
 		const uint8 BranchShare = ToByte(Point.BranchShare01);
@@ -251,7 +280,7 @@ void FSLPlantTube::Add(FSLPlantMesh& Mesh, TConstArrayView<FSLTubePoint> Points,
 			return Ring;
 		};
 
-		const bool bRepeats = Repeats(Point.RadiusCm);
+		const bool bRepeats = (Index == 0 || bLastRepeats) && Repeats(Point.RadiusCm, bLastRepeats);
 		if (Index > 0)
 		{
 			// Wechselt die Textur ihre Art, bekommt die Stelle zwei Ringe.

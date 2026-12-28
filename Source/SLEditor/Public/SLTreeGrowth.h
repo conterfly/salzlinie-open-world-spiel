@@ -7,6 +7,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "SLPlantTypes.h"
 
 #include "SLTreeGrowth.generated.h"
 
@@ -67,18 +68,14 @@ struct FSLGrowthRules
 	/** Zufällige Richtungsänderung je Trieb. Hoch bei knorrigen Arten. */
 	UPROPERTY(EditAnywhere, Category = "SL|Vegetation", meta = (ClampMin = "0", ClampMax = "60"))
 	float GnarlDeg = 6.0f;
-};
 
-/** Wo der Baum aufgewachsen ist. */
-enum class ESLPlantHabit : uint8
-{
-	/** Frei auf der Wiese. */
-	Open,
-	/** Zwischen Nachbarn. */
-	Forest,
-	/** An der Straße, unten aufgeastet. */
-	Street,
-	Count
+	/** Bis hier trägt der Stamm keine Äste, weil Tiere sie abfressen oder Schatten sie absterben lässt. */
+	UPROPERTY(EditAnywhere, Category = "SL|Vegetation", meta = (ClampMin = "0", ClampMax = "30"))
+	float BareM = 0.0f;
+
+	/** Dicke der feinsten Triebe. Yuccas haben kaum Zweige, sondern dicke Arme. */
+	UPROPERTY(EditAnywhere, Category = "SL|Vegetation", meta = (ClampMin = "0.2", ClampMax = "20"))
+	float TipCm = 0.7f;
 };
 
 /** Ein Trieb. Eltern stehen immer vor ihren Kindern. */

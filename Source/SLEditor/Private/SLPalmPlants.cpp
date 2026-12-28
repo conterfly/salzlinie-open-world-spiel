@@ -132,7 +132,7 @@ void FSLPlantSource::AddBoots(TConstArrayView<FSLTubePoint> Trunk)
 		// Flacher Keil: unten breit, oben schräg abgebrochen
 		const FVector Corners[] = { FVector(0.0, -0.8, -0.25), FVector(0.0, 0.8, -0.25), FVector(0.0, 0.0, 0.35), FVector(1.0, -0.42, -0.05), FVector(1.0, 0.42, -0.05), FVector(0.86, 0.0, 0.28) };
 		const FVector Outs[] = { FVector(0.0, 0.0, -1.0), FVector(0.0, 0.8, 1.0), FVector(0.0, -0.8, 1.0) };
-		const FIntVector2 Edges[] = { FIntVector2(0, 1), FIntVector2(1, 2), FIntVector2(2, 0) };
+		const FIntPoint Edges[] = { FIntPoint(0, 1), FIntPoint(1, 2), FIntPoint(2, 0) };
 		const auto AddCorner = [&Boot, &Corners](int32 Corner)
 		{
 			const FVector& Place = Corners[Corner];

@@ -9,6 +9,8 @@ namespace
 	/** So hoch reicht die Kollision eines Stamms. Höher kommt weder Auto noch Figur. */
 	constexpr double TrunkHullTopCm = 500.0;
 	constexpr double TrunkHullStepCm = 130.0;
+
+	constexpr double TinyLeafCm = 3.0;
 }
 
 FSLPlantSource::FSLPlantSource(const USLPlantShapeTable& Table, const FSLPlantShapeRow& InRow, int32 InVariant)
@@ -24,8 +26,13 @@ FSLPlantSource::FSLPlantSource(const USLPlantShapeTable& Table, const FSLPlantSh
 	BarkSizeCm = Look != nullptr ? Look->TextureSizeM * 100.0 : BarkSizeCm;
 	// Das erste Exemplar hat genau die Höhe aus der Tabelle.
 	HeightCm *= Variant == 0 ? 1.0 : 1.0 + Random(-1.0, 1.0) * InRow.HeightSpread01;
-	Leaves = MakeLeaves();
-	Flowers = MakeFlowers();
+	Leaves = MakeLeaves(/*bFar*/ false);
+	Flowers = MakeFlowers(/*bFar*/ false);
+	if (InRow.IsTree())
+	{
+		FarLeaves = MakeLeaves(/*bFar*/ true);
+		FarFlowers = MakeFlowers(/*bFar*/ true);
+	}
 }
 
 FVector FSLPlantSource::Spread(const FVector& Axis, double OpenDeg, double TurnDeg)
@@ -76,12 +83,14 @@ FSLOrganSlots FSLPlantSource::GetSlots()
 	const auto Pick = [this](FName Look) { return Mesh.GetSlot(Look.IsNone() ? Row.Leaf : Look); };
 	FSLOrganSlots Slots;
 	Slots.Slots[static_cast<int32>(ESLOrganPart::Leaf)] = Pick(Row.Leaf);
-	// Nur Zapfen bestehen aus Holz. Ein Platz ohne Flächen wäre ein leerer Zeichenaufruf.
+	// Nur Zapfen bestehen aus Holz.
 	Slots.Slots[static_cast<int32>(ESLOrganPart::Wood)] = Row.FlowerForm == ESLFlowerForm::Cone ? Pick(Row.Wood) : Slots.Slots[0];
 	const bool bFlowers = Row.FlowerForm != ESLFlowerForm::None;
 	const bool bPetals = bFlowers && Row.FlowerForm != ESLFlowerForm::Fruit && Row.FlowerForm != ESLFlowerForm::Cone;
 	Slots.Slots[static_cast<int32>(ESLOrganPart::Flower)] = bPetals ? Pick(Row.Flower) : Slots.Slots[0];
-	Slots.Slots[static_cast<int32>(ESLOrganPart::Core)] = Row.FlowerForm == ESLFlowerForm::Petals || Row.FlowerForm == ESLFlowerForm::Fruit ? Pick(Row.Core) : Slots.Slots[0];
+	// Bei Agaven und Yuccas ist es die Farbe der Dornen.
+	const bool bCore = Row.FlowerForm == ESLFlowerForm::Petals || Row.FlowerForm == ESLFlowerForm::Fruit || Row.LeafForm == ESLLeafForm::Dagger;
+	Slots.Slots[static_cast<int32>(ESLOrganPart::Core)] = bCore ? Pick(Row.Core) : Slots.Slots[0];
 	return Slots;
 }
 
@@ -97,8 +106,7 @@ FSLOrganSlots FSLPlantSource::GetOneSlot(FName Look)
 
 int32 FSLPlantSource::AddLimb(const FVector& Base)
 {
-	// Seed01 0 gehört dem Stamm.
-	return Mesh.Limbs.Add({ FVector3f(Base), static_cast<float>(Random(0.02, 1.0)) });
+	return Mesh.Limbs.Add({ FVector3f(Base), 0.0f });
 }
 
 void FSLPlantSource::AddTrunkHulls(TConstArrayView<FSLTubePoint> Points)
@@ -174,22 +182,24 @@ void FSLPlantSource::AddSkin(TConstArrayView<FVector> Places, TConstArrayView<FS
 	}
 }
 
-TArray<FSLPlantOrgan> FSLPlantSource::MakeLeaves()
+TArray<FSLPlantOrgan> FSLPlantSource::MakeLeaves(bool bFar)
 {
 	constexpr int32 LeafKindCount = 7;
+	// Bei Feigenkakteen beschreibt die Breite die Scheiben, nicht ihre Stacheln.
+	const double NeedleWidth = Row.Form == ESLPlantForm::Pads ? 0.035 : static_cast<double>(Row.LeafWidthFactor);
 	TArray<FSLPlantOrgan> Organs;
 	for (int32 Kind = 0; Kind < LeafKindCount; ++Kind)
 	{
 		switch (Row.LeafForm)
 		{
 		case ESLLeafForm::Lobed:
-			Organs.Add(FSLPlantOrgans::MakeLobedLeaf(Dice));
+			Organs.Add(FSLPlantOrgans::MakeLobedLeaf(Dice, bFar));
 			break;
 		case ESLLeafForm::Needles:
-			Organs.Add(FSLPlantOrgans::MakeNeedles(Dice, Row.KnotLeafCount * 7, Row.LeafWidthFactor, Row.LeafOpenDeg));
+			Organs.Add(FSLPlantOrgans::MakeNeedles(Dice, Row.KnotLeafCount * (bFar ? 4 : 7), NeedleWidth * (bFar ? 3.0 : 1.0), Row.LeafOpenDeg));
 			break;
 		case ESLLeafForm::Spray:
-			Organs.Add(FSLPlantOrgans::MakeSpray(Dice, /*SideCount*/ 11, Row.LeafWidthFactor, /*Flatness01*/ 1.0 - Row.LeafMess01));
+			Organs.Add(FSLPlantOrgans::MakeSpray(Dice, /*SideCount*/ bFar ? 8 : 11, Row.LeafWidthFactor * (bFar ? 1.6 : 1.0), /*Flatness01*/ 1.0 - Row.LeafMess01, /*bForks*/ !bFar));
 			break;
 		case ESLLeafForm::Succulent:
 			Organs.Add(FSLPlantOrgans::MakeSucculent(Row.LeafWidthFactor, Random(-20.0, 40.0)));
@@ -197,6 +207,34 @@ TArray<FSLPlantOrgan> FSLPlantSource::MakeLeaves()
 		case ESLLeafForm::Trefoil:
 			Organs.Add(FSLPlantOrgans::MakeTrefoil(Dice));
 			break;
+		case ESLLeafForm::Dagger:
+		{
+			if (bFar)
+			{
+				FSLBladeForm Flat;
+				Flat.Width = Row.LeafWidthFactor * Random(0.85, 1.15);
+				Flat.Belly01 = 0.2;
+				Flat.TipPower = 0.9;
+				Flat.FoldDeg = Random(20.0, 32.0);
+				Flat.CurlDeg = Random(-14.0, 14.0);
+				Flat.Stalk = 0.0;
+				Flat.StepCount = 2;
+				Organs.Add(FSLPlantOrgans::MakeBlade(Flat));
+				break;
+			}
+			// Breite Blätter gehören zu Agaven, die haben Zähne am Rand. Yuccas sind schmal und glatt.
+			const bool bBroad = Row.LeafWidthFactor > 0.1f;
+			FSLSwordForm Sword;
+			Sword.Width = Row.LeafWidthFactor * Random(0.88, 1.12);
+			Sword.Thickness = bBroad ? Random(0.24, 0.34) : 0.3;
+			Sword.Belly01 = bBroad ? Random(0.38, 0.5) : 0.25;
+			Sword.Base01 = bBroad ? Random(0.6, 0.75) : 0.9;
+			Sword.CurlDeg = bBroad ? Random(-34.0, 6.0) : Random(-14.0, 14.0);
+			Sword.StepCount = bBroad ? 16 : Row.Form == ESLPlantForm::Rosette ? 8 : 4;
+			Sword.ToothCount = bBroad ? 22 : 0;
+			Organs.Add(FSLPlantOrgans::MakeSword(Dice, Sword));
+			break;
+		}
 		default:
 		{
 			FSLBladeForm Form;
@@ -208,16 +246,8 @@ TArray<FSLPlantOrgan> FSLPlantSource::MakeLeaves()
 			Form.TipPower = 1.25;
 			// Schmale Blätter brauchen weniger Stufen, um rund zu wirken.
 			Form.StepCount = Row.LeafWidthFactor < 0.25f ? 2 : 3;
-			if (Row.LeafForm == ESLLeafForm::Dagger)
-			{
-				Form.Belly01 = 0.2;
-				Form.TipPower = 0.9;
-				Form.FoldDeg = Random(20.0, 32.0);
-				Form.CurlDeg = Random(-14.0, 14.0);
-				Form.Stalk = 0.0;
-				Form.Wave = 0.0;
-			}
-			Organs.Add(FSLPlantOrgans::MakeBlade(Form));
+			// Winzige Blätter sieht man auch aus der Nähe nur als Umriss.
+			Organs.Add(Row.LeafForm == ESLLeafForm::Blade && (bFar || Row.LeafCm < TinyLeafCm) ? FSLPlantOrgans::MakeFarBlade(Form) : FSLPlantOrgans::MakeBlade(Form));
 			break;
 		}
 		}
@@ -225,9 +255,11 @@ TArray<FSLPlantOrgan> FSLPlantSource::MakeLeaves()
 	return Organs;
 }
 
-TArray<FSLPlantOrgan> FSLPlantSource::MakeFlowers()
+TArray<FSLPlantOrgan> FSLPlantSource::MakeFlowers(bool bFar)
 {
 	constexpr int32 FlowerKindCount = 4;
+	const bool bGrass = Row.Form == ESLPlantForm::Grass;
+	const double GrainCm = FMath::Clamp(Row.HeightM * 1.6, 0.7, 2.2);
 	TArray<FSLPlantOrgan> Organs;
 	for (int32 Kind = 0; Kind < FlowerKindCount; ++Kind)
 	{
@@ -236,24 +268,41 @@ TArray<FSLPlantOrgan> FSLPlantSource::MakeFlowers()
 		case ESLFlowerForm::Petals:
 		{
 			// Wenige Blütenblätter sind breit und überlappen, viele sind schmal wie bei Korbblütlern.
-			const double PetalWidth = FMath::Clamp(5.2 / Row.PetalCount, 0.14, 1.1);
-			Organs.Add(FSLPlantOrgans::MakeFlower(Dice, Row.PetalCount, PetalWidth, Random(12.0, 48.0), Row.PetalCount > 9 ? 0.34 : 0.2));
+			const double PetalWidth = FMath::Clamp(5.6 / Row.PetalCount, 0.14, 1.25);
+			const double CupDeg = Row.PetalCount < 6 ? Random(24.0, 62.0) : Random(12.0, 48.0);
+			// Nur einzelne große Blüten sieht man so nah, dass sich feine Ränder und Staubfäden lohnen.
+			if (!bFar && Row.FlowerCm > 6.0f && Row.PetalCount > 3 && Row.PetalCount < 10)
+			{
+				const double ColumnLength = Row.PetalCount == 5 && Row.FlowerCm > 9.0f ? 0.42 : 0.0;
+				Organs.Add(FSLPlantOrgans::MakeBlossom(Dice, Row.PetalCount, PetalWidth, CupDeg, /*CoreShare*/ 0.2, ColumnLength));
+				break;
+			}
+			const int32 StepCount = bFar ? 0 : Row.FlowerCm > 4.0f && Row.PetalCount > 3 && Row.PetalCount < 10 ? 4 : 2;
+			Organs.Add(FSLPlantOrgans::MakeFlower(Dice, Row.PetalCount, PetalWidth, CupDeg, Row.PetalCount > 9 ? 0.34 : 0.2, StepCount));
 			break;
 		}
 		case ESLFlowerForm::Spike:
-			Organs.Add(FSLPlantOrgans::MakeSpike(Dice, Row.PetalCount, /*RadiusShare*/ 0.1, /*OpenDeg*/ 60.0));
+			Organs.Add(FSLPlantOrgans::MakeSpike(Dice, Row.PetalCount, /*RadiusShare*/ 0.1, /*OpenDeg*/ 60.0, /*GrainWidth*/ 0.5));
 			break;
 		case ESLFlowerForm::Panicle:
-			Organs.Add(FSLPlantOrgans::MakeSpike(Dice, Row.PetalCount, /*RadiusShare*/ 0.2, /*OpenDeg*/ 38.0));
+			// Beim Gras sind Körner immer etwa gleich lang, egal wie groß die Rispe ist.
+			Organs.Add(bGrass ? FSLPlantOrgans::MakePanicle(Dice, Row.PetalCount, GrainCm / Row.FlowerCm, /*Reach*/ 0.24)
+				: FSLPlantOrgans::MakeSpike(Dice, Row.PetalCount, /*RadiusShare*/ 0.2, /*OpenDeg*/ 45.0, /*GrainWidth*/ 0.6));
 			break;
 		case ESLFlowerForm::Plume:
-			Organs.Add(FSLPlantOrgans::MakeSpike(Dice, Row.PetalCount, /*RadiusShare*/ 0.16, /*OpenDeg*/ 24.0));
+			Organs.Add(FSLPlantOrgans::MakeSpike(Dice, Row.PetalCount, /*RadiusShare*/ 0.16, /*OpenDeg*/ 24.0, /*GrainWidth*/ 0.22));
 			break;
 		case ESLFlowerForm::Fruit:
 			Organs.Add(FSLPlantOrgans::MakeFruit(Row.PetalCount >= 8 ? 0.5 : 0.36, /*SideCount*/ 6));
 			break;
 		case ESLFlowerForm::Cone:
 			Organs.Add(FSLPlantOrgans::MakeCone(Dice));
+			break;
+		case ESLFlowerForm::Head:
+			Organs.Add(FSLPlantOrgans::MakeHead(Dice, Row.PetalCount));
+			break;
+		case ESLFlowerForm::Cob:
+			Organs.Add(FSLPlantOrgans::MakeCob());
 			break;
 		default:
 			break;

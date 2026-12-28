@@ -30,7 +30,9 @@ enum class ESLTexturePattern : uint8
 	/** Mittelrippe und Seitenadern eines Blatts. Eine Textur ist genau ein Blatt. */
 	Veins,
 	/** Feine Längsrillen: Halme und Kakteen. */
-	Stripes
+	Stripes,
+	/** Helle, glatte Rinde mit kurzen dunklen Querstrichen und schwarzen Narben: Birke. */
+	Lenticels
 };
 
 /** Ein Satz T_<Name>_BaseColor, _Normal und _ORM. Farbe bringt erst das Material dazu, die Textur ist fast grau. */

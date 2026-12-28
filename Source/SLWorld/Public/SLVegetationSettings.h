@@ -34,6 +34,10 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SL|Vegetation", meta = (SLRequired))
 	TSoftObjectPtr<UStaticMesh> PitMesh;
 
+	/** Klima einer Karte ohne eigene Klimakarte. Bestimmt, welche Arten dort wachsen. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SL|Place")
+	ESLPlantClimate Climate = ESLPlantClimate::Coast;
+
 	/** Anteil der bewachsenen Fläche mit Wald, der Rest ist Wiese. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SL|Place", meta = (ClampMin = "0", ClampMax = "1"))
 	float ForestShare01 = 0.35f;
@@ -45,6 +49,14 @@ public:
 	/** Mittlerer Abstand zweier feuchter Senken. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SL|Place", meta = (ClampMin = "20", ClampMax = "5000", Units = "m"))
 	float MoisturePatchM = 150.0f;
+
+	/** Größe der Flecken, in denen eine Art überwiegt. Klein = bunt gemischt, groß = ganze Wiesen aus einer Art. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SL|Place", meta = (ClampMin = "5", ClampMax = "1000", Units = "m"))
+	float MixPatchM = 35.0f;
+
+	/** Obergrenze für alle Bäume zusammen. Wollen die Arten eines Klimas mehr, teilen sie sich den Platz nach ihren Anteilen. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SL|Place", meta = (ClampMin = "10", ClampMax = "3000"))
+	float MaxTreesPerHaCount = 600.0f;
 
 	/** Bäume und Büsche: Abstand zum Ende von Gehweg oder Standstreifen. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SL|Place", meta = (ClampMin = "0", ClampMax = "50", Units = "m"))

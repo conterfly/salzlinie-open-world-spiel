@@ -22,11 +22,12 @@ struct FSLPlantVertex
 	float Tone01 = 0.5f;
 };
 
-/** Hauptast. Das Material dreht ihn bei jedem Exemplar etwas anders um seinen Ansatz. */
+/** Hauptast, Agavenblatt oder Kaktusscheibe: ein Teil, das man einzeln abschneiden kann. */
 struct FSLPlantLimb
 {
+	/** Ansatz, dort liegt nach einem Schnitt die Wunde. */
 	FVector3f Base = FVector3f::ZeroVector;
-	/** 0 beim Stamm, der sich nie dreht, sonst größer als 0 und bei jedem Ast anders. */
+	/** Nummer geteilt durch die Zahl der Teile. 0 beim Stamm, sonst bei jedem Teil anders. */
 	float Seed01 = 0.0f;
 };
 
@@ -58,6 +59,9 @@ struct SLEDITOR_API FSLPlantMesh
 
 	/** Säule von einer Stelle zur anderen, darf schief stehen. */
 	void AddColumnHull(const FVector& Bottom, const FVector& Top, double RadiusCm);
+
+	/** Entfernt Materialien ohne Flächen, zum Beispiel wenn ein Exemplar gerade nicht blüht. Jedes wäre ein leerer Zeichenaufruf. */
+	void DropEmptySlots();
 
 	FBox GetBounds() const;
 

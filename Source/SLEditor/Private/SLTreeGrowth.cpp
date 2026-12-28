@@ -24,9 +24,6 @@ namespace
 	/** Drehung von Knospe zu Knospe, der Goldene Winkel. */
 	constexpr double TwistDeg = 137.508;
 
-	/** Radius der feinsten Triebe. */
-	constexpr double TipRadiusCm = 0.35;
-
 	/** Freie Durchfahrt unter Straßenbäumen. */
 	constexpr double StreetClearanceCm = 280.0;
 
@@ -180,10 +177,18 @@ namespace
 
 		TArray<FSLTreeNode> Harvest(double HeightCm, double TrunkCm) const;
 		static void Smooth(TArray<FSLTreeNode>& Nodes);
-		static void Thicken(TArray<FSLTreeNode>& Nodes, double TrunkCm);
-		/** Entfernt Äste, die in die Straße hängen. */
-		static void LiftCrown(TArray<FSLTreeNode>& Nodes);
+		static void Thicken(TArray<FSLTreeNode>& Nodes, double TrunkCm, double TipCm);
+		/** Macht den Stamm bis zu dieser Höhe frei. */
+		static void LiftCrown(TArray<FSLTreeNode>& Nodes, double ClearanceCm);
+		/** Nimmt lange kahle Ruten aus der Krone. Im Freien brechen sie von selbst ab. */
+		static void Prune(TArray<FSLTreeNode>& Nodes);
 		static void Keep(TArray<FSLTreeNode>& Nodes, TConstArrayView<bool> Kept);
+		/** Zählt nach dem Schneiden neu, welcher Trieb einen Ast fortsetzt. */
+		static void Reorder(TArray<FSLTreeNode>& Nodes);
+		/** Größe jedes Teilbaums und sein stärkster Trieb. */
+		static void Measure(TConstArrayView<FSLTreeNode> Nodes, TArray<int32>& OutSizes, TArray<int32>& OutHeaviest);
+		/** Kürzt den jüngsten Trieb der Spitze, an ihm sitzt noch kein Laub. */
+		void TrimLeaders();
 
 		const FSLGrowthRules& Rules;
 		ESLPlantHabit Habit;
@@ -195,6 +200,8 @@ namespace
 		double GapWidths[8] = {};
 		double LeanYawDeg = 0.0;
 		double Lead01 = 0.5;
+		/** Freier Stamm in Trieben. */
+		double BareTall = 0.0;
 		int32 Year = 0;
 	};
 
@@ -218,8 +225,10 @@ namespace
 		Shoot.Year = Year;
 		Shoot.Turn = Turn;
 
+		// Unten bleibt der Stamm frei. Die Kraft geht von Anfang an in die Krone, statt später abgesägt zu werden.
+		const bool bBare = Shoot.Place.Z < BareTall;
 		const bool bWhorls = Rules.BudCount >= 3;
-		if (!bWhorls || bLastOfYear)
+		if (!bBare && (!bWhorls || bLastOfYear))
 		{
 			FVector Side;
 			FVector Up;
@@ -406,7 +415,7 @@ namespace
 		for (int32 Number = 0; Number < ShootCount; ++Number)
 		{
 			const FVector LightWay = Grid.GetLightWay(Shoots[Last].Place, [this](const FVector& Place) { return GetNeighborShade(Place); });
-			const double Gnarl = FMath::Tan(FMath::DegreesToRadians(Rules.GnarlDeg));
+			const double Gnarl = FMath::Tan(FMath::DegreesToRadians(Rules.GnarlDeg)) * (Shoots[Last].Place.Z < BareTall ? 0.5 : 1.0);
 			Direction = (Direction + LightWay * Rules.LightPullFactor + FVector(0.0, 0.0, UpPull) + RandomDirection() * Gnarl).GetSafeNormal(UE_SMALL_NUMBER, Direction);
 			// Nichts wächst in den Boden.
 			if (Shoots[Last].Place.Z + Direction.Z * Length < 0.3)
@@ -457,17 +466,21 @@ namespace
 
 	TArray<FSLTreeNode> FGrowth::Run(double HeightCm, double TrunkCm)
 	{
+		const double ClearanceCm = FMath::Max(Habit == ESLPlantHabit::Street ? StreetClearanceCm : 0.0, Rules.BareM * 100.0);
+		BareTall = ClearanceCm / FMath::Max(HeightCm, 1.0) * Rules.TallCount;
 		Plant();
 		while (Year < MaxYearCount && GetTop() < Rules.TallCount && Shoots.Num() < MaxNodeCount)
 		{
 			GrowYear();
 		}
+		TrimLeaders();
 		TArray<FSLTreeNode> Nodes = Harvest(HeightCm, TrunkCm);
-		if (Habit == ESLPlantHabit::Street)
+		Prune(Nodes);
+		if (ClearanceCm > 0.0)
 		{
-			LiftCrown(Nodes);
-			Thicken(Nodes, TrunkCm);
+			LiftCrown(Nodes, ClearanceCm);
 		}
+		Thicken(Nodes, TrunkCm, Rules.TipCm);
 		return Nodes;
 	}
 
@@ -501,8 +514,88 @@ namespace
 			}
 		}
 		Smooth(Nodes);
-		Thicken(Nodes, TrunkCm);
 		return Nodes;
+	}
+
+	void FGrowth::TrimLeaders()
+	{
+		constexpr int32 BareCount = 2;
+		for (int32 Index = 0; Index < Shoots.Num(); ++Index)
+		{
+			int32 Length = 0;
+			for (int32 Below = Index; Below != INDEX_NONE && Shoots[Below].Year == Year; Below = Shoots[Below].Parent)
+			{
+				++Length;
+			}
+			if (Shoots[Index].bAlive && Shoots[Index].Order == 0 && Length > BareCount && Year > LeafYearCount)
+			{
+				Kill(Index);
+			}
+		}
+	}
+
+	void FGrowth::Measure(TConstArrayView<FSLTreeNode> Nodes, TArray<int32>& OutSizes, TArray<int32>& OutHeaviest)
+	{
+		OutSizes.Init(1, Nodes.Num());
+		OutHeaviest.Init(INDEX_NONE, Nodes.Num());
+		for (int32 Index = Nodes.Num() - 1; Index >= 0; --Index)
+		{
+			const int32 Parent = Nodes[Index].Parent;
+			if (Parent != INDEX_NONE)
+			{
+				OutSizes[Parent] += OutSizes[Index];
+				OutHeaviest[Parent] = OutHeaviest[Parent] == INDEX_NONE || OutSizes[Index] > OutSizes[OutHeaviest[Parent]] ? Index : OutHeaviest[Parent];
+			}
+		}
+	}
+
+	void FGrowth::Reorder(TArray<FSLTreeNode>& Nodes)
+	{
+		for (int32 Index = 0; Index < Nodes.Num(); ++Index)
+		{
+			const int32 Parent = Nodes[Index].Parent;
+			Nodes[Index].Order = Parent == INDEX_NONE ? 0 : Nodes[Parent].Order + (Nodes[Parent].Next == Index ? 0 : 1);
+		}
+	}
+
+	void FGrowth::Prune(TArray<FSLTreeNode>& Nodes)
+	{
+		// So viele Triebe ohne Seitenzweig fallen als kahle Rute auf, wenn der Ast daneben viel stärker ist.
+		constexpr int32 WhipCount = 5;
+		constexpr int32 WeakFactor = 15;
+		TArray<int32> Sizes;
+		TArray<int32> Heaviest;
+		Measure(Nodes, Sizes, Heaviest);
+		// Triebe bis zur ersten Gabel
+		TArray<int32> BareCounts;
+		BareCounts.Init(1, Nodes.Num());
+		for (int32 Index = Nodes.Num() - 1; Index >= 0; --Index)
+		{
+			const int32 Only = Heaviest[Index];
+			if (Only != INDEX_NONE && Sizes[Index] == Sizes[Only] + 1)
+			{
+				BareCounts[Index] = BareCounts[Only] + 1;
+			}
+		}
+		TArray<bool> Kept;
+		Kept.Init(true, Nodes.Num());
+		for (int32 Index = 0; Index < Nodes.Num(); ++Index)
+		{
+			const int32 Parent = Nodes[Index].Parent;
+			if (Parent == INDEX_NONE)
+			{
+				continue;
+			}
+			const bool bWhip = Heaviest[Parent] != Index && BareCounts[Index] >= WhipCount && Sizes[Index] * WeakFactor < Sizes[Heaviest[Parent]];
+			Kept[Index] = Kept[Parent] && !bWhip;
+			if (bWhip && Nodes[Parent].Next == Index)
+			{
+				// Der stärkste Seitentrieb wird zur neuen Spitze.
+				Nodes[Parent].Next = Heaviest[Parent];
+			}
+		}
+		Keep(Nodes, Kept);
+		Reorder(Nodes);
 	}
 
 	void FGrowth::Smooth(TArray<FSLTreeNode>& Nodes)
@@ -526,7 +619,7 @@ namespace
 		}
 	}
 
-	void FGrowth::Thicken(TArray<FSLTreeNode>& Nodes, double TrunkCm)
+	void FGrowth::Thicken(TArray<FSLTreeNode>& Nodes, double TrunkCm, double TipCm)
 	{
 		// Jede Spitze braucht ihre eigene Wasserleitung bis zur Wurzel. Ein Ast ist so dick wie alle Leitungen darin.
 		TArray<double> Pipes;
@@ -546,6 +639,7 @@ namespace
 			}
 		}
 		// Der Exponent verbindet die feinste Spitze mit dem gemessenen Stamm.
+		const double TipRadiusCm = TipCm / 2.0;
 		const double TrunkRadiusCm = FMath::Max(TrunkCm / 2.0, TipRadiusCm * 2.0);
 		const double Exponent = FMath::Loge(TrunkRadiusCm / TipRadiusCm) / FMath::Max(FMath::Loge(RootPipes), 1.0);
 		for (int32 Index = 0; Index < Nodes.Num(); ++Index)
@@ -574,20 +668,34 @@ namespace
 		Nodes = MoveTemp(Result);
 	}
 
-	void FGrowth::LiftCrown(TArray<FSLTreeNode>& Nodes)
+	void FGrowth::LiftCrown(TArray<FSLTreeNode>& Nodes, double ClearanceCm)
 	{
-		// Die Stadt sägt jeden Ast ab, der tief am Stamm sitzt oder unter die Durchfahrtshöhe hängt.
+		TArray<int32> Sizes;
+		TArray<int32> Heaviest;
+		Measure(Nodes, Sizes, Heaviest);
+		// Unten bleibt an jeder Gabel nur der stärkste Trieb stehen, er wird zum Stamm. In der Stadt fällt der Rest der
+		// Säge zum Opfer, draußen fressen ihn Tiere ab. Was von oben zu tief hängt, geht den gleichen Weg.
 		TArray<bool> Kept;
+		TArray<bool> Trunk;
 		Kept.Init(true, Nodes.Num());
+		Trunk.Init(true, Nodes.Num());
 		for (int32 Index = 0; Index < Nodes.Num(); ++Index)
 		{
-			const FSLTreeNode& Node = Nodes[Index];
-			if (Node.Parent != INDEX_NONE)
+			const int32 Parent = Nodes[Index].Parent;
+			if (Parent == INDEX_NONE)
 			{
-				Kept[Index] = Kept[Node.Parent] && (Node.Order == 0 || Node.Place.Z > StreetClearanceCm);
+				continue;
+			}
+			const bool bLowFork = Trunk[Parent] && Nodes[Parent].Place.Z < ClearanceCm;
+			Trunk[Index] = bLowFork && Heaviest[Parent] == Index;
+			Kept[Index] = Trunk[Index] || (Kept[Parent] && !bLowFork && Nodes[Index].Place.Z > ClearanceCm);
+			if (Trunk[Index])
+			{
+				Nodes[Parent].Next = Index;
 			}
 		}
 		Keep(Nodes, Kept);
+		Reorder(Nodes);
 	}
 }
 

@@ -14,6 +14,9 @@ constexpr double PlantBuriedCm = 40.0;
 /** Goldener Winkel: So dreht sich an den meisten Pflanzen jedes Blatt gegen das vorige. */
 constexpr double GoldenTurnDeg = 137.508;
 
+/** Bis hierher kommt man mit der Nase ans Laub. Darüber reichen Blätter aus weniger Flächen. */
+constexpr double NearLeafCm = 450.0;
+
 /** Ein Palmwedel. */
 struct FSLFrond
 {
@@ -77,9 +80,9 @@ private:
 	/** Geschlossene Haut aus Ringen mit je CornerCount Ecken. Middles sind die Mitten der Ringe samt Anteil für den Wind. */
 	void AddSkin(TConstArrayView<FVector> Places, TConstArrayView<FSLTubePoint> Middles, int32 CornerCount, const FVector2D& UvSpan, const FSLTubeLook& Look);
 
-	/** Mehrere Formen des Blatts, damit nicht jedes gleich aussieht. */
-	TArray<FSLPlantOrgan> MakeLeaves();
-	TArray<FSLPlantOrgan> MakeFlowers();
+	/** Mehrere Formen des Blatts, damit nicht jedes gleich aussieht. bFar: mit weniger Flächen für hohe Kronen. */
+	TArray<FSLPlantOrgan> MakeLeaves(bool bFar);
+	TArray<FSLPlantOrgan> MakeFlowers(bool bFar);
 
 	/** Teile des Holzes. */
 	void FitWidth(TArray<FSLTreeNode>& Nodes) const;
@@ -87,6 +90,8 @@ private:
 	TArray<double> GetBranchShares(TConstArrayView<FSLTreeNode> Nodes, TConstArrayView<int32> LimbOfNode) const;
 	void AddWood(TConstArrayView<FSLTreeNode> Nodes, TConstArrayView<int32> LimbOfNode, TConstArrayView<double> Shares);
 	void AddStubs(TConstArrayView<FSLTreeNode> Nodes);
+	/** Trockene Blätter, die an den Armen von Yuccas hängen bleiben. */
+	void AddDryLeaves(TConstArrayView<FSLTreeNode> Nodes, TConstArrayView<int32> LimbOfNode, TConstArrayView<double> Shares);
 	void AddStilts(TConstArrayView<FSLTreeNode> Nodes);
 	void AddTwigs(TConstArrayView<FSLTreeNode> Nodes, TConstArrayView<int32> LimbOfNode, TConstArrayView<double> Shares);
 	void AddTwig(const FVector& Start, const FVector& Direction, double LengthCm, int32 Limb, double BranchShare01, double Light01, const FVector& Outward);
@@ -114,5 +119,7 @@ private:
 
 	/** Vorlagen, aus denen AddTwig stempelt. */
 	TArray<FSLPlantOrgan> Leaves;
+	TArray<FSLPlantOrgan> FarLeaves;
 	TArray<FSLPlantOrgan> Flowers;
+	TArray<FSLPlantOrgan> FarFlowers;
 };

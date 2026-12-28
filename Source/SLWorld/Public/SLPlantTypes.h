@@ -18,6 +18,33 @@ enum class ESLPlantLayer : uint8
 	Count UMETA(Hidden)
 };
 
+/** Wo eine Pflanze aufgewachsen ist. Danach richten sich Krone und Äste. */
+UENUM(BlueprintType)
+enum class ESLPlantHabit : uint8
+{
+	/** Frei auf der Wiese. */
+	Open,
+	/** Zwischen Nachbarn: schlank, mit hoher Krone. */
+	Forest,
+	/** An der Straße, unten aufgeastet. */
+	Street,
+	Count UMETA(Hidden)
+};
+
+/** Klima einer Gegend. Danach richtet sich, welche Arten es dort gibt. */
+UENUM(BlueprintType)
+enum class ESLPlantClimate : uint8
+{
+	/** Küste und Städte: mild, trockene Sommer. */
+	Coast,
+	/** Nadelwald und Bergwiesen. */
+	Mountain,
+	Desert,
+	/** Sümpfe, Mangroven und Inseln. */
+	Swamp,
+	Count UMETA(Hidden)
+};
+
 /** Was ein PCG-Graph streut. */
 UENUM(BlueprintType)
 enum class ESLPlantSet : uint8
@@ -46,9 +73,21 @@ enum class ESLPlantGroup : uint8
 	Count UMETA(Hidden)
 };
 
-/** Werte einer Art, wie der Verteiler sie braucht. Kommt aus USLVegetationDef. */
-struct FSLPlantSpecies
+/** Ein einzeln gewachsenes Exemplar einer Art. */
+struct FSLPlantVariant
 {
+	FSoftObjectPath Mesh;
+	ESLPlantHabit Habit = ESLPlantHabit::Open;
+};
+
+/** Werte einer Art, wie der Verteiler sie braucht. Kommt aus USLVegetationDef. */
+struct SLWORLD_API FSLPlantSpecies
+{
+	/** Stelle in Variants für diesen Standort. Gibt es dafür kein eigenes Exemplar, nimmt sie ein frei gewachsenes. INDEX_NONE ohne Exemplare. */
+	int32 ChooseVariant(ESLPlantHabit Habit, double Chance) const;
+
+	bool LivesIn(ESLPlantClimate Climate) const { return (ClimateMask & 1u << static_cast<uint32>(Climate)) != 0u; }
+
 	ESLPlantLayer Layer = ESLPlantLayer::Tree;
 	ESLPlantGroup Group = ESLPlantGroup::Tree;
 	double ForestPerHa = 0.0;
@@ -62,7 +101,11 @@ struct FSLPlantSpecies
 	double MaxMoisture01 = 1.0;
 	double MinScale = 1.0;
 	double MaxScale = 1.0;
-	FSoftObjectPath Mesh;
+	/** Ein dicker Baum steht näher an der Mitte seiner Zelle, sonst wüchsen zwei ineinander. */
+	double TrunkCm = 0.0;
+	/** Ein Bit je ESLPlantClimate. */
+	uint32 ClimateMask = ~0u;
+	TArray<FSLPlantVariant> Variants;
 };
 
 /** Boden an einer Stelle. */
@@ -74,6 +117,7 @@ struct FSLPlantGround
 	double Soil01 = 1.0;
 	/** Davon Sand, dort ist es trocken. */
 	double Sand01 = 0.0;
+	ESLPlantClimate Climate = ESLPlantClimate::Coast;
 };
 
 /** Eine Pflanze an ihrem Platz. */
@@ -81,9 +125,12 @@ struct FSLPlantSpot
 {
 	FVector Location = FVector::ZeroVector;
 	FQuat Rotation = FQuat::Identity;
-	double Scale = 1.0;
+	/** Breite und Höhe sind verschieden, damit auch dasselbe Exemplar nie zweimal gleich aussieht. */
+	FVector Scale = FVector::OneVector;
 	/** Stelle in der Artenliste. */
 	int32 Species = INDEX_NONE;
+	/** Stelle in FSLPlantSpecies::Variants. */
+	int32 Variant = INDEX_NONE;
 };
 
 /** Gerader Bordstein mit Gehweg, an dem Straßenbäume stehen dürfen. */
@@ -99,9 +146,15 @@ struct FSLPlantCurb
 /** Regeln, die für alle Arten gelten. Kommt aus USLVegetationSettings. */
 struct FSLPlantRules
 {
+	/** Klima der ganzen Karte. Der Boden kann es an jeder Stelle ändern. */
+	ESLPlantClimate Climate = ESLPlantClimate::Coast;
 	double ForestShare01 = 0.35;
 	double ForestPatchCm = 26000.0;
 	double MoisturePatchCm = 15000.0;
+	/** Größe der Flecken, in denen eine Art überwiegt. Dadurch sieht jede Wiese anders aus. */
+	double MixPatchCm = 3500.0;
+	/** Mehr Bäume stehen auf keinem Hektar Wald. Wollen die Arten eines Klimas zusammen mehr, teilen sie sich den Platz nach ihren Anteilen. */
+	double MaxTreesPerHa = 600.0;
 	/** Zusätzlicher Abstand zum Ende von Gehweg oder Standstreifen. */
 	double WoodyRoadGapCm = 100.0;
 	double GroundRoadGapCm = 30.0;

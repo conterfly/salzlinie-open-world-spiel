@@ -57,6 +57,8 @@ struct FSLBladeForm
 	double FoldDeg = 14.0;
 	/** So weit biegt sich das Blatt bis zur Spitze nach unten. */
 	double CurlDeg = 25.0;
+	/** Stufen sitzen zur Spitze hin dichter, damit ein breites rundes Ende auch rund aussieht. */
+	bool bRoundTip = false;
 	/** Stiel vor der Blattfläche. */
 	double Stalk = 0.08;
 	/** Breitenstufen, mehr ergibt einen runderen Rand. */
@@ -65,15 +67,41 @@ struct FSLBladeForm
 	double Wave = 0.0;
 };
 
+/** Festes, dickes Blatt von Agave und Yucca. Längen als Anteil der Blattlänge. */
+struct FSLSwordForm
+{
+	double Width = 0.17;
+	/** Größte Dicke im Verhältnis zur Breite. */
+	double Thickness = 0.28;
+	/** Breite am Blattgrund im Verhältnis zur größten. */
+	double Base01 = 0.7;
+	/** Stelle der größten Breite. */
+	double Belly01 = 0.42;
+	/** So weit biegt sich das Blatt bis zur Spitze nach unten, mit Minus nach oben. */
+	double CurlDeg = -12.0;
+	/** Enddorn. */
+	double Spine = 0.05;
+	int32 StepCount = 12;
+	/** Zähne je Rand, ihre Länge gehört zur Blattlänge. */
+	int32 ToothCount = 0;
+	double Tooth = 0.018;
+};
+
 struct SLEDITOR_API FSLPlantOrgans
 {
 	static FSLPlantOrgan MakeBlade(const FSLBladeForm& Form);
 
-	/** Handförmiges Blatt mit fünf Lappen, wie bei Platane und Ahorn. */
-	static FSLPlantOrgan MakeLobedLeaf(FSLPlantDice& Dice);
+	/** Dasselbe Blatt aus vier Flächen, für hohe Kronen, an die niemand nah herankommt. */
+	static FSLPlantOrgan MakeFarBlade(const FSLBladeForm& Form);
+
+	/** Handförmiges Blatt mit fünf Lappen, wie bei Platane und Ahorn. bFar: nur Spitzen und Buchten der Lappen. */
+	static FSLPlantOrgan MakeLobedLeaf(FSLPlantDice& Dice, bool bFar);
 
 	/** Dickes, saftiges Blatt mit dreieckigem Querschnitt, wie bei der Mittagsblume. */
 	static FSLPlantOrgan MakeSucculent(double Width, double CurlDeg);
+
+	/** Agavenblatt: oben eine Rinne, unten rund, Zähne am Rand und ein Enddorn. Zähne und Dorn gehören zum Teil Core. */
+	static FSLPlantOrgan MakeSword(FSLPlantDice& Dice, const FSLSwordForm& Form);
 
 	/** Kleeblatt aus drei Herzen auf einem Stiel, der nach oben zeigt. */
 	static FSLPlantOrgan MakeTrefoil(FSLPlantDice& Dice);
@@ -81,14 +109,26 @@ struct SLEDITOR_API FSLPlantOrgans
 	/** Büschel aus Nadeln, die nach vorn abstehen. ThicknessShare ist die Breite einer Nadel im Verhältnis zur Länge. */
 	static FSLPlantOrgan MakeNeedles(FSLPlantDice& Dice, int32 NeedleCount, double ThicknessShare, double OpenDeg);
 
-	/** Flacher Zweig aus Schuppenblättern, wie bei Zypresse und Tamariske. */
-	static FSLPlantOrgan MakeSpray(FSLPlantDice& Dice, int32 SideCount, double ThicknessShare, double Flatness01);
+	/** Flacher Zweig aus Schuppenblättern, wie bei Zypresse und Wacholder. bForks: Lange Seitentriebe teilen sich noch einmal. */
+	static FSLPlantOrgan MakeSpray(FSLPlantDice& Dice, int32 SideCount, double ThicknessShare, double Flatness01, bool bForks);
 
-	/** Blüte mit einzelnen Blütenblättern, die Mitte liegt im Ursprung, X zeigt aus der Blüte heraus. */
-	static FSLPlantOrgan MakeFlower(FSLPlantDice& Dice, int32 PetalCount, double PetalWidth, double CupDeg, double CoreShare);
+	/** Blüte mit einzelnen Blütenblättern, die Mitte liegt im Ursprung, X zeigt aus der Blüte heraus. StepCount wie bei FSLBladeForm, 0 für hohe Kronen. */
+	static FSLPlantOrgan MakeFlower(FSLPlantDice& Dice, int32 PetalCount, double PetalWidth, double CupDeg, double CoreShare, int32 StepCount);
 
-	/** Kolben oder Rispe aus vielen kleinen Blättchen rund um eine Achse. */
-	static FSLPlantOrgan MakeSpike(FSLPlantDice& Dice, int32 PetalCount, double RadiusShare, double OpenDeg);
+	/** Große Blüte aus der Nähe: Die Blütenblätter sind Fächer mit welligem Rand, in der Mitte stehen Staubfäden. ColumnLength ist die Säule des Hibiskus, 0 ohne. */
+	static FSLPlantOrgan MakeBlossom(FSLPlantDice& Dice, int32 PetalCount, double PetalWidth, double CupDeg, double CoreShare, double ColumnLength);
+
+	/** Kugel aus vielen kleinen Blüten wie beim Klee. Die untersten hängen. */
+	static FSLPlantOrgan MakeHead(FSLPlantDice& Dice, int32 PetalCount);
+
+	/** Ähre oder Rispe aus vielen kleinen Blättchen rund um eine Achse. GrainWidth ist ihre Breite im Verhältnis zur Länge. */
+	static FSLPlantOrgan MakeSpike(FSLPlantDice& Dice, int32 PetalCount, double RadiusShare, double OpenDeg, double GrainWidth);
+
+	/** Lockere Rispe eines Grases: feine Ästchen mit je einem Korn. Beide Längen im Verhältnis zur ganzen Rispe. */
+	static FSLPlantOrgan MakePanicle(FSLPlantDice& Dice, int32 GrainCount, double GrainLength, double Reach);
+
+	/** Glatter Kolben des Rohrkolbens, darüber die dünne Spitze. */
+	static FSLPlantOrgan MakeCob();
 
 	/** Kugel, Olive oder Dattel. Radius im Verhältnis zur Länge. */
 	static FSLPlantOrgan MakeFruit(double RadiusShare, int32 SideCount);

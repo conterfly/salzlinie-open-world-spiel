@@ -6,9 +6,12 @@ FSLPlantRules USLVegetationSettings::MakeRules() const
 {
 	constexpr double CmPerM = 100.0;
 	FSLPlantRules Rules;
+	Rules.Climate = Climate;
 	Rules.ForestShare01 = ForestShare01;
 	Rules.ForestPatchCm = ForestPatchM * CmPerM;
 	Rules.MoisturePatchCm = MoisturePatchM * CmPerM;
+	Rules.MixPatchCm = MixPatchM * CmPerM;
+	Rules.MaxTreesPerHa = MaxTreesPerHaCount;
 	Rules.WoodyRoadGapCm = WoodyRoadGapM * CmPerM;
 	Rules.GroundRoadGapCm = GroundRoadGapM * CmPerM;
 	Rules.WoodyBlockGapCm = WoodyBuildingGapM * CmPerM;

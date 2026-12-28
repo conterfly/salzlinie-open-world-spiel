@@ -58,7 +58,7 @@ enum class ESLFlowerForm : uint8
 	None,
 	/** Blütenblätter um eine Mitte. */
 	Petals,
-	/** Kolben aus vielen kleinen Blüten. */
+	/** Ähre aus vielen kleinen Blüten. */
 	Spike,
 	/** Lockere Rispe mit hängenden Ährchen. */
 	Panicle,
@@ -67,7 +67,11 @@ enum class ESLFlowerForm : uint8
 	/** Runde oder längliche Frucht. */
 	Fruit,
 	/** Kiefernzapfen. */
-	Cone
+	Cone,
+	/** Glatter Kolben mit dünner Spitze wie beim Rohrkolben. */
+	Cob,
+	/** Kugel aus vielen kleinen Blüten wie beim Klee. */
+	Head
 };
 
 /** Eine Pflanze. Die Meshes heißen SM_Veg_<Name>_01 und so weiter, jedes ist einzeln gewachsen. */

@@ -26,7 +26,14 @@ FSLPlantMesh FSLPlantSource::GrowWoody()
 	const TArray<int32> LimbOfNode = FindLimbs(Nodes);
 	const TArray<double> Shares = GetBranchShares(Nodes, LimbOfNode);
 	AddWood(Nodes, LimbOfNode, Shares);
-	AddStubs(Nodes);
+	if (Row.LeafForm == ESLLeafForm::Dagger)
+	{
+		AddDryLeaves(Nodes, LimbOfNode, Shares);
+	}
+	else
+	{
+		AddStubs(Nodes);
+	}
 	AddStilts(Nodes);
 	AddTwigs(Nodes, LimbOfNode, Shares);
 	AddWoodHulls(Nodes);
@@ -47,7 +54,7 @@ void FSLPlantSource::FitWidth(TArray<FSLTreeNode>& Nodes) const
 	}
 	Reaches.Sort();
 	const double ReachCm = Reaches[(Reaches.Num() - 1) * 97 / 100] + Row.TwigCm * 0.6;
-	const double Factor = FMath::Clamp(Row.WidthM * 50.0 / FMath::Max(ReachCm, 1.0), 0.6, 1.8);
+	const double Factor = FMath::Clamp(Row.WidthM * 50.0 / FMath::Max(ReachCm, 1.0), 0.25, 1.8);
 	for (FSLTreeNode& Node : Nodes)
 	{
 		Node.Place.X *= Factor;
@@ -202,6 +209,43 @@ void FSLPlantSource::AddStubs(TConstArrayView<FSLTreeNode> Nodes)
 	}
 }
 
+void FSLPlantSource::AddDryLeaves(TConstArrayView<FSLTreeNode> Nodes, TConstArrayView<int32> LimbOfNode, TConstArrayView<double> Shares)
+{
+	if (Row.StubCount == 0)
+	{
+		return;
+	}
+	// Am dicken Stamm sind sie längst abgefallen.
+	const double MaxRadiusCm = Row.Growth.TipCm * 0.75;
+	const FSLOrganSlots Slots = GetOneSlot(Row.Core);
+	for (int32 Index = 0; Index < Nodes.Num(); ++Index)
+	{
+		const FSLTreeNode& Node = Nodes[Index];
+		if (Node.Parent == INDEX_NONE || Node.RadiusCm > MaxRadiusCm)
+		{
+			continue;
+		}
+		const FVector& Before = Nodes[Node.Parent].Place;
+		const FVector Axis = (Node.Place - Before).GetSafeNormal(UE_SMALL_NUMBER, FVector::UpVector);
+		const double TurnStart = Random(0.0, 360.0);
+		for (int32 Number = 0; Number < Row.StubCount; ++Number)
+		{
+			const FVector Out = Spread(Axis, 90.0, TurnStart + GoldenTurnDeg * Number);
+			FSLOrganPlace Leaf;
+			Leaf.Stalk = FMath::Lerp(Before, Node.Place, (Number + Dice.Next()) / Row.StubCount) + Out * Node.RadiusCm * 0.8;
+			// Junge trockene Blätter stehen noch ab, alte liegen am Arm an.
+			Leaf.Direction = (Out * Random(0.25, 0.9) - Axis - FVector(0.0, 0.0, Random(0.1, 0.7))).GetSafeNormal(UE_SMALL_NUMBER, Out);
+			Leaf.Up = Out;
+			Leaf.LengthCm = Row.LeafCm * Random(0.55, 0.95);
+			Leaf.Limb = LimbOfNode[Index];
+			Leaf.Motion = FColor(ToByte(GetTrunkShare(Leaf.Stalk)), ToByte(Shares[Index]), 0, ToByte(Dice.Next()));
+			Leaf.Flutter01 = 0.1;
+			Leaf.Tone01 = Dice.Next();
+			FSLOrganStamp::Add(Mesh, Leaves[Number % Leaves.Num()], Leaf, Slots);
+		}
+	}
+}
+
 void FSLPlantSource::AddStilts(TConstArrayView<FSLTreeNode> Nodes)
 {
 	// Die Wurzeln springen im Bogen vom Stamm ab und stecken im Schlamm, dickere teilen sich noch einmal.
@@ -316,10 +360,14 @@ void FSLPlantSource::AddTwig(const FVector& Start, const FVector& Direction, dou
 	const double Tone01 = Dice.Next();
 	const double SagRad = FMath::DegreesToRadians(Row.LeafSagDeg);
 
+	const bool bNear = !Row.IsTree() || Start.Z < NearLeafCm;
+	const TArray<FSLPlantOrgan>& Organs = bNear ? Leaves : FarLeaves;
+
 	// Ein leichter Bogen, der mit der Länge nach unten zieht.
-	constexpr int32 PieceCount = 3;
-	FVector Places[PieceCount + 1] = { Start };
-	FVector Axes[PieceCount + 1] = { Direction };
+	constexpr int32 MaxPieceCount = 3;
+	const int32 PieceCount = bNear ? MaxPieceCount : 2;
+	FVector Places[MaxPieceCount + 1] = { Start };
+	FVector Axes[MaxPieceCount + 1] = { Direction };
 	for (int32 Piece = 1; Piece <= PieceCount; ++Piece)
 	{
 		const FVector Pull = RandomDirection() * 0.12 - FVector(0.0, 0.0, 0.35 * FMath::Sin(SagRad));
@@ -328,16 +376,16 @@ void FSLPlantSource::AddTwig(const FVector& Start, const FVector& Direction, dou
 	}
 	if (LengthCm > 1.0)
 	{
-		AddStalk(MakeStalk(Row.Wood, Limb, Beat), Places, FMath::Clamp(LengthCm * 0.012, TwigTipRadiusCm * 1.5, 1.2), TwigTipRadiusCm, BranchShare01);
+		AddStalk(MakeStalk(Row.Wood, Limb, Beat), MakeArrayView(Places, PieceCount + 1), FMath::Clamp(LengthCm * 0.012, TwigTipRadiusCm * 1.5, 1.2), TwigTipRadiusCm, BranchShare01);
 	}
 
-	const auto GetPoint = [&Places](double Along01)
+	const auto GetPoint = [&Places, PieceCount](double Along01)
 	{
 		const double At = FMath::Clamp(Along01, 0.0, 1.0) * PieceCount;
 		const int32 Piece = FMath::Min(FMath::FloorToInt32(At), PieceCount - 1);
 		return FMath::Lerp(Places[Piece], Places[Piece + 1], At - Piece);
 	};
-	const auto GetAxis = [&Axes](double Along01) { return Axes[FMath::Min(FMath::FloorToInt32(Along01 * PieceCount) + 1, PieceCount)]; };
+	const auto GetAxis = [&Axes, PieceCount](double Along01) { return Axes[FMath::Min(FMath::FloorToInt32(Along01 * PieceCount) + 1, PieceCount)]; };
 
 	FSLOrganPlace Leaf;
 	Leaf.Limb = Limb;
@@ -371,7 +419,7 @@ void FSLPlantSource::AddTwig(const FVector& Start, const FVector& Direction, dou
 			Leaf.Motion = FColor(ToByte(GetTrunkShare(Leaf.Stalk)), ToByte(BranchShare01), 0, Beat);
 			Leaf.Flutter01 = bDagger ? 0.1 : 1.0;
 			Leaf.Tone01 = FMath::Clamp(FMath::Lerp(Tone01, Dice.Next(), 0.5), 0.0, 1.0);
-			FSLOrganStamp::Add(Mesh, Leaves[FMath::FloorToInt32(Dice.Next() * Leaves.Num())], Leaf, Slots);
+			FSLOrganStamp::Add(Mesh, Organs[FMath::FloorToInt32(Dice.Next() * Organs.Num())], Leaf, Slots);
 		}
 	}
 
@@ -398,7 +446,7 @@ void FSLPlantSource::AddTwig(const FVector& Start, const FVector& Direction, dou
 		Flower.Flutter01 = 0.6;
 		Flower.Tone01 = Dice.Next();
 		Flower.Round01 = 0.1;
-		FSLOrganStamp::Add(Mesh, Flowers[Number % Flowers.Num()], Flower, Slots);
+		FSLOrganStamp::Add(Mesh, (bNear ? Flowers : FarFlowers)[Number % Flowers.Num()], Flower, Slots);
 	}
 }
 

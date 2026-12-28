@@ -4,13 +4,14 @@
 
 #include "CoreMinimal.h"
 #include "Data/SLDefinition.h"
+#include "SLPlantSap.h"
 #include "SLPlantTypes.h"
 
 #include "SLVegetationDef.generated.h"
 
 class UStaticMesh;
 
-/** Wo und wie dicht eine Art wächst. Eine Art steht nur dort, wo Hang, Höhe und Feuchte zugleich passen. */
+/** Wo und wie dicht eine Art wächst. Eine Art steht nur dort, wo Klima, Hang, Höhe und Feuchte zugleich passen. */
 UCLASS(BlueprintType, meta = (SLIdDomain = "Veg"))
 class SLWORLD_API USLVegetationDef : public USLDefinition
 {
@@ -29,10 +30,25 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SL|Vegetation")
 	ESLPlantLayer Layer = ESLPlantLayer::Tree;
 
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SL|Vegetation", meta = (SLRequired))
-	TSoftObjectPtr<UStaticMesh> Mesh;
+	/** Exemplare für diesen Standort. Ohne eigene sind es die frei gewachsenen. */
+	const TArray<TSoftObjectPtr<UStaticMesh>>& GetMeshes(ESLPlantHabit Habit) const;
 
-	/** Stück je Hektar Wald. Alle Bäume zusammen ergeben 600. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SL|Vegetation", meta = (SLRequired))
+	TArray<ESLPlantClimate> Climates;
+
+	/** Frei gewachsene Exemplare mit breiter Krone. Hier lassen sich auch fertige Meshes anderer Quellen eintragen. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SL|Vegetation", meta = (SLRequired))
+	TArray<TSoftObjectPtr<UStaticMesh>> OpenMeshes;
+
+	/** Schlanke Exemplare aus dem Wald. Leer: Dort stehen die frei gewachsenen. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SL|Vegetation")
+	TArray<TSoftObjectPtr<UStaticMesh>> ForestMeshes;
+
+	/** Unten aufgeastete Exemplare für die Straße. Leer: Dort stehen die frei gewachsenen. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SL|Vegetation")
+	TArray<TSoftObjectPtr<UStaticMesh>> StreetMeshes;
+
+	/** Stück je Hektar Wald. Wollen alle Bäume eines Klimas zusammen mehr als MaxTreesPerHaCount, zählt nur das Verhältnis. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SL|Vegetation", meta = (ClampMin = "0", ClampMax = "200000"))
 	float ForestPerHaCount = 0.0f;
 
@@ -72,4 +88,8 @@ public:
 	/** Dicke des Stamms in Brusthöhe, 0 bei allem außer Bäumen. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SL|Collision", meta = (ClampMin = "0", ClampMax = "300", Units = "cm"))
 	float TrunkCm = 0.0f;
+
+	/** Was beim Schneiden herausläuft. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SL|Sap")
+	FSLPlantSap Sap;
 };

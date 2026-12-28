@@ -207,6 +207,35 @@ namespace
 		Texel.HeightCm = Row.DepthCm * Texel.Top01;
 	}
 
+	void AddLenticels(const FSLTextureSetRow& Row, float U, float V, FTexel& Texel)
+	{
+		const float X = U * Row.ColumnCount;
+		const float Y = V * Row.RowCount;
+		const int32 CellX = FMath::FloorToInt32(X);
+		const int32 CellY = FMath::FloorToInt32(Y);
+		float Dash = 0.0f;
+		for (int32 StepY = -1; StepY <= 1; ++StepY)
+		{
+			for (int32 StepX = -1; StepX <= 1; ++StepX)
+			{
+				// Nicht jede Zelle hat einen Strich. Alle sind verschieden lang.
+				const int32 DashX = Wrap(CellX + StepX, Row.ColumnCount);
+				const int32 DashY = Wrap(CellY + StepY, Row.RowCount);
+				const float Length = Random01(DashX, DashY, 103);
+				const float AwayX = (X - CellX - StepX - 0.2f - 0.6f * Random01(DashX, DashY, 107)) / (0.12f + 0.6f * Length * Length);
+				const float AwayY = (Y - CellY - StepY - 0.2f - 0.6f * Random01(DashX, DashY, 109)) / (0.1f + 0.14f * Length);
+				const float Away = FMath::Sqrt(AwayX * AwayX + AwayY * AwayY);
+				Dash = FMath::Max(Dash, Random01(DashX, DashY, 113) < 0.7f ? 1.0f - FMath::SmoothStep(0.6f, 1.0f, Away) : 0.0f);
+			}
+		}
+		// Wo früher Äste saßen, bleibt schwarze, raue Borke.
+		const float Scar = FMath::SmoothStep(0.66f, 0.74f, GetNoise(U, V, FMath::Max(Row.ColumnCount / 5, 1), FMath::Max(Row.RowCount / 9, 1), 127));
+		Texel.Top01 = 1.0f - FMath::Max(Dash * 0.8f, Scar);
+		// Die Rinde löst sich in feinen Querstreifen.
+		Texel.Cell01 = Stretch(GetNoise(U, V, 2, Row.RowCount, 131));
+		Texel.HeightCm = Row.DepthCm * (Dash * 0.4f + 0.3f * Texel.Cell01 + Scar * (0.4f + GetNoise(U, V, Row.ColumnCount, Row.RowCount, 137)));
+	}
+
 	FTexel GetTexel(const FSLTextureSetRow& Row, float U, float V)
 	{
 		FTexel Texel;
@@ -238,6 +267,9 @@ namespace
 			break;
 		case ESLTexturePattern::Stripes:
 			AddStripes(Row, U, V, Texel);
+			break;
+		case ESLTexturePattern::Lenticels:
+			AddLenticels(Row, U, V, Texel);
 			break;
 		default:
 			break;

@@ -31,9 +31,20 @@ Meer | 34 | 36 | Korallenriffe, Algenwald, Steilwand
 ## Pflanzen und Spuren
 
 - Büsche weichen aus, wenn jemand hineinläuft, und bremsen ihn. Gras bewegt sich mit.
+- Keine Wiese sieht aus wie die andere: Arten, Dichte, Größe, Neigung und Farbe wechseln von Ort zu Ort.
+- Ein Feuer trocknet das Gras in seiner Umgebung aus. Es wird gelb, dann braun, dann schwarz.
+- Bei langer Dürre trocknet die Landschaft langsam aus, nach Regen wird sie wieder grün. Bäume und Kakteen halten länger durch als Gras.
 - Nasse Wiese, Matsch und Sand behalten Fußspuren. Matschige Schuhe hinterlassen Abdrücke auf Asphalt und in der Wohnung.
 - An heißen Tagen setzt sich Staub an Fenster. Man kann sie putzen, und wer das Glas anfasst, hinterlässt Fingerabdrücke.
 - Driften gibt Rauch und Reifenspuren.
+
+## Dinge haben ein Innenleben
+
+- Was man aufschneidet, anbohrt oder kaputt macht, zeigt, was drin ist. Schneidet jemand mit einer Machete in eine Agave, läuft der Saft heraus.
+- Das gilt überall, nicht nur bei Pflanzen: Kiefern harzen, Feigen und Gummibäume geben Milchsaft, Kokosnüsse Wasser. Autos verlieren Öl, Kühlwasser und Benzin.
+  Rohre, Flaschen, Fässer und Hydranten laufen aus.
+- Der Saft ist echt nutzbar. Im Frühling kann man eine Birke anzapfen, ein Gefäß darunterstellen und bekommt Birkensaft. Im Sommer kommt nichts.
+- Jede Flüssigkeit hat Farbe, Dicke und Menge, läuft nach unten, tropft, macht Flecken und trocknet. Eine Wunde im Baum bleibt sichtbar und heilt langsam.
 
 ## Menschen
 
@@ -84,10 +95,22 @@ Einmalige Fahrzeuge | 042, 048, 049
 Verkehrsflughafen | 012, 046
 Ball, Dinge mit echter Physik | 020, 084
 Verwesung | 058
+Dürre und Austrocknen durch Feuer | 015 (trockene Farbe je Art), 026 (Wasser im Boden, Hitze), 020 (Feuer)
+Saft, Harz, Anzapfen | 015 (Werte je Art), 020 (Schneiden), 076 und 079 (Saft als Getränk)
+Auslaufende Autos, Rohre, Flaschen | 020, 049, 084
 Bootswellen, Strömung, Algen, Riffe | 019, 024, 045
 Verseuchtes Wasser | 019, 024, 058
+
+## Bilder
+
+- Von allem, was neu entsteht, gibt es ein Bild: jede Pflanze einzeln, jedes Haus, jedes Fahrzeug, jeder Ort.
+- Solange kein Unreal läuft, sind es Vorschaubilder aus dem eigenen Rechner. Das steht immer dabei.
+
+## PC für Tests
+
+- RTX 5070, 32 GB DDR5, rund 200 GB freier Platz. Der erste echte Test ist frühestens am 30.12.2026 möglich.
 
 ## Noch offen
 
 - Die Geschichte kommt noch als eigener Text. Bis dahin gilt die aus dem Plan.
-- Ein PC mit Unreal 5.9 für den ersten echten Test.
+- Unreal 5.9 und Visual Studio auf dem PC, danach der erste echte Test.

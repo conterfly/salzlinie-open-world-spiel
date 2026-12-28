@@ -69,7 +69,7 @@ FSLPlantMesh FSLPlantSource::GrowGrass()
 			const double Along01 = Step / 4.0;
 			Line.Add(Foot + Out * AsideCm * Along01 * Along01 + FVector(0.0, 0.0, (TallCm + RootCm) * Along01));
 		}
-		AddStalk(MakeStalk(Row.Leaf, 0, Beat), Line, FMath::Clamp(HeightCm * 0.0016, 0.08, 0.5), 0.05, 0.0);
+		AddStalk(MakeStalk(Row.Leaf, 0, Beat), Line, FMath::Clamp(HeightCm * 0.0024, 0.1, 0.6), FMath::Clamp(HeightCm * 0.0012, 0.06, 0.3), 0.0);
 		FSLOrganPlace Flower;
 		Flower.Stalk = Line.Last();
 		Flower.Direction = (Line[4] - Line[3]).GetSafeNormal(UE_SMALL_NUMBER, FVector::UpVector);
@@ -115,6 +115,8 @@ FSLPlantMesh FSLPlantSource::GrowRosette()
 			const double OpenRad = FMath::DegreesToRadians(FMath::Lerp(6.0, Row.LeafOpenDeg, FMath::Pow(Age01, 0.75)) + Random(-3.0, 3.0));
 			FSLOrganPlace Leaf;
 			Leaf.Stalk = Out * ReachCm * 0.08 * Age01 + FVector(0.0, 0.0, HeightCm * 0.1 * (1.0 - Age01));
+			// Jedes Blatt lässt sich einzeln abschneiden.
+			Leaf.Limb = AddLimb(Leaf.Stalk);
 			Leaf.Direction = Out * FMath::Sin(OpenRad) + FVector(0.0, 0.0, FMath::Cos(OpenRad));
 			Leaf.Up = FVector::UpVector * FMath::Sin(OpenRad) - Out * FMath::Cos(OpenRad);
 			Leaf.LengthCm = Row.LeafCm * FMath::Lerp(0.55, 1.0, FMath::Sin(UE_DOUBLE_PI * FMath::Min(Age01 + 0.15, 0.75))) * Random(0.93, 1.07);
@@ -161,16 +163,17 @@ FSLPlantMesh FSLPlantSource::GrowRosette()
 		const double YawRad = FMath::DegreesToRadians(GoldenTurnDeg * Index + 40.0);
 		const FVector Out(FMath::Cos(YawRad), FMath::Sin(YawRad), 0.0);
 		const FVector Foot = bDagger ? FVector::ZeroVector : Out * ReachCm * 0.85 * FMath::Sqrt(Dice.Next());
-		const double TallCm = bDagger ? HeightCm * 2.6 : HeightCm * Random(1.0, 1.35);
+		// Yuccas blühen mit hängenden Glocken dicht über den Blättern, Agaven hoch darüber.
+		const double TallCm = bDagger ? HeightCm * (Row.bFlowersHang ? 1.75 : 2.6) : HeightCm * Random(1.0, 1.35);
 		const FVector Bend = RandomDirection() * FVector(1.0, 1.0, 0.0) * TallCm * 0.1;
 		const FVector Line[] = { Foot - FVector(0.0, 0.0, 1.0), Foot + Bend * 0.35 + FVector(0.0, 0.0, TallCm * 0.5), Foot + Bend + FVector(0.0, 0.0, TallCm) };
 		const uint8 Beat = ToByte(Dice.Next());
-		const double RadiusCm = bDagger ? 3.5 : 0.08;
+		const double RadiusCm = bDagger ? TallCm * 0.016 : 0.08;
 		AddStalk(MakeStalk(Row.Leaf, 0, Beat), Line, RadiusCm, RadiusCm * 0.6, 0.0);
 		const int32 HeadCount = bDagger ? Row.FlowerCount : 1;
 		for (int32 Number = 0; Number < HeadCount; ++Number)
 		{
-			const double Along01 = HeadCount == 1 ? 1.0 : FMath::Lerp(0.55, 1.0, static_cast<double>(Number) / (HeadCount - 1));
+			const double Along01 = HeadCount == 1 ? 1.0 : FMath::Lerp(Row.bFlowersHang ? 0.45 : 0.55, 1.0, static_cast<double>(Number) / (HeadCount - 1));
 			const double TurnRad = FMath::DegreesToRadians(GoldenTurnDeg * Number);
 			const FVector Way = HeadCount == 1 ? FVector::UpVector : (FVector(FMath::Cos(TurnRad), FMath::Sin(TurnRad), 0.0) + FVector::UpVector * 0.35).GetSafeNormal();
 			const FVector Start = FMath::Lerp(Line[1], Line[2], FMath::Clamp(Along01 * 2.0 - 1.0, 0.0, 1.0));
@@ -179,11 +182,11 @@ FSLPlantMesh FSLPlantSource::GrowRosette()
 			if (HeadCount > 1)
 			{
 				// Agavenblüten sitzen auf Seitenarmen, unten auf langen.
-				const FVector Arm[] = { Start, Start + Way * TallCm * 0.17 * (1.15 - Along01) + FVector(0.0, 0.0, 4.0) };
-				AddStalk(MakeStalk(Row.Leaf, 0, Beat), Arm, 1.0, 0.6, 0.0);
+				const FVector Arm[] = { Start, Start + Way * TallCm * 0.17 * (1.15 - Along01) * Random(0.5, 1.1) + FVector(0.0, 0.0, 4.0) };
+				AddStalk(MakeStalk(Row.Leaf, 0, Beat), Arm, RadiusCm * 0.28, RadiusCm * 0.16, 0.0);
 				Flower.Stalk = Arm[1];
 			}
-			Flower.Direction = (FVector::UpVector + Way * 0.3 + RandomDirection() * 0.25).GetSafeNormal();
+			Flower.Direction = ((Row.bFlowersHang ? -FVector::UpVector : FVector::UpVector) + Way * 0.3 + RandomDirection() * 0.25).GetSafeNormal();
 			Flower.Up = Out;
 			Flower.LengthCm = Row.FlowerCm * Random(0.8, 1.12);
 			Flower.Motion = FColor(ToByte(GetTrunkShare(Flower.Stalk)), 0, 0, Beat);
