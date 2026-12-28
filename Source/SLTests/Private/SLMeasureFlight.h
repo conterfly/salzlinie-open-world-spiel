@@ -3,7 +3,9 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Misc/Optional.h"
 #include "ProfilingDebugging/CsvProfiler.h"
+#include "SLTypes.h"
 
 #if WITH_DEV_AUTOMATION_TESTS && CSV_PROFILER
 
@@ -42,6 +44,8 @@ public:
 		TArray<FBudget> Budgets;
 		/** Zusätzliche Konsolenbefehle vor dem ersten Lauf. */
 		TArray<const TCHAR*> Commands;
+		/** Statt des Wetters der Route. */
+		TOptional<ESLWeather> Weather;
 		/** Einmal je Bild während eines gewerteten Laufs, mit der Zeit in Sekunden. */
 		TFunction<void(double)> OnFrame;
 		/** Nach jedem gewerteten Lauf mit der Datei des CSV Profilers und ihren Zeilen. */

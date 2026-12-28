@@ -12,6 +12,7 @@
 #include "SLLog.h"
 #include "SLMasterMaterials.h"
 #include "SLMaterialParams.h"
+#include "SLWeatherAssets.h"
 
 namespace
 {
@@ -177,7 +178,8 @@ TArray<UMaterialInterface*> USLMaterialAudit::LoadMaterials()
 
 bool USLMaterialAudit::IsMaster(const UMaterial& Material)
 {
-	return !Material.bIsSky && (Material.MaterialDomain == MD_Surface || Material.MaterialDomain == MD_DeferredDecal);
+	const bool bEffect = Material.GetFName() == FName(FSLWeatherAssets::FallMaterialName);
+	return !Material.bIsSky && !bEffect && (Material.MaterialDomain == MD_Surface || Material.MaterialDomain == MD_DeferredDecal);
 }
 
 TArray<UStaticMesh*> USLMaterialAudit::LoadMeshes()

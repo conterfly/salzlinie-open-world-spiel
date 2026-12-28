@@ -53,6 +53,7 @@ void FSLSkyMaterials::FillParams(UMaterialParameterCollection& Collection)
 	Add(SLSkyParams::Shape, FLinearColor(0.3f, 0.0f, 520.0f, 0.0f));
 	Add(SLSkyParams::CloudColor, FLinearColor(0.98f, 0.98f, 0.98f, 1.0f));
 	Add(SLSkyParams::Inside, FLinearColor(0.0f, 0.0f, 0.0f, 0.0f));
+	Add(SLSkyParams::Flash, FLinearColor(0.0f, 0.0f, 1600.0f, 0.0f));
 	Add(SLSkyParams::MoonDirection, FLinearColor(0.0f, 0.0f, 1.0f, 0.99995f));
 	Add(SLSkyParams::MoonSun, FLinearColor(0.0f, 0.0f, -1.0f, 4000.0f));
 	Add(SLSkyParams::Pole, FLinearColor(0.0f, -0.84f, 0.54f, 2.5f));
@@ -118,7 +119,10 @@ bool FSLSkyMaterials::BuildClouds(UMaterial& Material, UMaterialParameterCollect
 	if (Cloud != nullptr)
 	{
 		Graph.Link(Cloud->Albedo, Graph.Product(Graph.Mask(Param(SLSkyParams::CloudColor), TEXT("RGB")), Graph.Mask(Density, TEXT("G"))));
-		Graph.Link(Cloud->Extinction, Graph.Mask(Density, TEXT("R")));
+		const FSLPin Extinction = Graph.Mask(Density, TEXT("R"));
+		Graph.Link(Cloud->Extinction, Extinction);
+		Graph.Link(Cloud->EmissiveColor, Graph.AddCode(TEXT("Blitz in den Wolken"), SLSkyCode::CloudFlash, CMOT_Float3,
+			{ { TEXT("Position"), Position }, { TEXT("Flash"), Param(SLSkyParams::Flash) }, { TEXT("Extinction"), Extinction } }));
 	}
 	Graph.Connect(Cloud, MP_FrontMaterial);
 

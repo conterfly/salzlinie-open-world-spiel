@@ -98,6 +98,16 @@ float Near = Inside.w * saturate(2.0 - 2.0 * Far / Shape.z);
 return float2(dot(Body, float3(LowLayer.w, MiddleLayer.w, HighLayer.w)) + Near, lerp(0.75, 1.0, smoothstep(0.25, 0.75, Ridge)));
 )");
 
+	/** Ein Blitz leuchtet aus dem Inneren der Wolke. Wo sie dick ist, dringt nur ein Glühen nach außen. Leuchtdichte je Meter. */
+	inline const TCHAR* const CloudFlash = TEXT(R"(
+if (Flash.w <= 0.0)
+{
+	return 0.0;
+}
+float Far = distance(Position * 0.01, Flash.xyz) / 350.0;
+return float3(0.8, 0.87, 1.0) * (Flash.w * Extinction * pow(1.0 + Far * Far, -1.5));
+)");
+
 	/**
 	 * Alles, was die Atmosphäre nicht selbst zeichnet: Sterne, Milchstraße und Mond, in cd/m². ToCamera zeigt zum Auge.
 	 * Star: Farbe und Helligkeit aus SM_SkyDome, siehe FSLSkyDome::PackStar. Exposure: Leuchtdichte mal Exposure = 1 ist weiß.

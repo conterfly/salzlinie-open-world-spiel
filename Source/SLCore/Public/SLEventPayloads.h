@@ -77,6 +77,21 @@ struct SLCORE_API FSLSavePayload
 	bool bSuccess = false;
 };
 
+/** SL.Event.Weather.Thunder */
+USTRUCT(BlueprintType)
+struct SLCORE_API FSLThunderPayload
+{
+	GENERATED_BODY()
+
+	/** Einschlag am Boden, in cm. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "SL|Event")
+	FVector Location = FVector::ZeroVector;
+
+	/** Abstand zur Kamera beim Blitz. Naher Donner knallt, ferner grollt. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "SL|Event")
+	float DistanceKm = 0.0f;
+};
+
 /** SL.Event.UI.Message */
 USTRUCT(BlueprintType)
 struct SLCORE_API FSLMessagePayload

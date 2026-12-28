@@ -36,6 +36,6 @@ struct SLEDITOR_API FSLSkyDome
 	/** Umkehrung von PackStar für Alpha über 0. */
 	static double UnpackMagnitude(uint8 Alpha);
 
-	/** false mit Log-Fehler, wenn der Editor keine Mesh-Beschreibung anlegt. */
-	static bool Write(UStaticMesh& Mesh, TConstArrayView<FQuad> Quads, UMaterialInterface& Material);
+	/** Macht aus Vierecken ein Mesh ohne Nanite und Kollision, auch für Regentropfen. false mit Log-Fehler, wenn der Editor keine Mesh-Beschreibung anlegt. */
+	static bool Write(UStaticMesh& Mesh, TConstArrayView<FQuad> Quads, UMaterialInterface& Material, FName Slot);
 };

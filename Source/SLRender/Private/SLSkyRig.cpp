@@ -14,6 +14,8 @@
 #include "SLCloudController.h"
 #include "SLCloudSettings.h"
 #include "SLEventBus.h"
+#include "SLFallComponent.h"
+#include "SLFogMath.h"
 #include "SLGameplayTags.h"
 #include "SLLightSettings.h"
 #include "SLLog.h"
@@ -21,6 +23,8 @@
 #include "SLRenderCsv.h"
 #include "SLServices.h"
 #include "SLSunMath.h"
+#include "SLWeatherSettings.h"
+#include "SLWeatherSubsystem.h"
 
 namespace
 {
@@ -93,6 +97,10 @@ ASLSkyRig::ASLSkyRig()
 	// Schwarz heißt: Der Dunst bekommt seine Farbe nur von Atmosphäre, Sonne und Mond.
 	HeightFog->FogInscatteringLuminance = FLinearColor::Black;
 	HeightFog->DirectionalInscatteringLuminance = FLinearColor::Black;
+	// Räumlicher Nebel: Sonne und Blitze leuchten darin, Wolken werfen Schatten hinein. In den Lücken stehen Lichtstrahlen.
+	HeightFog->bEnableVolumetricFog = true;
+	HeightFog->VolumetricFogExtinctionScale = static_cast<float>(FSLFogMath::VolumeMatchFactor);
+	HeightFog->VolumetricFogAlbedo = FColor::White;
 
 	CloudLayer = CreateDefaultSubobject<UVolumetricCloudComponent>(TEXT("CloudLayer"));
 	CloudLayer->SetupAttachment(Root);
@@ -117,6 +125,9 @@ ASLSkyRig::ASLSkyRig()
 	SkyDome->bVisibleInRayTracing = false;
 
 	Clouds = CreateDefaultSubobject<USLCloudController>(TEXT("Clouds"));
+
+	Fall = CreateDefaultSubobject<USLFallComponent>(TEXT("Fall"));
+	Fall->SetupAttachment(Root);
 
 #if WITH_EDITORONLY_DATA
 	// Der Himmel gilt überall und darf nicht mit einer Zelle der Karte verschwinden.
@@ -155,6 +166,8 @@ void ASLSkyRig::BeginPlay()
 	// Bei Actors aus der Karte läuft OnConstruction im Spiel nicht.
 	Settings = &LoadSettings();
 	ApplySettings();
+	ShownWeather = MAX_uint32;
+	ApplyWeather(0.0, ReadCamera());
 	ApplyTime(ReadTotalHours());
 
 	if (USLEventBus* const EventBus = USLEventBus::Get(this))
@@ -176,8 +189,38 @@ void ASLSkyRig::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 	SL_TIMING_SCOPE(SLRender, SkyRig, Gameplay);
-	Clouds->Advance(*CloudLayer, DeltaTime, ReadCamera());
+	const FVector Camera = ReadCamera();
+	ApplyWeather(DeltaTime, Camera);
+	Clouds->Advance(*CloudLayer, DeltaTime, Camera);
 	ApplyTime(ReadTotalHours());
+}
+
+void ASLSkyRig::ApplyWeather(double Seconds, const FVector& Camera)
+{
+	const UWorld* const World = GetWorld();
+	const USLWeatherSubsystem* const Weather = World != nullptr ? World->GetSubsystem<USLWeatherSubsystem>() : nullptr;
+	if (Weather == nullptr)
+	{
+		return;
+	}
+	const FSLWeatherLook& Look = Weather->GetLook();
+	if (ShownWeather != Weather->GetLookVersion())
+	{
+		ShownWeather = Weather->GetLookVersion();
+		Clouds->SetSky(Look.Sky, 0.0f);
+		ApplyFog(*Weather);
+	}
+	Clouds->SetFlash(Weather->GetFlashPlace(), Weather->GetFlashCdPerM2());
+	Fall->Advance(Look.Values, Weather->GetGustWindMs(), Clouds->GetField().GetMeanSunShare01(FVector::UpVector), Weather->GetFlashCdPerM2(), Seconds, Camera);
+}
+
+void ASLSkyRig::ApplyFog(const USLWeatherSubsystem& Weather)
+{
+	const FSLWeatherValues& Values = Weather.GetLook().Values;
+	HeightFog->SetFogDensity(static_cast<float>(FSLFogMath::GetDensity(Values.SightM)));
+	HeightFog->SetFogHeightFalloff(Values.FogFalloffFactor);
+	HeightFog->SetVolumetricFogAlbedo(Values.AirColor.ToFColor(/*bSRGB*/ true));
+	HeightFog->SetSkyAtmosphereAmbientContributionColorScale(Values.AirColor);
 }
 
 void ASLSkyRig::HandleHourChanged(FGameplayTag Tag, const FInstancedStruct& Payload)
@@ -194,6 +237,11 @@ void ASLSkyRig::ApplySettings()
 	}
 	HeightFog->SetFogDensity(Settings->FogDensityFactor);
 	HeightFog->SetFogHeightFalloff(Settings->FogHeightFalloffFactor);
+	const USLWeatherSettings& WeatherSettings = USLWeatherSubsystem::LoadSettings();
+	constexpr float RangeCmPerM = 100.0f;
+	HeightFog->SetVolumetricFogDistance(WeatherSettings.FogRangeM * RangeCmPerM);
+	HeightFog->SetVolumetricFogScatteringDistribution(WeatherSettings.FogForward01);
+	Fall->SetUp(WeatherSettings);
 
 	const USLCloudSettings& CloudSettings = Clouds->SetUp(*CloudLayer);
 	Clouds->Advance(*CloudLayer, 0.0, ReadCamera());
@@ -215,7 +263,12 @@ void ASLSkyRig::ApplySettings()
 FVector ASLSkyRig::ReadCamera() const
 {
 	const UWorld* const World = GetWorld();
-	return World != nullptr && World->ViewLocationsRenderedLastFrame.Num() > 0 ? World->ViewLocationsRenderedLastFrame[0] : GetActorLocation();
+	return World != nullptr ? GetCamera(*World, GetActorLocation()) : GetActorLocation();
+}
+
+FVector ASLSkyRig::GetCamera(const UWorld& World, const FVector& Fallback)
+{
+	return World.ViewLocationsRenderedLastFrame.Num() > 0 ? World.ViewLocationsRenderedLastFrame[0] : Fallback;
 }
 
 double ASLSkyRig::ReadTotalHours() const

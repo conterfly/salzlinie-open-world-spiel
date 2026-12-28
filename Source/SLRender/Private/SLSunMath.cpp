@@ -101,6 +101,19 @@ FQuat USLSunMath::GetStarRotation(double LatitudeDeg, int32 YearDay, double Sola
 	return FQuat(FMatrix(SpringPoint, FVector::CrossProduct(Pole, SpringPoint), Pole, FVector::ZeroVector));
 }
 
+int32 USLSunMath::GetMonth(int32 YearDay)
+{
+	constexpr int32 DaysPerYear = 365;
+	constexpr int32 LastDays[] = { 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334, 365 };
+	const int32 Day = ((YearDay - 1) % DaysPerYear + DaysPerYear) % DaysPerYear + 1;
+	int32 Month = 0;
+	while (Day > LastDays[Month])
+	{
+		++Month;
+	}
+	return Month;
+}
+
 double USLSunMath::GetHeightDeg(const FVector& Direction)
 {
 	return FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(Direction.Z, -1.0, 1.0)));

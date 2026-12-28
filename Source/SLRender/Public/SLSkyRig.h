@@ -15,7 +15,9 @@ class UExponentialHeightFogComponent;
 class USkyAtmosphereComponent;
 class USkyLightComponent;
 class USLCloudController;
+class USLFallComponent;
 class USLLightSettings;
+class USLWeatherSubsystem;
 class UStaticMeshComponent;
 class UVolumetricCloudComponent;
 struct FInstancedStruct;
@@ -23,6 +25,7 @@ struct FInstancedStruct;
 /**
  * Folgt der Weltuhr (ISLWorldClock). Alle Werte kommen aus DA_LightSettings, die Lichtfarbe allein aus der Atmosphäre.
  * Wolken und Sternenhimmel beschreibt DA_CloudSettings, gesteuert von USLCloudController.
+ * Im Spiel gibt USLWeatherSubsystem vor, welche Wolken, welcher Nebel und wie viel Regen zu sehen sind.
  *
  * Tick ist nötig, weil die Zeit jeden Frame weiterläuft und der Himmel ihr ohne Sprung folgen muss.
  */
@@ -57,6 +60,9 @@ public:
 	/** Durchlässigkeit der Atmosphäre für dieses Licht am Boden, mit Farbe. */
 	FLinearColor GetTransmittance(UDirectionalLightComponent& Light) const;
 
+	/** Ort des Betrachters im letzten Bild. Fallback gilt vor dem ersten. */
+	static FVector GetCamera(const UWorld& World, const FVector& Fallback);
+
 	/** Einheitsvektor vom Boden zum Licht. */
 	static FVector GetDirectionTo(const UDirectionalLightComponent& Light);
 
@@ -64,6 +70,8 @@ public:
 	UDirectionalLightComponent& GetMoonLight() const { return *MoonLight; }
 	UVolumetricCloudComponent& GetCloudLayer() const { return *CloudLayer; }
 	UStaticMeshComponent& GetSkyDome() const { return *SkyDome; }
+	UExponentialHeightFogComponent& GetHeightFog() const { return *HeightFog; }
+	USLFallComponent& GetFall() const { return *Fall; }
 
 	/** Himmelsbild wählen und abfragen. */
 	UFUNCTION(BlueprintPure, Category = "SL|Sky")
@@ -75,6 +83,12 @@ protected:
 
 private:
 	void ApplySettings();
+
+	/** Wolken, Nebel und Regen nach dem Wetter. Im Editor gibt es keins, dann bleibt das Bild aus ApplySettings. */
+	void ApplyWeather(double Seconds, const FVector& Camera);
+
+	/** Dichte, Höhe und Farbe des Dunstes. */
+	void ApplyFog(const USLWeatherSubsystem& Weather);
 
 	/** Zeitpunkt aus der Weltuhr. Ohne laufende Uhr gilt PreviewHour. */
 	double ReadTotalHours() const;
@@ -129,12 +143,19 @@ private:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "SL|Sky", meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<USLCloudController> Clouds;
 
+	/** Regen und Sand um die Kamera. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "SL|Sky", meta = (AllowPrivateAccess = "true"))
+	TObjectPtr<USLFallComponent> Fall;
+
 	/** Uhrzeit der Vorschau im Editor. Im Spiel gilt die Weltuhr. */
 	UPROPERTY(EditAnywhere, Category = "SL|Light", meta = (ClampMin = "0", ClampMax = "24"))
 	float PreviewHour = 12.0f;
 
 	UPROPERTY(Transient)
 	TObjectPtr<const USLLightSettings> Settings;
+
+	/** Zuletzt gezeigter Stand von USLWeatherSubsystem::GetLookVersion. Dazwischen bleibt stehen, was sl.Sky.Set eingestellt hat. */
+	uint32 ShownWeather = MAX_uint32;
 
 	FSLEventHandle HourHandle;
 };

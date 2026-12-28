@@ -48,6 +48,9 @@ public:
 	/** Ein Schritt in echten Sekunden. Camera ist der Ort des Betrachters in cm. */
 	void Advance(UVolumetricCloudComponent& Clouds, double Seconds, const FVector& Camera);
 
+	/** Ein Blitz, der die Wolke von innen erhellt. Ort in cm. */
+	void SetFlash(const FVector& Place, double CdPerM2) const;
+
 	/** Schreibt Mond und Sterne nach MPC_Sky. */
 	void SetNight(const FSLNightView& Night) const;
 

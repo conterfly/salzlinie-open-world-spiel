@@ -11,6 +11,7 @@
 #include "SLMaterialParameterSubsystem.h"
 #include "SLSkyDef.h"
 #include "SLSkyParams.h"
+#include "SLWeatherSubsystem.h"
 #include "SLWind.h"
 
 namespace
@@ -125,9 +126,11 @@ void USLCloudController::Advance(UVolumetricCloudComponent& Clouds, double Secon
 	}
 
 	const UWorld* const World = GetWorld();
-	if (const USLMaterialParameterSubsystem* const Materials = World != nullptr ? World->GetSubsystem<USLMaterialParameterSubsystem>() : nullptr)
+	const USLWeatherSubsystem* const Weather = World != nullptr ? World->GetSubsystem<USLWeatherSubsystem>() : nullptr;
+	const USLMaterialParameterSubsystem* const Materials = World != nullptr ? World->GetSubsystem<USLMaterialParameterSubsystem>() : nullptr;
+	if (Weather != nullptr || Materials != nullptr)
 	{
-		const FVector2D WindMs(Materials->GetWindMs());
+		const FVector2D WindMs(Weather != nullptr ? Weather->GetMeanWindMs() : Materials->GetWindMs());
 		const double SpeedMs = WindMs.Size();
 		DriftDirection = SpeedMs >= MinWindMs ? WindMs / SpeedMs : DriftDirection;
 		DriftSpeedMs = KmhToMs * FMath::Lerp(static_cast<double>(Settings->MinSpeedKmh), static_cast<double>(Settings->MaxSpeedKmh), FMath::Min(1.0, SpeedMs / FSLWind::MaxSpeedMs));
@@ -180,6 +183,14 @@ void USLCloudController::WriteClouds(const FVector& Camera) const
 	Params->SetVectorParameterValue(SLSkyParams::Shape, ToParam(FVector(Settings->EdgeSoftness01, State.Rain01, InsideRadiusM), 0.0));
 	Params->SetVectorParameterValue(SLSkyParams::CloudColor, State.Color);
 	Params->SetVectorParameterValue(SLSkyParams::Inside, ToParam(Camera / CmPerM, GetInsideDensityPerM()));
+}
+
+void USLCloudController::SetFlash(const FVector& Place, double CdPerM2) const
+{
+	if (UMaterialParameterCollectionInstance* const Params = GetParams())
+	{
+		Params->SetVectorParameterValue(SLSkyParams::Flash, ToParam(Place / CmPerM, CdPerM2));
+	}
 }
 
 void USLCloudController::SetNight(const FSLNightView& Night) const

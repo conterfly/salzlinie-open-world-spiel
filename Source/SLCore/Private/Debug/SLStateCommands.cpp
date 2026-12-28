@@ -54,7 +54,8 @@ namespace
 		if (const ISLWeather* const Service = FindProvider<ISLWeather>(World, TEXT("023 Wetter")))
 		{
 			const FSLWeatherState State = Service->GetWeather();
-			UE_LOG(LogSLCore, Display, TEXT("Wetter %s"), *GetWeatherName(State.Current));
+			UE_LOG(LogSLCore, Display, TEXT("Wetter %s, Ziel %s zu %.0f %% | Regen %.1f mm/h | Wind %.1f m/s | %.0f Grad"), *GetWeatherName(State.Current),
+				*GetWeatherName(State.Target), State.Alpha * 100.0f, State.RainMmH, State.WindMs.Size(), State.TemperatureC);
 		}
 	}
 

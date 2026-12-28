@@ -14,6 +14,8 @@ namespace SLTags
 
 	/** Neues Wetter. Payload: FSLWeatherState */
 	SLCORE_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Event_Weather_Changed);
+	/** Der Schall eines Blitzes ist angekommen. Payload: FSLThunderPayload */
+	SLCORE_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Event_Weather_Thunder);
 
 	/** Figurenwechsel. Payload: FSLCharacterPayload */
 	SLCORE_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Event_Character_Switched);

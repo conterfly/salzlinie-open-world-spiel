@@ -24,6 +24,7 @@ TArray<FSLEventRule> USLEventPolicy::GetDefaultRules()
 	{
 		MakeRule(SLTags::Event_Time_HourChanged, ESLEventPriority::Normal),
 		MakeRule(SLTags::Event_Weather_Changed, ESLEventPriority::Normal),
+		MakeRule(SLTags::Event_Weather_Thunder, ESLEventPriority::Normal),
 		MakeRule(SLTags::Event_Character_Switched, ESLEventPriority::Immediate),
 		MakeRule(SLTags::Event_Vehicle_Entered, ESLEventPriority::Immediate),
 		MakeRule(SLTags::Event_Vehicle_Exited, ESLEventPriority::Immediate),

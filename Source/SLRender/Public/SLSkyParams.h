@@ -32,6 +32,9 @@ namespace SLSkyParams
 	/** Kamera (XYZ, m) und Lichtschwächung um sie herum (W, 1/m). Mitten in einer Wolke größer 0. */
 	inline constexpr const TCHAR* Inside = TEXT("Inside");
 
+	/** Blitz in den Wolken: Ort (XYZ, m) und Leuchtdichte (W, cd/m²). 0 heißt kein Blitz. */
+	inline constexpr const TCHAR* Flash = TEXT("Flash");
+
 	/** Richtung zum Mond (XYZ) und Kosinus seines halben Durchmessers (W). */
 	inline constexpr const TCHAR* MoonDirection = TEXT("MoonDirection");
 

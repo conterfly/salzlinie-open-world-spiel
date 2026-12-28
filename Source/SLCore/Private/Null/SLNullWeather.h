@@ -19,4 +19,6 @@ public:
 	virtual FSLWeatherState GetWeather() const override { return FSLWeatherState(); }
 
 	virtual void RequestWeather(ESLWeather Weather, float TransitionSec) override {}
+
+	virtual void ReleaseWeather(float TransitionSec) override {}
 };

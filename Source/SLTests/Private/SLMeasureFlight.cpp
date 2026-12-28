@@ -180,7 +180,7 @@ void FSLMeasureFlight::BeginWarmUp(double Now)
 	{
 		// Vor jedem Lauf dieselbe Uhrzeit. Danach läuft die Uhr weiter, denn die wandernde Sonne gehört zu den Kosten.
 		Clock->AdvanceToHour(Plan.TimesOfDay[Run / Route->RunCount].Hour);
-		USLServices::Find<ISLWeather>(Clock.Get())->RequestWeather(Route->Weather, /*TransitionSec*/ 0.0f);
+		USLServices::Find<ISLWeather>(Clock.Get())->RequestWeather(Plan.Weather.Get(Route->Weather), /*TransitionSec*/ 0.0f);
 	}
 	FSLTestConditions::SeedRandom(Route->SeedNumber);
 	SetPhase(EPhase::WarmUp, Now);

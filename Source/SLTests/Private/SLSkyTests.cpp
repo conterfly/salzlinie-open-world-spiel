@@ -19,6 +19,7 @@
 #include "SLSkyRig.h"
 #include "SLSunMath.h"
 #include "SLTestGame.h"
+#include "SLWeatherSubsystem.h"
 
 namespace SLSkyTests
 {
@@ -40,6 +41,11 @@ namespace SLSkyTests
 			{
 				Test.AddError(TEXT("DA_CloudSettings fehlt oder ist leer. Editor schliessen und Tools/CreateAssets.ps1 ausfuehren"));
 				return;
+			}
+			if (USLWeatherSubsystem* const Weather = Game.GetWorld()->GetSubsystem<USLWeatherSubsystem>())
+			{
+				// Ruhige Luft. Sonst messen die Tests, wie schnell die Wolken ziehen, statt wie weich sie wechseln.
+				Weather->RequestWeather(ESLWeather::Clear, 0.0f);
 			}
 			Rig = Game.GetWorld()->SpawnActor<ASLSkyRig>();
 			if (Test.TestNotNull(TEXT("SkyRig"), Rig))

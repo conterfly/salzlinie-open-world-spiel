@@ -23,6 +23,9 @@ public:
 	/** Aktueller Zustand samt laufendem Übergang. */
 	virtual FSLWeatherState GetWeather() const = 0;
 
-	/** Wechselt das Wetter in der angegebenen Zeit. */
+	/** Wechselt das Wetter in der angegebenen Zeit. Es bleibt so, bis ReleaseWeather es wieder freigibt. */
 	virtual void RequestWeather(ESLWeather Weather, float TransitionSec) = 0;
+
+	/** Beendet den letzten Wunsch: Das Wetter geht ohne Sprung in die Folge aus dem Klima über. */
+	virtual void ReleaseWeather(float TransitionSec) = 0;
 };

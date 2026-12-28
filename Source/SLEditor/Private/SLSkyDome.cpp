@@ -71,9 +71,8 @@ TArray<FSLSkyDome::FQuad> FSLSkyDome::MakeQuads(TConstArrayView<FSLStarRow> Star
 	return Quads;
 }
 
-bool FSLSkyDome::Write(UStaticMesh& Mesh, TConstArrayView<FQuad> Quads, UMaterialInterface& Material)
+bool FSLSkyDome::Write(UStaticMesh& Mesh, TConstArrayView<FQuad> Quads, UMaterialInterface& Material, FName Slot)
 {
-	const FName Slot(TEXT("Sky"));
 	Mesh.SetStaticMaterials({ FStaticMaterial(&Material, Slot, Slot) });
 	Mesh.SetNumSourceModels(1);
 	FMeshBuildSettings& Settings = Mesh.GetSourceModel(0).BuildSettings;

@@ -100,7 +100,7 @@ namespace
 			return Mesh;
 		}
 		const USLStarTable* const Table = USLStarTable::Load();
-		return Table != nullptr && FSLSkyDome::Write(*Mesh, FSLSkyDome::MakeQuads(Table->Stars), NightSky) ? Mesh : nullptr;
+		return Table != nullptr && FSLSkyDome::Write(*Mesh, FSLSkyDome::MakeQuads(Table->Stars), NightSky, TEXT("Sky")) ? Mesh : nullptr;
 	}
 }
 

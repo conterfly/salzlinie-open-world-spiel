@@ -16,7 +16,8 @@ bool FSLSkyGpuCostTest::RunTest(const FString& Parameters)
 	Plan.TimesOfDay = { { TEXT("Mittag"), 12.0 }, { TEXT("Mitternacht"), 0.0 } };
 	// VolumetricCloud, VolumetricCloudShadow, VolCloudReconstruction und VolCloudComposeOverScene. SkyAtmosphere und CaptureConvolveSkyEnvMap
 	Plan.Budgets = { { TEXT("Cloud"), TEXT("Wolken"), 0.80, true }, { TEXT("Sky"), TEXT("Himmelslicht"), 0.20, false } };
-	Plan.Commands = { TEXT("sl.Sky.Coverage 100") };
+	// Geschlossene Wolkendecke, der teuerste Himmel ohne Regen
+	Plan.Weather = ESLWeather::Overcast;
 	const TSharedRef<FSLMeasureFlight> Flight = MakeShared<FSLMeasureFlight>(*this, MoveTemp(Plan));
 	ADD_LATENT_AUTOMATION_COMMAND(FFunctionLatentCommand([Flight]() { return Flight->Update(); }));
 	return true;

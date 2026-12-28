@@ -4,6 +4,7 @@ namespace SLTags
 {
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Event_Time_HourChanged, "SL.Event.Time.HourChanged", "Volle Spielstunde. Payload: FSLHourPayload");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Event_Weather_Changed, "SL.Event.Weather.Changed", "Neues Wetter. Payload: FSLWeatherState");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Event_Weather_Thunder, "SL.Event.Weather.Thunder", "Donner ist angekommen. Payload: FSLThunderPayload");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Event_Character_Switched, "SL.Event.Character.Switched", "Figurenwechsel. Payload: FSLCharacterPayload");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Event_Vehicle_Entered, "SL.Event.Vehicle.Entered", "Spieler ist eingestiegen. Payload: FSLVehiclePayload");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Event_Vehicle_Exited, "SL.Event.Vehicle.Exited", "Spieler ist ausgestiegen. Payload: FSLVehiclePayload");

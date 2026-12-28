@@ -15,6 +15,9 @@ struct SLRENDER_API FSLSkyState
 	/** Alpha01 = 0 ergibt From, 1 ergibt To. */
 	static FSLSkyState Blend(const FSLSkyState& From, const FSLSkyState& To, double Alpha01);
 
+	/** Schreibt oder liest alle Werte, für den Spielstand. */
+	void Serialize(FArchive& Ar);
+
 	/** Bedeckung: Anteil des Himmels unter den dichten Wolken der unteren Schicht. 0 = wolkenlos, 1 = geschlossene Decke. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SL|Sky", meta = (ClampMin = "0", ClampMax = "1"))
 	float Coverage01 = 0.0f;

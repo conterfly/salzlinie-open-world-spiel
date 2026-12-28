@@ -13,3 +13,8 @@ FSLSkyState FSLSkyState::Blend(const FSLSkyState& From, const FSLSkyState& To, d
 	Mixed.Rain01 = FMath::Lerp(From.Rain01, To.Rain01, Alpha);
 	return Mixed;
 }
+
+void FSLSkyState::Serialize(FArchive& Ar)
+{
+	Ar << Coverage01 << MiddleCoverage01 << HighCoverage01 << DensityPerM << TowerM << Color << Rain01;
+}

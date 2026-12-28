@@ -41,6 +41,8 @@
 #include "SLVegetationAssets.h"
 #include "SLVegetationDef.h"
 #include "SLVehicleAssets.h"
+#include "SLWeatherAssets.h"
+#include "SLWeatherDef.h"
 #include "UObject/Package.h"
 
 USLCreateAssetsCommandlet::USLCreateAssetsCommandlet()
@@ -58,8 +60,8 @@ int32 USLCreateAssetsCommandlet::Main(const FString& Params)
 	ExistingCount = 0;
 
 	const bool bBuilt = CreateClockSettings() && CreateSaveSettings() && CreateEventPolicy() && CreateTeleports() && CreatePerfAssets() && CreateInput() && CreateDefinitions()
-		&& CreateTerrain() && CreateMaterials() && CreateBuildings() && CreateRoads() && CreateVegetation() && CreateSky() && CreateLight() && CreateCamera() && CreateCharacter()
-		&& CreateVehicle() && CreateSeats() && CreatePartition();
+		&& CreateTerrain() && CreateMaterials() && CreateBuildings() && CreateRoads() && CreateVegetation() && CreateSky() && CreateWeather() && CreateLight()
+		&& CreateCamera() && CreateCharacter() && CreateVehicle() && CreateSeats() && CreatePartition();
 	if (!bBuilt || !SaveCreated())
 	{
 		UE_LOG(LogSLEditor, Error, TEXT("Assets nicht vollstaendig angelegt"));
@@ -217,6 +219,13 @@ bool USLCreateAssetsCommandlet::CreateSky()
 	const FString Folder = FSLSkyAssets::GetFolder();
 	return ImportDefinitions(TEXT("SourceData/022_Himmel-und-Wolken"), *USLSkyDef::StaticClass(), Folder)
 		&& FSLSkyAssets::Build([this, &Folder](UClass* Class, const FString& Name, bool& bOutFill) { return FindOrCreate(Folder, Class, Name, bOutFill); });
+}
+
+bool USLCreateAssetsCommandlet::CreateWeather()
+{
+	const FString Folder = FSLWeatherAssets::GetFolder();
+	return ImportDefinitions(TEXT("SourceData/023_Wetter"), *USLWeatherDef::StaticClass(), Folder)
+		&& FSLWeatherAssets::Build([this, &Folder](UClass* Class, const FString& Name, bool& bOutFill) { return FindOrCreate(Folder, Class, Name, bOutFill); });
 }
 
 bool USLCreateAssetsCommandlet::CreateLight()

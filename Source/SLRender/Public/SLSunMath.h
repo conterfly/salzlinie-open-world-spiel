@@ -49,6 +49,10 @@ public:
 	UFUNCTION(BlueprintPure, Category = "SL|Light")
 	static FQuat GetStarRotation(double LatitudeDeg, int32 YearDay, double SolarHour);
 
+	/** Monat von 0 (Januar) bis 11. YearDay 1 ist der 1. Januar und darf über das Jahresende hinauslaufen. Jahre haben 365 Tage. */
+	UFUNCTION(BlueprintPure, Category = "SL|Light")
+	static int32 GetMonth(int32 YearDay);
+
 	/** Höhe über dem Horizont zu einem Einheitsvektor. */
 	UFUNCTION(BlueprintPure, Category = "SL|Light")
 	static double GetHeightDeg(const FVector& Direction);

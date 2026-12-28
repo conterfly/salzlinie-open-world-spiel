@@ -1,0 +1,9 @@
+﻿Id;DisplayName;Sky;Values.RainMmH;Values.WindMs;Values.SightM;Values.FogFalloffFactor;Values.AirColor;Values.OffsetC;Values.Dust01;Values.Storm01
+Weather.Clear;Klar;/Game/SL/Render/022_Himmel-und-Wolken/DA_Sky_Clear.DA_Sky_Clear;0;2;20000;0,05;#FFFFFF;0;0;0
+Weather.Fair;Heiter;/Game/SL/Render/022_Himmel-und-Wolken/DA_Sky_Fair.DA_Sky_Fair;0;3;18000;0,05;#FFFFFF;0;0;0
+Weather.Cloudy;Wolkig;/Game/SL/Render/022_Himmel-und-Wolken/DA_Sky_Cloudy.DA_Sky_Cloudy;0;4;15000;0,05;#FFFFFF;-0,5;0;0
+Weather.Overcast;Bedeckt;/Game/SL/Render/022_Himmel-und-Wolken/DA_Sky_Overcast.DA_Sky_Overcast;0;5;10000;0,05;#FFFFFF;-1,5;0;0
+Weather.Fog;Nebel;/Game/SL/Render/022_Himmel-und-Wolken/DA_Sky_Fog.DA_Sky_Fog;0;1;80;0,08;#FFFFFF;-2;0;0
+Weather.Rain;Regen;/Game/SL/Render/022_Himmel-und-Wolken/DA_Sky_Rain.DA_Sky_Rain;6;7;3000;0,05;#F4F7FB;-2,5;0;0
+Weather.Thunderstorm;Gewitter;/Game/SL/Render/022_Himmel-und-Wolken/DA_Sky_Thunderstorm.DA_Sky_Thunderstorm;25;18;2000;0,05;#E6ECF5;-4;0;1
+Weather.Sandstorm;Sandsturm;/Game/SL/Render/022_Himmel-und-Wolken/DA_Sky_Sandstorm.DA_Sky_Sandstorm;0;22;40;0,04;#D9A066;3;1;0

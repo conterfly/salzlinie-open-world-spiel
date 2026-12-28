@@ -26,7 +26,7 @@ Nr | Status | Tests bestanden | GPU ms | CPU ms | VRAM MB | RAM MB | Datum
 011 | ungeprüft | 0/6 | – | – | – | – | –
 015 | ungeprüft | 0/6 | – | – | – | – | –
 022 | ungeprüft | 0/6 | – | – | – | – | –
-023 | offen | 0/6 | – | – | – | – | –
+023 | ungeprüft | 0/6 | – | – | – | – | –
 026 | offen | 0/6 | – | – | – | – | –
 027 | offen | 0/6 | – | – | – | – | –
 028 | offen | 0/6 | – | – | – | – | –
@@ -290,6 +290,18 @@ Datum | Modul | Änderung | betroffene Module
 2026-12-28 | 022 | USLMaterialAudit: neu `IsMaster()`. Himmel und Wolken zählen nicht zu den 12 Mastermaterialien | 025
 2026-12-28 | 022 | Neue Befehle `sl.Sky.Set <Name> [Sekunden]`, `sl.Sky.Coverage <0-100>`, `sl.Sky.Status` | 008
 2026-12-28 | 022 | `Tools/Check.ps1` verlangt zusätzlich SL.Render.022.GpuCost | 001, 009
+2026-12-28 | 023 | ISLWeather: neu `ReleaseWeather(Sekunden)`. Ein Wunsch mit `RequestWeather` gilt jetzt, bis er freigegeben wird. Eine negative Dauer gibt es nicht, 0 springt | 002, 085, 086
+2026-12-28 | 023 | `GetWeather()` liefert jetzt echte Werte. WindMs enthält die Böen (bis +40 %), RainMmH, TemperatureC und die Windrichtung wechseln mit dem Wetter | 015, 026, 028, 036, 037, 041, 057, 092
+2026-12-28 | 023 | `SL.Event.Weather.Changed` kommt dreimal je Wechsel: Beginn, Hälfte, Ende. Neu ist `SL.Event.Weather.Thunder` mit FSLThunderPayload (Ort, Entfernung in km), genau dann, wenn der Donner bei der Kamera ankommt | 005, 036, 092
+2026-12-28 | 023 | Neue Definitionen USLWeatherDef (Domäne Weather, 8 Stück) und USLClimateDef (Domäne Climate, 4 Stück mit je 12 Monaten). Werte ändern in SourceData/023_Wetter/*.csv, der Rest steht in DA_WeatherSettings | 006
+2026-12-28 | 023 | USLWeatherSubsystem: `SetRegion(RegionId)` wechselt das Klima, `SkipHours` holt nach einem Zeitsprung auf, `GetLook()` gibt alle Werte des Bildes, `StrikeLightning(km)` setzt einen Blitz, `SetReduceFlashes(true)` schaltet das Flackern ab | 013, 061, 093
+2026-12-28 | 023 | ASLSkyRig trägt jetzt räumlichen Nebel und USLFallComponent (Regen und Sand). Nebel, Wolken und Himmelsfarbe folgen dem Wetter, `sl.Sky.Set` gilt nur noch bis zum nächsten Wechsel | 021, 022, 024
+2026-12-28 | 023 | M_VolumetricCloud leuchtet beim Blitz von innen, dafür gibt es den Wert Flash in MPC_Sky | 022
+2026-12-28 | 023 | M_Precipitation zählt nicht zu den 12 Mastermaterialien | 025
+2026-12-28 | 023 | Messflug: `FPlan::Weather` legt das Wetter fest, sonst gilt das der Route | 009, 015, 021, 022
+2026-12-28 | 023 | Neue Befehle `sl.Weather.Auto`, `sl.Weather.Forecast`, `sl.Weather.Lightning <km>`, `sl.Weather.Region <Id>`. `sl.Weather.Set` hält das Wetter, bis `sl.Weather.Auto` kommt | 008
+2026-12-28 | 023 | Schattenstufen Hoch und Cine: feineres Raster für räumlichen Nebel in DefaultScalability.ini | 001
+2026-12-28 | 023 | `Tools/Check.ps1` verlangt zusätzlich SL.Render.023.GpuCost | 001, 009
 
 ## Handarbeit offen
 Modul | Schritt | Stand
@@ -439,6 +451,13 @@ M1 | Wenn dieser Lauf grün ist: `Pruefen.bat -Measure` in einem Terminal starte
 022 | Mit freier Kamera durch eine Wolke fliegen (Taste F8 im Spiel, Ziel 2 km Höhe): Die Sicht sinkt weich auf rund 50 m, keine Schlieren, keine Kanten | offen
 022 | Aus 10 km Höhe hinuntersehen: kein Muster, das sich wiederholt | offen
 022 | Tools/Test.ps1 -Filter SL.Render.022 ausführen (macht auch `Pruefen.bat`), danach Tools/Test.ps1 -Filter SL.Render.022.GpuCost -Game. Kosten die Wolken mehr als 0,80 ms: DA_CloudSettings > Cost > View Sample Factor von 0,8 auf 0,6 senken und noch einmal messen | offen
+023 | `Pruefen.bat` legt Wetterlagen, Klima, Regen, Blitze und Einstellungen von selbst an. DA_Weather_Rain ist fertig ausgefüllt (6 mm/h, 7 m/s), Volumetric Fog ist am SkyRig schon an | offen
+023 | Nur falls `Pruefen.bat` schon einmal gelaufen ist: MPC_Sky und M_VolumetricCloud in Content/SL/Render/022_Himmel-und-Wolken und DA_EventPolicy in Content/SL/Core/005_Ereignisse löschen, dann `Pruefen.bat`. Sonst fehlen das Leuchten beim Blitz und die Regel für den Donner | offen
+023 | Play drücken, `sl.Weather.Set Rain 10`: In 10 s zieht der Himmel zu und es regnet. Danach `Thunderstorm`, `Fog`, `Sandstorm`. Je ein Bild schicken | offen
+023 | `sl.Weather.Lightning 2`: Die Wolke glüht von innen, ein Blitz schlägt ein, nach 5,8 s meldet das Protokoll den Donner. Ton gibt es ab 092 | offen
+023 | `sl.Weather.Auto`, dann `sl.Weather.Forecast`: Die nächsten 5 Wetterlagen stehen im Protokoll | offen
+023 | Bei Cloudy am Abend (`sl.Time.Set 18.5`) gegen die Sonne sehen: Lichtstrahlen fallen durch die Lücken der Wolken | offen
+023 | Tools/Test.ps1 -Filter SL.Render.023 ausführen (macht auch `Pruefen.bat`), danach Tools/Test.ps1 -Filter SL.Render.023.GpuCost -Game. Kostet der Nebel mehr als 0,30 ms: in DefaultScalability.ini r.VolumetricFog.GridPixelSize von 16 auf 24 | offen
 
 ## Offene Punkte
 Nr | [PRÜFEN] oder Fehler | Modul | Entscheidung
@@ -548,7 +567,7 @@ Nr | [PRÜFEN] oder Fehler | Modul | Entscheidung
 103 | Es wirkt der größere Wert aus Karte und Objekt. Eine Instanz kann den Wert der Karte über WetnessShare01, DirtShare01 und AgeShare01 abschwächen, z. B. unter Dächern | 025 | Annahme
 104 | M_Landscape reagiert nur auf Nässe, M_Water nur auf Regen (rauere Fläche). Schmutz und Alter haben dort keine Wirkung | 025 | Annahme, Schmutz ist beim Boden eine eigene Ebene
 105 | M_Skin, M_Hair, M_Cloth, M_Water und M_CarPaint sind Grundlagen und noch auf keinem Objekt der Karte zu sehen | 024, 036, 037, 042 | Feinabstimmung dort
-106 | Der Wind steht fest auf 2 m/s, das Wetter gibt ihn erst mit 023 vor. Seit 015 heißt der Anteil je Pflanze SwayShare01: Baum 1, Busch 0,35, Gras 0,3, Bodendecker 0,1 | 015, 023 | Die Rechnung für 0 bis 25 m/s steht schon in FSLWind
+106 | Erledigt mit 023: Das Wetter gibt Wind und Böen vor. Seit 015 heißt der Anteil je Pflanze SwayShare01: Baum 1, Busch 0,35, Gras 0,3, Bodendecker 0,1 | 015, 023 | Die Rechnung für 0 bis 25 m/s steht in FSLWind, im Sandsturm kommen bis 31 m/s vor
 107 | [PRÜFEN] r.Substrate.ProjectGBufferFormat und r.Substrate.ProjectClosuresPerPixel in 5.9, dazu die Mehrkosten gegenüber dem einfachen GBuffer | 025 | Nötig für den Lack in zwei Schichten. Ist es zu teuer: beide Zeilen in DefaultEngine.ini entfernen, der Autolack wird dann vereinfacht
 108 | [PRÜFEN] In 5.9: UMaterialEditingLibrary (GetNumShaderTypes, GetStatistics, UpdateMaterialInstance), Substrate-Knoten und ihre Eingänge, SetStaticSwitchParameterValueEditorOnly, FMeshUVChannelInfo, FImage, GetNumWantingResources | 025 | Namen stammen aus öffentlichem Code bis 5.8, der erste Build zeigt es
 109 | [PRÜFEN] Name der GPU-Spalte „BasePass“ im CSV Profiler | 025 | TexturePool warnt nur, wenn die Spalte fehlt oder die Materialien mehr als 1,20 ms brauchen
@@ -617,7 +636,7 @@ Nr | [PRÜFEN] oder Fehler | Modul | Entscheidung
 172 | `sl.Map.Create` lief nur in der Nachbildung: 17 Actors, Startplatz frei und 11 cm über dem Gehweg, alle Fehlerfälle gemeldet | 001, 009, 013, 021 | [PRÜFEN] in 5.9: Bau der Nanite-Daten des Geländes direkt nach dem Import und Speichern der Karte ohne Rückfrage. Fehlen die Nanite-Daten, nennt das Protokoll die zwei Klicks dafür
 173 | Auftrag „Mach nun 5 Module in einen Rutsch“ | 004, 005, 007, 008, 010 | Hebt für diese fünf Module zwei Regeln auf: ein Modul je „weiter“ und M1 vor M2 testen. M1 bleibt „ungeprüft“, der erste Build bringt also Fehler aus 17 Modulen auf einmal
 174 | Logik von Modul 004 lief nur mit nachgebauten Unreal-Typen, nicht mit der Engine. Dort: 500 Objekte ohne Abweichung, 100 Speichervorgänge ohne Fehler, längster Halt 0,83 ms, 6 Bitfehler und 40 Abbruchstellen ohne Datenverlust, Auto fährt nach dem Laden mit altem Tempo weiter | 004 | zählt nicht als bestandener Test
-175 | „Neustart setzt Wetter und Geld fort“ geht erst, wenn es beides gibt | 023, 077 | Beide Module melden ihren Block mit `RegisterSaveable` an. Ort, Zeit, Autos und Blick sind fertig
+175 | „Neustart setzt Wetter und Geld fort“: Das Wetter geht seit 023, Geld kommt mit 077 | 023, 077 | Gespeichert werden auch der laufende Übergang, die nächsten fünf Wetterlagen und der Zufall
 176 | Figur und Autos stehen in einem gemeinsamen Block, damit Sitz und Tempo immer zusammenpassen. Laden setzt alle Blöcke in einem Bild | 004, 041, 050 | Annahme
 177 | Ein Auto ohne Eintrag im Spielstand verschwindet beim Laden, ein fehlendes wird neu aufgestellt | 046, 055 | Annahme. Verkehr aus 055 soll sich nicht speichern und braucht dann ein Kennzeichen
 178 | Zusätzliche Sperre beim Ein- und Aussteigen, sonst wäre die Figur nach dem Laden halb im Auto | 050 | Annahme
@@ -698,20 +717,34 @@ Nr | [PRÜFEN] oder Fehler | Modul | Entscheidung
 253 | Bäume lädt World Partition bis 1,5 km, dahinter zeigen die Fernmodelle aus 010 den Wald bis 3 km und weiter | 010, 015 | Darum nach der Pflanzung Tools/BuildHlods.ps1 starten
 254 | Ob Bäume 500 MB Grafikspeicher einhalten, misst erst Unreal. Auf der Probe stehen in L_Veyara rund 87.000 Bäume und 77.000 Büsche | 015 | Sind es zu viele, zuerst ForestShare01 senken
 255 | Test, der über die Vorgabe hinausgeht: SL.World.015.Graphs | 015 | Prüft die drei PCG-Graphen und die Zahl der Arten je Gruppe
-257 | Wunsch des Auftraggebers: Wolken auf dem Stand aktueller Spitzentitel, als echte 3D-Körper, mit dem Flugzeug durchfliegbar, Licht streut im Inneren | 022, 024, 046 | Umgesetzt als Volumen statt als Mesh, denn nur durch ein Volumen kann man fliegen. Zwei zusätzliche Runden Streuung, helle Ränder gegen die Sonne, drei Stufen Beulen. Lichtstrahlen durch Wolkenlücken kommen mit dem Nebel (024)
+257 | Wunsch des Auftraggebers: Wolken auf dem Stand aktueller Spitzentitel, als echte 3D-Körper, mit dem Flugzeug durchfliegbar, Licht streut im Inneren | 022, 024, 046 | Umgesetzt als Volumen statt als Mesh, denn nur durch ein Volumen kann man fliegen. Zwei zusätzliche Runden Streuung, helle Ränder gegen die Sonne, drei Stufen Beulen. Lichtstrahlen durch Wolkenlücken und Leuchten beim Blitz sind seit 023 da
 258 | Die schöneren Wolken kosten mehr als der erste Entwurf. Ob 0,80 ms reichen, misst erst Unreal | 022 | Zuerst ViewSampleFactor, dann ShadowSampleFactor in DA_CloudSettings senken, zuletzt die zweite Streurunde im Material
 259 | Die Engine lässt „Cloud Shadow Strength“ nur auf die Dichte wirken. Die 85 % Lichtabnahme stehen deshalb in „Cloud Shadow On Surface Strength“ | 022 | Abweichung von der Vorgabe, Ergebnis ist dasselbe
 260 | Sterne drehen sich 360,99° je Spieltag statt 360°, wie am echten Himmel | 022 | Liegt in der erlaubten Abweichung von 1°
 261 | Der Mond erscheint 1,1° groß statt echter 0,53° | 022 | Auf dem Bildschirm wirkt der echte Durchmesser zu klein. MoonSizeDeg in DA_CloudSettings
 262 | Keine Schicht zieht schneller als 60 km/h, auch wenn es weiter oben stärker weht | 022 | Vorgabe nennt 5 bis 60 km/h
-263 | Bis zum Wetter (023) startet jede Karte mit dem Bild Fair | 022, 023 | StartSky in DA_CloudSettings
+263 | Erledigt mit 023: Das Wetter bestimmt das Bild am Himmel, das Spiel beginnt mit Fair | 022, 023 | StartSky in DA_CloudSettings gilt nur noch ohne Wetter, StartWeather steht in DA_WeatherSettings
 264 | Über dem Horizont stehen im Mittel 4.413 von 9.000 Sternen, die Vorgabe nennt 4.500 sichtbare | 022 | Mehr als 9.000 mit bloßem Auge sichtbare Sterne hat der Katalog nicht
 265 | Der Anteil des Himmelslichts sinkt unter Wolken genauso wie die Sonne [PRÜFEN] | 021, 022 | In echt bleibt etwas mehr übrig. Vergleich mit einem Foto der Karte bei Overcast
 266 | Die Vorschaubilder der Wolken stammen aus einem eigenen Rechner mit denselben Formeln, nicht aus Unreal | 022 | Farbe des Himmels und Licht im Schatten können in Unreal anders ausfallen
+268 | Statt handgepflegter Übergangsmatrizen (8 x 8 Werte je Monat und Region) stehen in den Klimatabellen nur die Anteile. Die Matrix rechnet FSLWeatherSequence daraus | 023 | Trifft die Anteile immer genau und bevorzugt trotzdem ähnliches Wetter
+269 | Jede Lage bleibt 11 bis 19 min samt Übergang, davon mindestens 6 min unverändert. Verlängert wird höchstens einmal, also nie mehr als 38 min Nebel oder Regen am Stück | 023 | MaxRepeatCount in DA_WeatherSettings. Gilt nicht für Wetter ab 30 % Anteil, etwa klaren Himmel in der Wüste
+270 | Für die Vorgabe „18 % Regen“ zählen Rain und Thunderstorm zusammen | 023 | Küste 14,3 % und 3,5 %, Sümpfe 20,3 % und 9,8 %, Berge 22 % (nicht vorgegeben), Wüste 1,8 %
+271 | Das Klima wechselt noch nicht von selbst. Die Wüste, Sümpfe und Berge melden sich mit `SetRegion`, sobald ihre Gebiete stehen | 013, 016, 023 | Bis dahin gilt überall Port Halden, `sl.Weather.Region` schaltet von Hand um
+272 | Regen fällt bis 028 auch unter Dächer und Brücken | 023, 028 | So steht es in der Vorgabe, 028 prüft die Überdachung
+273 | Nasse Straßen und Pfützen kommen mit 026, Tropfen auf Scheiben mit 028 | 023, 026, 028 | RainMmH und das Ereignis sind dafür da
+274 | Regen sind bis 028 6.000 Tropfen in einem Volumen von 24 x 24 x 12 m um die Kamera, nur die Grafikkarte bewegt sie. Weiter weg ersetzt sie der Nebel | 023 | Ein einziger Zeichenaufruf. 028 entscheidet, ob Niagara mit 12.000 Tropfen ihn ersetzt oder nur die Spritzer ergänzt
+275 | Der Blitz ist ein Punktlicht mit rund 14 km Reichweite und ohne Schatten. [PRÜFEN] Was es mit MegaLights kostet | 023, 027 | FlashCd in DA_WeatherSettings senken verkleinert auch die Reichweite
+276 | Der Schalter für lichtempfindliche Spieler steht bis zum Menü nur in der Konfiguration (bReduceFlashes) | 023, 093 | Dann glüht die Wolke 2,4 s weich auf, ohne Impulse und ohne Blitzkanal
+277 | Donner ist bis 092 stumm | 023, 092 | Das Ereignis kommt zur richtigen Zeit
+278 | Der Sandsturm färbt Nebel und Himmel. Autos und Figuren werden dadurch noch nicht staubig | 023, 028 | MPC_World hat den Wert Dirt schon
+279 | Der GPU-Test misst die Rubrik Fog. Regen steckt in Translucency zusammen mit Glas und wird nur protokolliert | 023 | Zum Vergleich einmal mit Clear messen
+280 | [PRÜFEN] In 5.9: Local Position mit Excluding Offsets und Vertex Interpolator in einem durchsichtigen Substrate-Material, Responsive AA, SkyAtmosphereDistantLightScatteredLuminance, EmissiveColor am Volumetric Fog Cloud BSDF | 023 | Namen stammen aus öffentlichem Code bis 5.8
+281 | [PRÜFEN] Faktor 1,386 zwischen Höhennebel und räumlichem Nebel, damit an der Grenze (1.500 m) keine Kante entsteht | 023 | Hergeleitet aus zwei Formeln der Engine (Zweierpotenz gegen e), VolumeMatchFactor in FSLFogMath
 267 | [PRÜFEN] In 5.9: Substrate Volumetric Fog Cloud BSDF im Wolkenmaterial, zwei Streurunden im Advanced Output, Sonnenfarbe je Messpunkt, r.VolumetricRenderTarget.MinimumDistanceKmToEnableReprojection=1 | 022 | Namen stammen aus öffentlichem Code bis 5.8
 256 | [PRÜFEN] In 5.9: Nanite Foliage, Überlappung je Instanz bei Instanced Static Meshes, UpdateTexture2D auf einem Render Target, Zwischenspeicher des Geländes und Gras im Spieltest ohne Cooken, Laufzeit-Radius der 32-m-Zellen (Feld Radius3200) | 015 | Namen stammen aus öffentlichem Code bis 5.8
 
 ## Nächster Schritt
-Module laufen ohne „weiter“ durch (Punkt 185). Geschrieben sind aus M2 004, 005, 007, 008, 010, 011, 015 und 022, weiter mit 023.
+Module laufen ohne „weiter“ durch (Punkt 185). Geschrieben sind aus M2 004, 005, 007, 008, 010, 011, 015, 022 und 023, weiter mit 026.
 
 Auf dem Rechner mit Unreal `Pruefen.bat` starten (baut, legt Assets und Karten an, testet) und das ZIP aus Saved/Protokolle schicken. Fehler daraus kommen zuerst.
