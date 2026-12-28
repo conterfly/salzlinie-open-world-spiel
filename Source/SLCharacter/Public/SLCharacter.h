@@ -4,6 +4,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Debug/SLDebugInfo.h"
 #include "GameFramework/Character.h"
 #include "Interfaces/SLPosable.h"
 #include "SLBodyPose.h"
@@ -21,7 +22,7 @@ class USLPlaceholderBody;
 struct FInputActionValue;
 
 UCLASS(Config = Game)
-class SLCHARACTER_API ASLCharacter : public ACharacter, public ISLPosable
+class SLCHARACTER_API ASLCharacter : public ACharacter, public ISLPosable, public ISLDebugInfo
 {
 	GENERATED_BODY()
 
@@ -40,6 +41,9 @@ public:
 	virtual void ClearBodyPose() override;
 	virtual FVector GetHandLocation(int32 Side) const override;
 	virtual FVector GetHipsLocation() const override;
+
+	/** Gangart, Tempo, Untergrund, Füße und Ziel der Interaktion. */
+	virtual void AddDebugLines(TArray<FString>& OutLines) const override;
 
 	/** Vorgegebene Haltung, vom Ort der Figur aus gerechnet. nullptr, solange sie sich normal bewegt. Für das Skelett. */
 	const FSLBodyPose* GetLocalPose() const { return bPosed ? &LocalPose : nullptr; }

@@ -293,6 +293,16 @@ void ASLCharacter::HandleInputInterrupted()
 	StopJumping();
 }
 
+void ASLCharacter::AddDebugLines(TArray<FString>& OutLines) const
+{
+	const USLCharacterMovement& Movement = *GetSLMovement();
+	const FSLFootPlacement& Feet = GetFootIK()->GetPlacement();
+	OutLines.Add(FString::Printf(TEXT("%s, %s mit %.2f m/s"), *Movement.GetMovementName(), *UEnum::GetValueAsString(Movement.GetGait()), Movement.Velocity.Size2D() / 100.0));
+	OutLines.Add(FString::Printf(TEXT("Untergrund %s, %.0f %% nass"), *Movement.GetSurface().Type.ToString(), Movement.GetSurface().WetnessPct));
+	OutLines.Add(FString::Printf(TEXT("Becken %.1f cm, Boden links %.1f cm, rechts %.1f cm"), Feet.PelvisCm, Feet.GroundCm[0], Feet.GroundCm[1]));
+	OutLines.Add(FString::Printf(TEXT("Ziel %s"), *GetNameSafe(GetInteraction()->GetTarget())));
+}
+
 void ASLCharacter::SetBodyHidden(bool bHide)
 {
 	if (bBodyHidden == bHide)

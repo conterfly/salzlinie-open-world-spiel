@@ -85,4 +85,7 @@ namespace SLTags
 
 	/** Kamera steht still, bis der Modus endet oder eine Filmkamera übernimmt. */
 	SLCORE_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Camera_Cinematic);
+
+	/** Grund für Geld und Fahndung aus dem Debug-Menü (Modul 007). */
+	SLCORE_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Debug);
 }

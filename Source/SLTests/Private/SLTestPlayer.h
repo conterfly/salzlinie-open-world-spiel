@@ -43,6 +43,9 @@ public:
 	/** Lässt Frames von 10 ms ablaufen, mindestens einen. */
 	void Step(float Seconds = 0.0f);
 
+	/** Ein Frame mit dieser Dauer. */
+	void StepFrame(float FrameSec);
+
 	/** Übernimmt geänderte Kontexte. Im Spiel macht das die Engine zwischen zwei Frames. */
 	void ApplyContexts();
 

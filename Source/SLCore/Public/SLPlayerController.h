@@ -17,8 +17,10 @@
 class APlayerCameraManager;
 class UEnhancedInputLocalPlayerSubsystem;
 class USLInputContextStack;
+class USLInputRecorder;
 class USLKeybindSettings;
 struct FInputActionInstance;
+struct FInputKeyEventArgs;
 
 DECLARE_MULTICAST_DELEGATE_OneParam(FSLInputDeviceChanged, ESLInputDevice /*NewDevice*/);
 DECLARE_MULTICAST_DELEGATE(FSLInputInterrupted);
@@ -32,6 +34,9 @@ public:
 	virtual void SetupInputComponent() override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 	virtual void PlayerTick(float DeltaTime) override;
+
+	/** Jede Taste und Achse geht zuerst an den Rekorder (Modul 007), falls einer läuft. */
+	virtual bool InputKey(const FInputKeyEventArgs& Params) override;
 
 	/** Nimmt die Klasse aus CameraManagerClass, wenn kein Blueprint eine andere vorgibt. */
 	virtual void SpawnPlayerCameraManager() override;
@@ -62,6 +67,9 @@ public:
 
 	/** Echte Sekunden seit Start der Welt, unabhängig von Zeitlupe und Pause. */
 	double GetInputTime() const;
+
+	/** Zeichnet Eingaben auf oder spielt sie ab. nullptr schaltet es ab. Im Shipping-Build ohne Wirkung. */
+	void SetInputRecorder(USLInputRecorder* NewRecorder);
 
 	/** Zeitpunkt der letzten Unterbrechung auf derselben Uhr. */
 	double GetLastInterruptTime() const { return LastInterruptTime; }
@@ -104,6 +112,9 @@ private:
 
 	UPROPERTY(Transient)
 	TObjectPtr<USLInputContextStack> ContextStack = nullptr;
+
+	UPROPERTY(Transient)
+	TObjectPtr<USLInputRecorder> InputRecorder = nullptr;
 
 	FSLInputBuffer InputBuffer;
 	ESLInputDevice InputDevice = ESLInputDevice::KeyboardMouse;

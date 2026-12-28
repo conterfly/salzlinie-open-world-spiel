@@ -5,15 +5,12 @@
 
 #include "CoreMinimal.h"
 
-#if !UE_BUILD_SHIPPING
+#if WITH_SL_DEBUG
 
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
 #include "SLCharacter.h"
-#include "SLCharacterMovement.h"
-#include "SLFootIKComponent.h"
-#include "SLInteractionComponent.h"
 #include "SLLog.h"
 
 namespace
@@ -27,12 +24,12 @@ namespace
 			UE_LOG(LogSLCharacter, Error, TEXT("Keine laufende Figur. Erst Play druecken und aussteigen"));
 			return;
 		}
-		const USLCharacterMovement& Movement = *Character->GetSLMovement();
-		const FSLFootPlacement& Feet = Character->GetFootIK()->GetPlacement();
-		UE_LOG(LogSLCharacter, Display, TEXT("%s | %s mit %.2f m/s | %s, %.0f %% nass | Becken %.1f cm, Boden links %.1f cm, rechts %.1f cm | Ziel %s"),
-			*Movement.GetMovementName(), *UEnum::GetValueAsString(Movement.GetGait()), Movement.Velocity.Size2D() / 100.0,
-			*Movement.GetSurface().Type.ToString(), Movement.GetSurface().WetnessPct,
-			Feet.PelvisCm, Feet.GroundCm[0], Feet.GroundCm[1], *GetNameSafe(Character->GetInteraction()->GetTarget()));
+		TArray<FString> Lines;
+		Character->AddDebugLines(Lines);
+		for (const FString& Line : Lines)
+		{
+			UE_LOG(LogSLCharacter, Display, TEXT("%s"), *Line);
+		}
 	}
 
 	const FAutoConsoleCommandWithWorld StatusCommand(

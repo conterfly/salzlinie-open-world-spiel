@@ -4,6 +4,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Debug/SLDebugInfo.h"
 #include "GameFramework/Pawn.h"
 #include "Interfaces/SLInteractable.h"
 #include "SLImpactFilter.h"
@@ -23,7 +24,7 @@ class USLVehicleSeatComponent;
 struct FInputActionValue;
 
 UCLASS(Config = Game)
-class SLVEHICLE_API ASLVehicle : public APawn, public ISLInteractable
+class SLVEHICLE_API ASLVehicle : public APawn, public ISLInteractable, public ISLDebugInfo
 {
 	GENERATED_BODY()
 
@@ -49,6 +50,9 @@ public:
 	virtual bool CanInteract(AActor* Actor) const override;
 	virtual void BeginInteract(AActor* Actor) override;
 	virtual FText GetPrompt() const override;
+
+	/** Tempo, Motor und eine Zeile je Rad. */
+	virtual void AddDebugLines(TArray<FString>& OutLines) const override;
 
 	/** Tauscht die Kennwerte, z. B. nach einem Umbau. Das Auto steht danach. */
 	void ApplyPhys(const USLVehiclePhys& NewPhys);

@@ -82,6 +82,15 @@ public:
 
 	bool IsBusy() const { return Stage != EStage::Idle; }
 
+	/**
+	 * Stand aller angemeldeten Objekte sofort im Arbeitsspeicher, ohne Datei und trotz Sperren. Für Debug-Werkzeuge:
+	 * Das Einsammeln verteilt sich nicht auf mehrere Bilder.
+	 */
+	FSLSaveData Capture();
+
+	/** Setzt einen Stand aus Capture sofort. false auf einer anderen Karte oder während eines Speichervorgangs. */
+	bool Apply(const FSLSaveData& Captured);
+
 	// ---- Sperren ----
 
 	/** Endet mit RemoveLock oder wenn Owner zerstört ist. Mehrfach aufrufen ist erlaubt und zählt einmal. */
@@ -152,9 +161,13 @@ private:
 	void StepTravel();
 	void StepApply();
 
+	/** Zeit, Karte und Spieluhr. */
+	void FillHeader(FSLSaveHeader& OutHeader) const;
+
 	/** false, wenn der Block nicht in den Spielstand darf. */
-	bool WriteBlock(const FEntry& Entry);
+	bool WriteBlock(const FEntry& Entry, FSLSaveData& OutData) const;
 	void ReadBlock(const FEntry& Entry, const FSLSaveBlock& Block) const;
+	void ReadAllBlocks(const FSLSaveData& Source);
 
 	/** Lebende Einträge. Wer andere Blöcke braucht, steht hinter ihnen. */
 	TArray<FEntry> GetSortedEntries();

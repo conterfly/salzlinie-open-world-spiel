@@ -15,15 +15,15 @@
 
 #include "CoreMinimal.h"
 
-#if !UE_BUILD_SHIPPING
+#if WITH_SL_DEBUG
 
+#include "Debug/SLDebugPresets.h"
 #include "Engine/HitResult.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/Character.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
-#include "Interfaces/SLVehicleSim.h"
 #include "Misc/PackageName.h"
 #include "SLLog.h"
 #include "SLTestTrack.h"
@@ -232,24 +232,22 @@ namespace
 	void RunStatus(UWorld* World)
 	{
 		const ASLVehicle* const Car = FindDrivenCar(World);
-		if (Car == nullptr || Car->GetSim() == nullptr)
+		if (Car == nullptr)
 		{
 			return;
 		}
-		const FSLVehicleState State = Car->GetSim()->GetState();
-		UE_LOG(LogSLVehicle, Display, TEXT("%.1f km/h | %.0f U/min | Gang %d"), State.SpeedKmh, State.EngineRpm, State.Gear);
-		if (const USLVehicleMovement* const Movement = Car->GetWheeledMovement())
+		TArray<FString> Lines;
+		Car->AddDebugLines(Lines);
+		for (const FString& Line : Lines)
 		{
-			const FSLVehicleReadout Readout = Movement->GetReadout();
-			for (int32 Index = 0; Index < Readout.Wheels.Num(); ++Index)
-			{
-				const FSLWheelMotion& Wheel = Readout.Wheels[Index].Motion;
-				const FSLSurfaceState& Surface = Movement->GetSurface(Index);
-				UE_LOG(LogSLVehicle, Display, TEXT("  Rad %d: %.0f N, %.1f cm eingefedert, Schlupf %.0f %% vom besten, %s mit Reibwert %.2f"),
-					Index, Wheel.LoadN, Wheel.TravelM * 100.0, Wheel.SlipShare * 100.0, *Surface.Type.ToString(), Surface.Friction);
-			}
+			UE_LOG(LogSLVehicle, Display, TEXT("%s"), *Line);
 		}
 	}
+
+	const FSLDebugPresets SpawnPresets(TEXT("sl.Vehicle.Spawn"), { TEXT("1"), TEXT("10"), TEXT("80") });
+	const FSLDebugPresets ForeignPresets(TEXT("sl.Vehicle.Foreign"), { TEXT("0"), TEXT("1") });
+	const FSLDebugPresets AbsPresets(TEXT("sl.Vehicle.Abs"), { TEXT("0"), TEXT("1") });
+	const FSLDebugPresets TcPresets(TEXT("sl.Vehicle.Tc"), { TEXT("0"), TEXT("1") });
 
 	const FAutoConsoleCommandWithWorldAndArgs SpawnCommand(
 		TEXT("sl.Vehicle.Spawn"),

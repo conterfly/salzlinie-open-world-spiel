@@ -20,7 +20,7 @@ Nr | Status | Tests bestanden | GPU ms | CPU ms | VRAM MB | RAM MB | Datum
 050 | ungeprüft | 0/6 | – | – | – | – | –
 004 | ungeprüft | 0/6 | – | – | – | – | –
 005 | ungeprüft | 0/6 | – | – | – | – | –
-007 | offen | 0/6 | – | – | – | – | –
+007 | ungeprüft | 0/6 | – | – | – | – | –
 008 | offen | 0/5 | – | – | – | – | –
 010 | offen | 0/6 | – | – | – | – | –
 011 | offen | 0/6 | – | – | – | – | –
@@ -229,6 +229,15 @@ Datum | Modul | Änderung | betroffene Module
 2026-12-28 | 005 | Ketten von Ereignissen brechen nach 8 Gliedern mit einem Fehler im Log ab, auch bei Broadcast | alle Sender
 2026-12-28 | 005 | Neuer Oberbegriff SL.Event.Crime. Alles darunter wird nie zusammengefasst | 061, 062
 2026-12-28 | 005 | Konsole: `sl.Events.Show 1`, `sl.Events.Dump` | 007
+2026-12-28 | 007 | Neues Makro WITH_SL_DEBUG (Salzlinie.Target.cs): 1 überall außer im Shipping-Build. Jeder `sl.`-Befehl steht in `#if WITH_SL_DEBUG`, sonst wird SL.Core.007.ShippingStrip rot. Ausnahme sind die neun Schalter `sl.Camera.*` für Spieler | alle mit Konsolenbefehlen
+2026-12-28 | 007 | `SL_TIMING_SCOPE(Kategorie, Spalte, Budgetkategorie)` ersetzt CSV_SCOPED_TIMING_STAT in Systemen, die in jedem Bild laufen. Die Zeit erscheint dann auch in der Leistungsanzeige | alle Laufzeitmodule
+2026-12-28 | 007 | USLPerfBudgets: Budgets aus Teil 2 als Data Asset. Solange DA_PerfBudgets fehlt, gelten die Werte aus dem Code | 008
+2026-12-28 | 007 | FSLDebugPresets: fertige Werte eines Befehls für das Menü. Befehle ohne Einträge erscheinen ohne Wert. Eine getippte Zahl bietet das Menü nur für Befehle mit Werten an | alle mit Konsolenbefehlen
+2026-12-28 | 007 | ISLDebugInfo: Ein Actor liefert Zeilen für Gameplay Debugger und Status-Befehle. ASLCharacter und ASLVehicle haben es schon | 055, 060, 064
+2026-12-28 | 007 | USLSaveSubsystem: `Capture()` und `Apply()` lesen und setzen den Spielstand im Speicher, ohne Datei | 004
+2026-12-28 | 007 | ASLPlayerController: `SetInputRecorder()`, dazu `InputKey` überschrieben. FSLEventLog: `MakeCsvLines()` | 003, 005
+2026-12-28 | 007 | Neuer Tag SL.Debug, neue Konfiguration `[/Script/SLCore.SLDebugSubsystem] TeleportsAsset` in DefaultGame.ini | 006, 010
+2026-12-28 | 007 | Konsole: `sl.Debug.Menu/Overlay/Measure/Report/List`, `sl.Input.Replay/Stop/Save/Load`, `sl.Teleport.To/At/Next/Here/List`, `sl.Time.Status`, `sl.Weather.Set/Status`, `sl.Wanted.Set/Status`, `sl.Money.Set/Add/Status` | 023, 063, 077
 
 ## Handarbeit offen
 Modul | Schritt | Stand
@@ -331,6 +340,15 @@ M1 | Wenn dieser Lauf grün ist: `Pruefen.bat -Measure` in einem Terminal starte
 005 | L_M1 öffnen, Play, Konsole: `sl.Events.Show 1`, dann mit dem Auto gegen eine Wand fahren. Es darf nur eine Zeile SL.Event.Vehicle.Impact erscheinen | offen
 005 | `sl.Events.Dump` ausführen und die CSV in Saved/SL/Events öffnen | offen
 005 | Tools/Test.ps1 -Filter SL.Core.005 ausführen, Protokoll und den Ordner Saved/Messwerte/005_Ereignisse schicken | offen
+007 | Tools/CreateAssets.ps1 legt DA_DebugTeleports in /Game/SL/Core/007_Debug-Werkzeuge mit 20 Orten für L_M1 an. Danach einmal öffnen und ansehen | offen
+007 | Project Settings > Gameplay Debugger > Categories: Zeile SL suchen, Slot Index auf 5 stellen, falls dort etwas anderes steht | offen
+007 | L_M1 öffnen, Play, F1 drücken, „Weather Rain“ tippen, Enter. Bis Modul 023 fertig ist, muss im Menü „Wirkt erst mit Modul 023 Wetter“ stehen. Danach „time 21.5“ und Enter: Es wird Abend | offen
+007 | Im Spiel die Apostroph-Taste (deutsche Tastatur: Ä) drücken, auf dem Ziffernblock 5: Uhrzeit und Zustand der Figur erscheinen | offen
+007 | Gamepad: Ansicht-Taste halten und Menütaste drücken. Das Menü öffnet sich, Steuerkreuz und A bedienen es | offen
+007 | Menü offen, Konsole `stat Slate`: Wie lange dauert das Öffnen? Erlaubt sind 100 ms bis zum Bild | offen
+007 | 60 s laufen, dann `sl.Input.Replay`. Danach mit dem Menü einen Fehler melden und das ZIP in Saved/SL/Reports öffnen | offen
+007 | Tools/Test.ps1 -Filter SL.Core.007 ausführen, Protokoll und den Ordner Saved/Messwerte/007_Debug-Werkzeuge schicken | offen
+007 | Tools/Build.ps1 -Configuration Shipping, dann SL.Core.007.ShippingStrip noch einmal. Erst dann durchsucht der Test auch die fertige EXE | offen
 
 ## Offene Punkte
 Nr | [PRÜFEN] oder Fehler | Modul | Entscheidung
@@ -529,8 +547,20 @@ Nr | [PRÜFEN] oder Fehler | Modul | Entscheidung
 192 | [PRÜFEN] In 5.9: TMpscQueue mit Peek und Dequeue als TOptional, UStruct::RefLink, FProperty::NextRef, UScriptStruct::ExportText, UObject/PropertyPortFlags.h | 005 | Namen stammen aus öffentlichem Code bis 5.8, der erste Build zeigt es
 193 | [PRÜFEN] Budget 0,15 ms CPU je Bild und 20 MB RAM. Spalten im CSV Profiler: SLCore/EventQueue und SLCore/EventBus | 005 | Erst im Spiel messen
 194 | Zwei Tests mehr als verlangt: Safety (zerstörte Objekte, Endloskette) und Policy (jeder Tag hat eine Zeile) | 005 | Zählen nicht zu den 6 Tests des Moduls
+195 | Im Nachbau ohne Unreal sind alle 6 Tests grün: 20 Orte, Wiedergabe von 65 s mit 4,5 cm Abweichung, Bericht nach 0,5 s | 007 | Zählt nicht als bestandener Test
+196 | Die Wiedergabe gleicht in jedem Schritt 10 % der Abweichung aus und meldet die Summe. Ohne Ausgleich waren es nach 65 s 67 cm, weil Tasten auf ganze Bilder rücken | 007 | Annahme. Ab 50 cm Abweichung wird nichts mehr ausgeglichen, damit ein echter Unterschied sichtbar bleibt
+197 | Im Auto ist die Wiedergabe nicht auf 50 cm genau, dort gibt es keinen Ausgleich | 007, 041 | Chaos rechnet nicht bei jedem Lauf gleich. Der Test gilt für die Figur
+198 | Der Rekorder hält in Entwickler-Builds alle 10 s den Spielstand im Speicher fest | 004, 007 | Nötig für den Start der Wiedergabe. `sl.Debug.Measure 1` schaltet ihn für Messungen ab
+199 | Gamepad: Das Menü öffnet mit Ansicht-Taste plus Menütaste, nicht mit den Sticks | 003, 007 | Die Sticks sind Sprint, Spezialfähigkeit und Hupe
+200 | GPU-Zeiten je Kategorie zeigt die Leistungsanzeige nicht, nur die ganze GPU-Zeit | 007 | Die Engine gibt sie nur über `stat GPU` und den CSV Profiler her. Messläufe machen das in Modul 008
+201 | Eigener ZIP-Schreiber ohne Kompression | 007 | Die Engine bietet ZIP nur im Editor an
+202 | Neun Schalter `sl.Camera.*` bleiben im Shipping-Build | 029, 098 | Es sind Spieleroptionen. Modul 098 macht daraus Menüpunkte
+203 | Der Ort Hof ist nur per Teleport erreichbar | 007, 013 | Die Innenhöfe des Testblocks haben keinen Zugang
+204 | Wetter, Fahndung und Geld lassen sich erst setzen, wenn 023, 063 und 077 da sind. Bis dahin meldet das Menü das | 007 | Die Befehle sprechen nur die Schnittstellen an
+205 | BusThroughput aus Modul 002 misst im Nachbau 0,48 bis 0,65 ms, erlaubt sind 0,5 ms | 002 | Der Stand vor 007 misst dasselbe. Entscheidend ist die Messung in Unreal
+206 | [PRÜFEN] In 5.9: APlayerController::InputKey(FInputKeyEventArgs), UCheatManager::RegisterForOnCheatManagerCreated, FScreenshotRequest::RequestScreenshot(bool, bool), RHIGetMemoryStats, IInputProcessor::Tick, SetupGameplayDebuggerSupport | 007 | Namen stammen aus öffentlichem Code bis 5.8, der erste Build zeigt es
 
 ## Nächster Schritt
-Module laufen ohne „weiter“ durch (Punkt 185). Geschrieben sind aus M2 004 und 005, weiter mit 007.
+Module laufen ohne „weiter“ durch (Punkt 185). Geschrieben sind aus M2 004, 005 und 007, weiter mit 008.
 
 Auf dem Rechner mit Unreal `Pruefen.bat` starten (baut, legt Assets und Karte an, testet) und das ZIP aus Saved/Protokolle schicken. Fehler daraus kommen zuerst.

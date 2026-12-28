@@ -409,3 +409,26 @@ void ASLVehicle::NotifyHit(UPrimitiveComponent* MyComp, AActor* Other, UPrimitiv
 		Bus->BroadcastStructQueued(SLTags::Event_Vehicle_Impact, Info);
 	}
 }
+
+void ASLVehicle::AddDebugLines(TArray<FString>& OutLines) const
+{
+	if (GetSim() == nullptr)
+	{
+		return;
+	}
+	const FSLVehicleState State = GetSim()->GetState();
+	OutLines.Add(FString::Printf(TEXT("%.1f km/h, %.0f U/min, Gang %d"), State.SpeedKmh, State.EngineRpm, State.Gear));
+	const USLVehicleMovement* const Wheeled = GetWheeledMovement();
+	if (Wheeled == nullptr)
+	{
+		return;
+	}
+	const FSLVehicleReadout Readout = Wheeled->GetReadout();
+	for (int32 Index = 0; Index < Readout.Wheels.Num(); ++Index)
+	{
+		const FSLWheelMotion& Wheel = Readout.Wheels[Index].Motion;
+		const FSLSurfaceState& Surface = Wheeled->GetSurface(Index);
+		OutLines.Add(FString::Printf(TEXT("Rad %d: %.0f N, %.1f cm eingefedert, Schlupf %.0f %% vom besten, %s mit Reibwert %.2f"),
+			Index, Wheel.LoadN, Wheel.TravelM * 100.0, Wheel.SlipShare * 100.0, *Surface.Type.ToString(), Surface.Friction));
+	}
+}

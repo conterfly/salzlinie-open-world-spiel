@@ -9,6 +9,7 @@
 #include "Interfaces/SLWorldClock.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/PackageName.h"
+#include "Perf/SLTimingScope.h"
 #include "Save/SLSaveArchive.h"
 #include "Save/SLSaveMigration.h"
 #include "Save/SLSavePreview.h"
@@ -178,13 +179,8 @@ ESLSaveResult USLSaveSubsystem::SaveAsync(const FSLSaveSlot& Slot, FSLSaveFinish
 	Pending = GetSortedEntries();
 	Algo::Reverse(Pending);
 
-	const ISLWorldClock* const Clock = USLServices::Find<ISLWorldClock>(this);
 	Data = FSLSaveData();
-	Data.Header.Version = Migration->GetCurrentVersion();
-	Data.Header.Time = FDateTime::UtcNow();
-	Data.Header.Map = GetMapName();
-	Data.Header.GameDay = Clock->GetGameDay();
-	Data.Header.GameHour = Clock->GetGameHour();
+	FillHeader(Data.Header);
 	Preview = FSLSavePreview::Create(GetWorld());
 	return ESLSaveResult::Ok;
 }
@@ -236,7 +232,7 @@ bool USLSaveSubsystem::HandleTicker(float DeltaTime)
 
 void USLSaveSubsystem::Step()
 {
-	CSV_SCOPED_TIMING_STAT(SLCore, Save);
+	SL_TIMING_SCOPE(SLCore, Save, Gameplay);
 
 	StepStartSec = FPlatformTime::Seconds();
 	switch (Stage)
@@ -258,7 +254,7 @@ void USLSaveSubsystem::StepCollect()
 	while (!Pending.IsEmpty() && FPlatformTime::Seconds() - StartSec < BudgetSec)
 	{
 		const FEntry Entry = Pending.Pop();
-		if (Entry.Object.IsValid() && !WriteBlock(Entry))
+		if (Entry.Object.IsValid() && !WriteBlock(Entry, Data))
 		{
 			CollectResult = ESLSaveResult::BadBlock;
 		}
@@ -292,10 +288,20 @@ void USLSaveSubsystem::StepCollect()
 	Data = FSLSaveData();
 }
 
-bool USLSaveSubsystem::WriteBlock(const FEntry& Entry)
+void USLSaveSubsystem::FillHeader(FSLSaveHeader& OutHeader) const
+{
+	const ISLWorldClock* const Clock = USLServices::Find<ISLWorldClock>(this);
+	OutHeader.Version = Migration->GetCurrentVersion();
+	OutHeader.Time = FDateTime::UtcNow();
+	OutHeader.Map = GetMapName();
+	OutHeader.GameDay = Clock->GetGameDay();
+	OutHeader.GameHour = Clock->GetGameHour();
+}
+
+bool USLSaveSubsystem::WriteBlock(const FEntry& Entry, FSLSaveData& OutData) const
 {
 	const double StartSec = FPlatformTime::Seconds();
-	FSLSaveBlock& Block = Data.Blocks.AddDefaulted_GetRef();
+	FSLSaveBlock& Block = OutData.Blocks.AddDefaulted_GetRef();
 	Block.SaveId = Entry.SaveId;
 	Block.Version = Entry.Options.Version;
 	FSLSaveWriter Writer(Block.Bytes, Entry.SaveId);
@@ -371,11 +377,42 @@ void USLSaveSubsystem::StepTravel()
 
 void USLSaveSubsystem::StepApply()
 {
+	ReadAllBlocks(Data);
+	Finish(CollectResult);
+}
+
+FSLSaveData USLSaveSubsystem::Capture()
+{
+	FSLSaveData Captured;
+	FillHeader(Captured.Header);
+	for (const FEntry& Entry : GetSortedEntries())
+	{
+		if (!WriteBlock(Entry, Captured))
+		{
+			Captured.Blocks.Pop();
+		}
+	}
+	return Captured;
+}
+
+bool USLSaveSubsystem::Apply(const FSLSaveData& Captured)
+{
+	if (IsBusy() || Captured.Header.Map != GetMapName())
+	{
+		UE_LOG(LogSLCore, Warning, TEXT("Der Stand gehoert zu Karte %s oder es laeuft gerade ein Speichervorgang"), *Captured.Header.Map);
+		return false;
+	}
+	ReadAllBlocks(Captured);
+	return true;
+}
+
+void USLSaveSubsystem::ReadAllBlocks(const FSLSaveData& Source)
+{
 	// Alles in einem Bild. So sieht kein System eine Welt, die halb alt und halb neu ist.
 	const TArray<FEntry> Sorted = GetSortedEntries();
 	for (const FEntry& Entry : Sorted)
 	{
-		const FSLSaveBlock* const Block = Data.FindBlock(Entry.SaveId);
+		const FSLSaveBlock* const Block = Source.FindBlock(Entry.SaveId);
 		if (Block == nullptr)
 		{
 			UE_LOG(LogSLCore, Display, TEXT("Der Spielstand kennt %s noch nicht, es bleibt wie es ist"), *Entry.SaveId.ToString());
@@ -385,14 +422,13 @@ void USLSaveSubsystem::StepApply()
 			ReadBlock(Entry, *Block);
 		}
 	}
-	for (const FSLSaveBlock& Block : Data.Blocks)
+	for (const FSLSaveBlock& Block : Source.Blocks)
 	{
 		if (!Sorted.ContainsByPredicate([&Block](const FEntry& Entry) { return Entry.SaveId == Block.SaveId; }))
 		{
 			UE_LOG(LogSLCore, Warning, TEXT("Block %s gehoert zu keinem Modul und wird uebersprungen"), *Block.SaveId.ToString());
 		}
 	}
-	Finish(CollectResult);
 }
 
 void USLSaveSubsystem::ReadBlock(const FEntry& Entry, const FSLSaveBlock& Block) const
@@ -516,7 +552,8 @@ bool USLSaveSubsystem::IsLocked() const
 		if (!Lock.bWarned && FPlatformTime::Seconds() - Lock.StartSec > Settings->LockWarnSec)
 		{
 			Lock.bWarned = true;
-			UE_LOG(LogSLCore, Warning, TEXT("%s sperrt das Speichern seit ueber %.0f s (Grund %s)"), *GetNameSafe(Lock.Owner.Get()), Settings->LockWarnSec, *UEnum::GetValueAsString(Lock.Reason));
+			UE_LOG(LogSLCore, Warning, TEXT("%s sperrt das Speichern seit ueber %.0f s (Grund %s)"), *GetNameSafe(Lock.Owner.Get()),
+				Settings->LockWarnSec, *UEnum::GetValueAsString(Lock.Reason));
 		}
 	}
 	return !Locks.IsEmpty();

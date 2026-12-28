@@ -28,7 +28,12 @@ private:
 
 	/** Modul 004: Abstände, Plätze und Grenzen beim Speichern. */
 	bool CreateSaveSettings();
+
+	/** Modul 005: Vorrang und Zusammenfassen der Ereignisse. */
 	bool CreateEventPolicy();
+
+	/** Modul 007: Orte zum Springen in L_M1. */
+	bool CreateTeleports();
 
 	/** Modul 003: Aktionen, Kontexte, Konfiguration und Tastensymbole. */
 	bool CreateInput();

@@ -5,7 +5,7 @@
 
 #include "CoreMinimal.h"
 
-#if !UE_BUILD_SHIPPING
+#if WITH_SL_DEBUG
 
 #include "Engine/World.h"
 #include "HAL/IConsoleManager.h"

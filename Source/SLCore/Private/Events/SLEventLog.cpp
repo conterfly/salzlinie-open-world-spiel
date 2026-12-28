@@ -70,7 +70,7 @@ FString FSLEventLog::GetPayloadText(FSLEventEnvelope& Event)
 	return Text.Left(MaxTextCount);
 }
 
-FString FSLEventLog::ExportCsv(const FString& Folder)
+TArray<FString> FSLEventLog::MakeCsvLines()
 {
 	TArray<FString> Lines;
 	Lines.Reserve(Entries.Num() + 1);
@@ -90,7 +90,12 @@ FString FSLEventLog::ExportCsv(const FString& Folder)
 		Line += TEXT(";\"") + GetPayloadText(Event).Replace(TEXT("\""), TEXT("\"\"")) + TEXT("\"");
 		Lines.Add(MoveTemp(Line));
 	});
+	return Lines;
+}
 
+FString FSLEventLog::ExportCsv(const FString& Folder)
+{
+	const TArray<FString> Lines = MakeCsvLines();
 	const FString File = Folder / FString::Printf(TEXT("Events_%s.csv"), *FDateTime::Now().ToString(TEXT("%Y%m%d_%H%M%S")));
 	if (!FFileHelper::SaveStringArrayToFile(Lines, *File, FFileHelper::EEncodingOptions::ForceUTF8))
 	{

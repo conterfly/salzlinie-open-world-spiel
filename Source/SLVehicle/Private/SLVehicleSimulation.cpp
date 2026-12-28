@@ -3,6 +3,7 @@
 #include "ChaosVehicleManagerAsyncCallback.h"
 #include "Engine/HitResult.h"
 #include "Engine/World.h"
+#include "Perf/SLTimingScope.h"
 #include "PhysicalMaterials/PhysicalMaterial.h"
 #include "SLVehicleCsv.h"
 #include "SLVehicleUnits.h"
@@ -49,7 +50,7 @@ FVector FSLVehicleSimulation::GetMassCenterCm() const
 
 void FSLVehicleSimulation::UpdateSimulation(float DeltaTime, const FChaosVehicleAsyncInput& InputData, Chaos::FRigidBodyHandle_Internal* Handle)
 {
-	CSV_SCOPED_TIMING_STAT(SLVehicle, Simulation);
+	SL_TIMING_SCOPE(SLVehicle, Simulation, Physics);
 
 	const FSLVehicleOrders Orders = Exchange->GetOrders();
 	if (Orders.ResetCount != ResetCount)

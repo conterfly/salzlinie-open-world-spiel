@@ -2,6 +2,7 @@
 
 #include "Engine/World.h"
 #include "Misc/PackageName.h"
+#include "Perf/SLTimingScope.h"
 #include "Save/SLSaveSubsystem.h"
 #include "SLClockSettings.h"
 #include "SLCoreCsv.h"
@@ -84,7 +85,7 @@ void USLWorldClockSubsystem::ApplySettings(const USLClockSettings& Settings)
 void USLWorldClockSubsystem::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
-	CSV_SCOPED_TIMING_STAT(SLCore, WorldClock);
+	SL_TIMING_SCOPE(SLCore, WorldClock, Gameplay);
 
 	// Erst malnehmen, dann teilen: So entsteht je Frame nur ein einziger Rundungsfehler.
 	AdvanceHours(static_cast<double>(DeltaTime) * CurrentTimeScale * HoursPerDay / RealSecondsPerDay);

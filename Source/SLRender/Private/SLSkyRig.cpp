@@ -7,6 +7,7 @@
 #include "Engine/World.h"
 #include "Interfaces/SLWorldClock.h"
 #include "Misc/PackageName.h"
+#include "Perf/SLTimingScope.h"
 #include "SLEventBus.h"
 #include "SLGameplayTags.h"
 #include "SLLightSettings.h"
@@ -143,7 +144,7 @@ void ASLSkyRig::EndPlay(const EEndPlayReason::Type EndPlayReason)
 void ASLSkyRig::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
-	CSV_SCOPED_TIMING_STAT(SLRender, SkyRig);
+	SL_TIMING_SCOPE(SLRender, SkyRig, Gameplay);
 	ApplyTime(ReadTotalHours());
 }
 

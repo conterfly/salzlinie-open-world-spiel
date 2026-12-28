@@ -24,7 +24,10 @@ public:
 	/** Vom ältesten zum neuesten. */
 	void Visit(TFunctionRef<void(FSLEventEnvelope&)> Visitor);
 
-	/** Semikolon, Dezimalkomma und UTF-8 mit BOM, damit Excel die Datei ohne Nachfrage öffnet. Leer bei einem Fehler. */
+	/** Überschrift und eine Zeile je Ereignis, mit Semikolon und Dezimalkomma. */
+	TArray<FString> MakeCsvLines();
+
+	/** Schreibt MakeCsvLines als UTF-8 mit BOM, damit Excel die Datei ohne Nachfrage öffnet. Name der Datei oder leer bei einem Fehler. */
 	FString ExportCsv(const FString& Folder);
 
 	/** Payload als Text in einer Zeile, höchstens MaxTextCount Zeichen. */

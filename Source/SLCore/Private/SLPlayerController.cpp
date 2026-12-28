@@ -1,6 +1,7 @@
 #include "SLPlayerController.h"
 
 #include "Camera/PlayerCameraManager.h"
+#include "Debug/SLInputRecorder.h"
 #include "Engine/LocalPlayer.h"
 #include "Engine/World.h"
 #include "EnhancedInputSubsystems.h"
@@ -11,7 +12,9 @@
 #include "Input/SLKeybindSettings.h"
 #include "Input/SLKeyboardLayout.h"
 #include "InputAction.h"
+#include "InputKeyEventArgs.h"
 #include "Misc/PackageName.h"
+#include "Perf/SLTimingScope.h"
 #include "SLCoreCsv.h"
 #include "SLLog.h"
 
@@ -79,8 +82,30 @@ void ASLPlayerController::EndPlay(const EEndPlayReason::Type EndPlayReason)
 void ASLPlayerController::PlayerTick(float DeltaTime)
 {
 	// Kein zusätzlicher Tick: Hier verarbeitet die Engine die Eingaben, das ist die Messung für das Budget.
-	CSV_SCOPED_TIMING_STAT(SLCore, Input);
+	SL_TIMING_SCOPE(SLCore, Input, Gameplay);
+#if WITH_SL_DEBUG
+	if (InputRecorder != nullptr)
+	{
+		InputRecorder->BeginFrame(*this, DeltaTime);
+	}
+#endif
 	Super::PlayerTick(DeltaTime);
+}
+
+void ASLPlayerController::SetInputRecorder(USLInputRecorder* NewRecorder)
+{
+	InputRecorder = NewRecorder;
+}
+
+bool ASLPlayerController::InputKey(const FInputKeyEventArgs& Params)
+{
+#if WITH_SL_DEBUG
+	if (InputRecorder != nullptr && !InputRecorder->HandleInput(Params))
+	{
+		return true;
+	}
+#endif
+	return Super::InputKey(Params);
 }
 
 void ASLPlayerController::SpawnPlayerCameraManager()

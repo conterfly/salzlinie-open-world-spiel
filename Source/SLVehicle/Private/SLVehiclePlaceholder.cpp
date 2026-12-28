@@ -3,6 +3,7 @@
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
+#include "Perf/SLTimingScope.h"
 #include "SLCabinShape.h"
 #include "SLSeatLayout.h"
 #include "SLVehicle.h"
@@ -130,7 +131,7 @@ void USLVehiclePlaceholder::TickComponent(float DeltaTime, ELevelTick TickType, 
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
 	if (Movement != nullptr && Movement->IsAwake())
 	{
-		CSV_SCOPED_TIMING_STAT(SLVehicle, Placeholder);
+		SL_TIMING_SCOPE(SLVehicle, Placeholder, Animation);
 		UpdateWheels();
 		if (Seats->GetOccupant(USLSeatLayout::DriverSeat) != nullptr)
 		{

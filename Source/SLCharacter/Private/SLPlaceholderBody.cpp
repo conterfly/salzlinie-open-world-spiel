@@ -4,6 +4,7 @@
 #include "Engine/StaticMesh.h"
 #include "GameFramework/Character.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "Perf/SLTimingScope.h"
 #include "SLCharacterCsv.h"
 #include "SLFootIKComponent.h"
 #include "SLLegMath.h"
@@ -100,7 +101,7 @@ void USLPlaceholderBody::TickComponent(float DeltaTime, ELevelTick TickType, FAc
 		bStarted = false;
 		return;
 	}
-	CSV_SCOPED_TIMING_STAT(SLCharacter, PlaceholderBody);
+	SL_TIMING_SCOPE(SLCharacter, PlaceholderBody, Animation);
 	UpdateSteps(*Character, DeltaTime);
 	FootIK->UpdateFeet(DeltaTime, Steps.GetFoot(0).Location, Steps.GetFoot(1).Location);
 	Draw();
@@ -112,7 +113,7 @@ void USLPlaceholderBody::SetPose(const FSLBodyPose& NewPose)
 	bPosed = true;
 	if (IsShown())
 	{
-		CSV_SCOPED_TIMING_STAT(SLCharacter, PlaceholderBody);
+		SL_TIMING_SCOPE(SLCharacter, PlaceholderBody, Animation);
 		Draw();
 	}
 }

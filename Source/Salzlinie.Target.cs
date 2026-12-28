@@ -34,8 +34,12 @@ public class SalzlinieTarget : TargetRules
 			"SLUI",
 		});
 
+		// Konsolenbefehle, Debug-Menü und Fehlerbericht (Modul 007) gibt es im Shipping-Build nicht.
+		bool bIsShipping = Rules.Configuration == UnrealTargetConfiguration.Shipping;
+		Rules.ProjectDefinitions.Add("WITH_SL_DEBUG=" + (bIsShipping ? "0" : "1"));
+
 		// Tests gehören nicht in den Shipping-Build.
-		if (Rules.Configuration != UnrealTargetConfiguration.Shipping)
+		if (!bIsShipping)
 		{
 			Rules.ExtraModuleNames.Add("SLTests");
 		}

@@ -7,6 +7,7 @@
 #include "Data/SLRegionDef.h"
 #include "Data/SLShopDef.h"
 #include "Data/SLVehicleDef.h"
+#include "Debug/SLDebugTeleports.h"
 #include "Engine/Blueprint.h"
 #include "Engine/Texture2D.h"
 #include "Events/SLEventPolicy.h"
@@ -26,8 +27,9 @@
 #include "SLLightAssets.h"
 #include "SLLog.h"
 #include "SLMaterialAssets.h"
-#include "SLTerrainAssets.h"
 #include "SLSeatAssets.h"
+#include "SLTeleportTable.h"
+#include "SLTerrainAssets.h"
 #include "SLVehicleAssets.h"
 #include "UObject/Package.h"
 
@@ -45,8 +47,8 @@ int32 USLCreateAssetsCommandlet::Main(const FString& Params)
 	ImportedCount = 0;
 	ExistingCount = 0;
 
-	const bool bBuilt = CreateClockSettings() && CreateSaveSettings() && CreateEventPolicy() && CreateInput() && CreateDefinitions() && CreateTerrain()
-		&& CreateMaterials() && CreateBuildings() && CreateLight() && CreateCamera() && CreateCharacter() && CreateVehicle() && CreateSeats();
+	const bool bBuilt = CreateClockSettings() && CreateSaveSettings() && CreateEventPolicy() && CreateTeleports() && CreateInput() && CreateDefinitions()
+		&& CreateTerrain() && CreateMaterials() && CreateBuildings() && CreateLight() && CreateCamera() && CreateCharacter() && CreateVehicle() && CreateSeats();
 	if (!bBuilt || !SaveCreated())
 	{
 		UE_LOG(LogSLEditor, Error, TEXT("Assets nicht vollstaendig angelegt"));
@@ -80,6 +82,18 @@ bool USLCreateAssetsCommandlet::CreateEventPolicy()
 		Policy->Rules = USLEventPolicy::GetDefaultRules();
 	}
 	return Policy != nullptr;
+}
+
+bool USLCreateAssetsCommandlet::CreateTeleports()
+{
+	bool bIsNew = false;
+	USLDebugTeleports* const Teleports = Cast<USLDebugTeleports>(
+		FindOrCreate(FSLTeleportTable::GetFolder(), USLDebugTeleports::StaticClass(), TEXT("DA_DebugTeleports"), bIsNew));
+	if (bIsNew && Teleports != nullptr)
+	{
+		Teleports->Places = FSLTeleportTable::GetPrototypePlaces();
+	}
+	return Teleports != nullptr;
 }
 
 bool USLCreateAssetsCommandlet::CreateInput()

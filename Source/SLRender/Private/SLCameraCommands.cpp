@@ -8,8 +8,9 @@
 
 #include "CoreMinimal.h"
 
-#if !UE_BUILD_SHIPPING
+#if WITH_SL_DEBUG
 
+#include "Debug/SLDebugPresets.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
@@ -74,6 +75,10 @@ namespace
 				*Camera->GetMode().ToString(), Camera->GetBlendWeight01() * 100.0, View.FocusDistanceCm, Camera->GetDistanceShare01() * 100.0, View.FovDeg, *View.Rotation.ToCompactString());
 		}
 	}
+
+	const FSLDebugPresets PushPresets(TEXT("sl.Camera.Push"), { TEXT("SL.Camera.Aim"), TEXT("SL.Camera.Interior"), TEXT("SL.Camera.Cinematic") });
+	const FSLDebugPresets PopPresets(TEXT("sl.Camera.Pop"), { TEXT("SL.Camera.Aim"), TEXT("SL.Camera.Interior"), TEXT("SL.Camera.Cinematic") });
+	const FSLDebugPresets TestShakePresets(TEXT("sl.Camera.TestShake"), { TEXT("0.5"), TEXT("1") });
 
 	const FAutoConsoleCommandWithWorldAndArgs PushCommand(
 		TEXT("sl.Camera.Push"),

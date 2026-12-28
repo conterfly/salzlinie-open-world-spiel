@@ -9,6 +9,7 @@
 #include "Input/SLInputTags.h"
 #include "InputActionValue.h"
 #include "Misc/PackageName.h"
+#include "Perf/SLTimingScope.h"
 #include "SLCameraEffects.h"
 #include "SLCameraMath.h"
 #include "SLCameraOptions.h"
@@ -115,7 +116,7 @@ void ASLPlayerCameraManager::Tick(float DeltaTime)
 
 void ASLPlayerCameraManager::DoUpdateCamera(float DeltaTime)
 {
-	CSV_SCOPED_TIMING_STAT(SLRender, Camera);
+	SL_TIMING_SCOPE(SLRender, Camera, Gameplay);
 	BindLook();
 	bViewReady = false;
 	Super::DoUpdateCamera(DeltaTime);

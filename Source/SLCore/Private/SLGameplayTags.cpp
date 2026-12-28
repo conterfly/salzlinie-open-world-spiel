@@ -35,4 +35,6 @@ namespace SLTags
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Camera_Aim, "SL.Camera.Aim", "Kamera beim Zielen");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Camera_Interior, "SL.Camera.Interior", "Kamera in Innenraeumen");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Camera_Cinematic, "SL.Camera.Cinematic", "Kamera steht still, fuer Filmszenen");
+
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Debug, "SL.Debug", "Ausgeloest durch das Debug-Menue");
 }

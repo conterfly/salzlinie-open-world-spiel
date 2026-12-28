@@ -13,11 +13,13 @@
 
 namespace
 {
+#if WITH_SL_DEBUG
 	TAutoConsoleVariable<int32> CVarSurfaceDebug(
 		TEXT("sl.Surface.Debug"),
 		0,
 		TEXT("1 zeigt den Untergrund als Farbfelder rund um den Spieler"),
 		ECVF_Cheat);
+#endif
 
 	/** Felder je Richtung vom Spieler aus, also 21 x 21 Felder im Abstand von 1 m. */
 	constexpr int32 FieldRadius = 10;
@@ -36,7 +38,7 @@ namespace
 
 bool USLSurfaceDebugSubsystem::ShouldCreateSubsystem(UObject* Outer) const
 {
-	return ENABLE_DRAW_DEBUG && Super::ShouldCreateSubsystem(Outer);
+	return WITH_SL_DEBUG && ENABLE_DRAW_DEBUG && Super::ShouldCreateSubsystem(Outer);
 }
 
 bool USLSurfaceDebugSubsystem::DoesSupportWorldType(const EWorldType::Type WorldType) const
@@ -46,7 +48,11 @@ bool USLSurfaceDebugSubsystem::DoesSupportWorldType(const EWorldType::Type World
 
 bool USLSurfaceDebugSubsystem::IsTickable() const
 {
+#if WITH_SL_DEBUG
 	return CVarSurfaceDebug.GetValueOnGameThread() > 0;
+#else
+	return false;
+#endif
 }
 
 TStatId USLSurfaceDebugSubsystem::GetStatId() const

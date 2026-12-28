@@ -8,6 +8,7 @@
 #include "HAL/IConsoleManager.h"
 #include "Interfaces/SLSurfaceQuery.h"
 #include "Interfaces/SLWeather.h"
+#include "Perf/SLTimingScope.h"
 #include "Physics/PhysicsInterfaceCore.h"
 #include "PhysicalMaterials/PhysicalMaterial.h"
 #include "PhysicsEngine/BodyInstance.h"
@@ -239,7 +240,7 @@ float USLVehicleMovement::GetSuspensionOffset(int WheelIndex)
 
 void USLVehicleMovement::UpdateState(float DeltaTime)
 {
-	CSV_SCOPED_TIMING_STAT(SLVehicle, Update);
+	SL_TIMING_SCOPE(SLVehicle, Update, Physics);
 
 	// Kein Super: Das Plugin würde Eingaben vom Controller holen, glätten und an einen Server schicken.
 	VehicleState.CaptureState(GetBodyInstance(), GetGravityZ(), DeltaTime);

@@ -8,6 +8,7 @@
 #include "Engine/World.h"
 #include "GameFramework/Pawn.h"
 #include "Interfaces/SLInteractable.h"
+#include "Perf/SLTimingScope.h"
 #include "SLCharacterCsv.h"
 #include "SLMovementSettings.h"
 
@@ -109,7 +110,7 @@ FText USLInteractionComponent::GetPrompt() const
 
 void USLInteractionComponent::UpdateTarget()
 {
-	CSV_SCOPED_TIMING_STAT(SLCharacter, Interaction);
+	SL_TIMING_SCOPE(SLCharacter, Interaction, Gameplay);
 	SetTarget(FindTarget());
 }
 

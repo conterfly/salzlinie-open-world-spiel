@@ -8,12 +8,13 @@
 #include "HAL/IConsoleManager.h"
 #include "HAL/PlatformTime.h"
 #include "Misc/PackageName.h"
+#include "Perf/SLTimingScope.h"
 #include "SLCoreCsv.h"
 #include "SLGameInstanceLookup.h"
 #include "SLLog.h"
 #include "UObject/UnrealType.h"
 
-#if !UE_BUILD_SHIPPING
+#if WITH_SL_DEBUG
 
 namespace
 {
@@ -69,7 +70,7 @@ void USLEventBus::UsePolicy(const USLEventPolicy& NewPolicy)
 	Queue.Reset();
 	Queue.SetPolicy(NewPolicy);
 	MaxChainCount = NewPolicy.MaxChainCount;
-#if UE_BUILD_SHIPPING
+#if !WITH_SL_DEBUG
 	Log.Reset(0);
 #else
 	Log.Reset(NewPolicy.LogEntryCount);
@@ -93,7 +94,7 @@ void USLEventBus::DispatchQueued(double NowSec)
 	{
 		return;
 	}
-	CSV_SCOPED_TIMING_STAT(SLCore, EventQueue);
+	SL_TIMING_SCOPE(SLCore, EventQueue, Gameplay);
 	Queue.Pump(NowSec, [this](FSLEventEnvelope& Event) { Send(Event); });
 }
 
@@ -203,7 +204,7 @@ void USLEventBus::FinishRecord(FSLEventEnvelope& Entry, bool bWatchObjects)
 			Entry.Location = ReadLocation(Info, Entry.Payload);
 		}
 	}
-#if !UE_BUILD_SHIPPING
+#if WITH_SL_DEBUG
 	if (CVarShowEvents.GetValueOnGameThread() != 0 && GEngine != nullptr)
 	{
 		GEngine->AddOnScreenDebugMessage(INDEX_NONE, ShowSec, FColor::Cyan, Entry.Tag.ToString() + TEXT("  ") + FSLEventLog::GetPayloadText(Entry));

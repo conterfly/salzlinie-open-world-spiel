@@ -6,8 +6,9 @@
 
 #include "CoreMinimal.h"
 
-#if !UE_BUILD_SHIPPING
+#if WITH_SL_DEBUG
 
+#include "Debug/SLDebugPresets.h"
 #include "Engine/World.h"
 #include "HAL/IConsoleManager.h"
 #include "Save/SLSaveSettings.h"
@@ -76,6 +77,9 @@ namespace
 			PrintSlot(System->GetStore(), FSLSaveSlot::Auto(Index));
 		}
 	}
+
+	const FSLDebugPresets SavePresets(TEXT("sl.Save.Slot"), { TEXT("1"), TEXT("2"), TEXT("3"), TEXT("a") });
+	const FSLDebugPresets LoadPresets(TEXT("sl.Load.Slot"), { TEXT("1"), TEXT("2"), TEXT("3"), TEXT("a1"), TEXT("a2"), TEXT("a3") });
 
 	const FAutoConsoleCommandWithWorldAndArgs SaveSlotCommand(
 		TEXT("sl.Save.Slot"),

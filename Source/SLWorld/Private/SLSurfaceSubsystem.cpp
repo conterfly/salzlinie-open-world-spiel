@@ -7,6 +7,7 @@
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "Misc/PackageName.h"
+#include "Perf/SLTimingScope.h"
 #include "PhysicalMaterials/PhysicalMaterial.h"
 #include "SLLog.h"
 #include "SLServices.h"
@@ -109,7 +110,7 @@ void USLSurfaceSubsystem::ApplyTable(const USLSurfaceTable& NewTable)
 
 FSLSurfaceState USLSurfaceSubsystem::QuerySurface(FVector Location) const
 {
-	CSV_SCOPED_TIMING_STAT(SLWorld, SurfaceQuery);
+	SL_TIMING_SCOPE(SLWorld, SurfaceQuery, Gameplay);
 	checkSlow(IsInGameThread());
 
 	const UWorld* const World = GetWorld();

@@ -8,6 +8,7 @@
 #include "GameFramework/Character.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "HAL/IConsoleManager.h"
+#include "Perf/SLTimingScope.h"
 #include "SLCharacterCsv.h"
 #include "SLMovementSettings.h"
 
@@ -84,7 +85,7 @@ const FSLFootPlacement& USLFootIKComponent::UpdateFeet(double DeltaTime, const F
 	{
 		return Placement;
 	}
-	CSV_SCOPED_TIMING_STAT(SLCharacter, FootIK);
+	SL_TIMING_SCOPE(SLCharacter, FootIK, Animation);
 
 	const UCharacterMovementComponent& Movement = *Character->GetCharacterMovement();
 	const bool bOnGround = Movement.IsMovingOnGround();

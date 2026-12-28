@@ -5,6 +5,7 @@
 #include "Engine/StaticMesh.h"
 #include "Materials/MaterialInterface.h"
 #include "Misc/PackageName.h"
+#include "Perf/SLTimingScope.h"
 #include "SLBuildingKit.h"
 #include "SLLog.h"
 #include "SLPartCatalog.h"
@@ -50,7 +51,7 @@ const USLBuildingKit* ASLPartActor::LoadKit() const
 
 void ASLPartActor::BuildParts(const TArray<FSLPlacedPart>& Parts, const USLBuildingKit* Kit, const FLook& Look)
 {
-	CSV_SCOPED_TIMING_STAT(SLWorld, BuildParts);
+	SL_TIMING_SCOPE(SLWorld, BuildParts, Streaming);
 	PartComponents.Reset();
 
 	TMap<FName, TArray<const FSLPlacedPart*>> PartsByName;

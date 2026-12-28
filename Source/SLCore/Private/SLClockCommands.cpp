@@ -2,8 +2,9 @@
 
 #include "CoreMinimal.h"
 
-#if !UE_BUILD_SHIPPING
+#if WITH_SL_DEBUG
 
+#include "Debug/SLDebugPresets.h"
 #include "Engine/World.h"
 #include "HAL/IConsoleManager.h"
 #include "SLLog.h"
@@ -47,6 +48,9 @@ namespace
 			UE_LOG(LogSLCore, Display, TEXT("Zeitfaktor %.2f"), Scale);
 		}
 	}
+
+	const FSLDebugPresets HourPresets(TEXT("sl.Time.Set"), { TEXT("6"), TEXT("9"), TEXT("12"), TEXT("18"), TEXT("21"), TEXT("0") });
+	const FSLDebugPresets ScalePresets(TEXT("sl.Time.Scale"), { TEXT("0"), TEXT("1"), TEXT("10"), TEXT("60") });
 
 	const FAutoConsoleCommandWithWorldAndArgs SetCommand(
 		TEXT("sl.Time.Set"),

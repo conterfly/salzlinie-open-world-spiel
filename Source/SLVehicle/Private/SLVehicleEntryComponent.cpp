@@ -10,6 +10,7 @@
 #include "GameFramework/Controller.h"
 #include "HAL/IConsoleManager.h"
 #include "Interfaces/SLPosable.h"
+#include "Perf/SLTimingScope.h"
 #include "Save/SLSaveSubsystem.h"
 #include "SLEntryAnimation.h"
 #include "SLEntryPoses.h"
@@ -69,7 +70,7 @@ namespace
 	constexpr double SettleDegPerSec = 360.0;
 	constexpr double ProneDeg = 90.0;
 
-#if !UE_BUILD_SHIPPING
+#if WITH_SL_DEBUG
 	/** Dauer der Meldung, solange es kein HUD gibt. */
 	constexpr float MessageSec = 2.5f;
 #endif
@@ -420,7 +421,7 @@ void USLVehicleEntryComponent::BeginPhase(ESLEntryPhase NewPhase)
 void USLVehicleEntryComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
 {
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
-	CSV_SCOPED_TIMING_STAT(SLVehicle, Entry);
+	SL_TIMING_SCOPE(SLVehicle, Entry, Gameplay);
 	if (Phase == ESLEntryPhase::None || DeltaTime <= 0.0f)
 	{
 		return;
@@ -1020,7 +1021,7 @@ void USLVehicleEntryComponent::ShowNoRoom() const
 	{
 		Bus->BroadcastStruct(SLTags::Event_UI_Message, Payload);
 	}
-#if !UE_BUILD_SHIPPING
+#if WITH_SL_DEBUG
 	// Solange Modul 097 noch nichts anzeigt.
 	if (GEngine != nullptr)
 	{

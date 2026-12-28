@@ -6,6 +6,7 @@
 #include "Engine/StreamableManager.h"
 #include "HAL/PlatformTime.h"
 #include "Misc/PackageName.h"
+#include "Perf/SLTimingScope.h"
 #include "SLCoreCsv.h"
 #include "SLGameInstanceLookup.h"
 #include "SLLog.h"
@@ -57,7 +58,7 @@ void USLDataRegistry::Deinitialize()
 
 void USLDataRegistry::BuildIndex()
 {
-	CSV_SCOPED_TIMING_STAT(SLCore, DataIndex);
+	SL_TIMING_SCOPE(SLCore, DataIndex, Streaming);
 
 	const USLAssetManager* const Manager = USLAssetManager::GetActive();
 	if (!ensureMsgf(Manager != nullptr, TEXT("USLAssetManager ist nicht aktiv, siehe AssetManagerClassName in Config/DefaultEngine.ini")))

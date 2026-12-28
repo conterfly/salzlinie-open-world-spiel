@@ -19,5 +19,14 @@ public class SLCore : ModuleRules
 
 		// Nur für das Vorschaubild im Spielstand (Modul 004).
 		PrivateDependencyModuleNames.AddRange(new string[] { "RenderCore", "RHI" });
+
+		// Debug-Menü, Leistungsanzeige und Zwischenablage (Modul 007). Im Shipping-Build gibt es sie nicht.
+		if (Target.Configuration != UnrealTargetConfiguration.Shipping)
+		{
+			PrivateDependencyModuleNames.AddRange(new string[] { "ApplicationCore", "Slate", "SlateCore" });
+		}
+
+		// Kategorie SL im Gameplay Debugger. Setzt WITH_GAMEPLAY_DEBUGGER je nach Build.
+		SetupGameplayDebuggerSupport(Target);
 	}
 }

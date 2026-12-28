@@ -94,10 +94,19 @@ void FSLTestPlayer::InjectAxis(const FGameplayTag& Tag, const FVector2D& Axis)
 void FSLTestPlayer::SendKey(const FKey& Key, bool bDown)
 {
 	// [PRÜFEN] Parameter von CreateSimulated in 5.9
-	Controller->PlayerInput->InputKey(FInputKeyEventArgs::CreateSimulated(Key, bDown ? IE_Pressed : IE_Released, bDown ? 1.0f : 0.0f));
+	Controller->InputKey(FInputKeyEventArgs::CreateSimulated(Key, bDown ? IE_Pressed : IE_Released, bDown ? 1.0f : 0.0f));
 }
 
 void FSLTestPlayer::Step(float Seconds)
+{
+	const int32 Frames = FMath::Max(1, FMath::RoundToInt32(Seconds / FrameTime));
+	for (int32 Frame = 0; Frame < Frames; ++Frame)
+	{
+		StepFrame(FrameTime);
+	}
+}
+
+void FSLTestPlayer::StepFrame(float FrameSec)
 {
 	// Wie im Spiel: Die Figur liegt unter der Steuerung und bekommt ihre Tasten danach.
 	TArray<UInputComponent*> InputStack;
@@ -107,16 +116,12 @@ void FSLTestPlayer::Step(float Seconds)
 		InputStack.Add(Pawn->InputComponent);
 	}
 	InputStack.Add(Controller->InputComponent);
-	const int32 Frames = FMath::Max(1, FMath::RoundToInt32(Seconds / FrameTime));
-	for (int32 Frame = 0; Frame < Frames; ++Frame)
+	if (OwnGame.IsValid())
 	{
-		if (OwnGame.IsValid())
-		{
-			Game.GetWorld()->RealTimeSeconds += FrameTime;
-		}
-		Controller->PlayerInput->Tick(FrameTime);
-		Controller->PlayerInput->ProcessInputStack(InputStack, FrameTime, /*bGamePaused*/ false);
+		Game.GetWorld()->RealTimeSeconds += FrameSec;
 	}
+	Controller->PlayerInput->Tick(FrameSec);
+	Controller->PlayerInput->ProcessInputStack(InputStack, FrameSec, /*bGamePaused*/ false);
 }
 
 void FSLTestPlayer::ApplyContexts()

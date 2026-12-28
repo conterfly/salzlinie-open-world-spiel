@@ -2,8 +2,9 @@
 
 #include "CoreMinimal.h"
 
-#if !UE_BUILD_SHIPPING
+#if WITH_SL_DEBUG
 
+#include "Debug/SLDebugPresets.h"
 #include "Engine/World.h"
 #include "HAL/IConsoleManager.h"
 #include "Misc/CString.h"
@@ -40,6 +41,8 @@ namespace
 			UE_LOG(LogSLRender, Display, TEXT("%s = %.2f"), USLMaterialParameterSubsystem::GetParameterName(State), Materials->GetWorldState(State));
 		}
 	}
+
+	const FSLDebugPresets StatePresets(TEXT("sl.Material.Set"), { TEXT("Wetness 0"), TEXT("Wetness 0.5"), TEXT("Wetness 1"), TEXT("Dirt 0"), TEXT("Dirt 1"), TEXT("Age 0"), TEXT("Age 1") });
 
 	const FAutoConsoleCommandWithWorldAndArgs SetCommand(
 		TEXT("sl.Material.Set"),

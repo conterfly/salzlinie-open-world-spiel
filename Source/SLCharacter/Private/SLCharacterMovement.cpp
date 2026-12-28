@@ -1,6 +1,7 @@
 #include "SLCharacterMovement.h"
 
 #include "Interfaces/SLSurfaceQuery.h"
+#include "Perf/SLTimingScope.h"
 #include "Save/SLSaveSubsystem.h"
 #include "SLCharacterCsv.h"
 #include "SLLog.h"
@@ -76,7 +77,7 @@ void USLCharacterMovement::UpdateCharacterStateBeforeMovement(float DeltaSeconds
 	CheckDelaySec -= DeltaSeconds;
 	if (CheckDelaySec <= 0.0f && IsMovingOnGround())
 	{
-		CSV_SCOPED_TIMING_STAT(SLCharacter, GroundCheck);
+		SL_TIMING_SCOPE(SLCharacter, GroundCheck, Gameplay);
 		CheckDelaySec = Settings->SurfaceCheckSec;
 		CheckGround();
 		CheckBase();
