@@ -31,6 +31,10 @@ public:
 	/** Zuletzt gesetzter Wert, ohne MPC_World 0. */
 	float GetWorldState(ESLSurfaceState State) const;
 
+	/** Dürre der ganzen Karte, 0 = alles grün, 1 = seit Monaten kein Regen. Ohne MPC_World ist sie 0. */
+	void SetDrought(float Value01);
+	float GetDrought() const;
+
 	/** Uhrzeit in Stunden, auch über 24 hinaus. */
 	void SetTimeOfDay(double Hour);
 

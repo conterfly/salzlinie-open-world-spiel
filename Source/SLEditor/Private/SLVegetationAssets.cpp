@@ -10,12 +10,14 @@
 #include "SLMaterialAssets.h"
 #include "SLMaterialParams.h"
 #include "SLMeshShape.h"
+#include "SLPlantMesh.h"
 #include "SLPlantGraphs.h"
 #include "SLPlantShapes.h"
 #include "SLPlantShapeTable.h"
 #include "SLStaticMeshWriter.h"
 #include "SLVegetationDef.h"
 #include "SLVegetationSettings.h"
+#include "UObject/StrongObjectPtr.h"
 
 namespace
 {
@@ -54,7 +56,9 @@ namespace
 		}
 		Instance->SetParentEditorOnly(&Master);
 		Instance->SetVectorParameterValueEditorOnly(FMaterialParameterInfo(SLMaterialParams::Color), Row.Color);
-		Instance->SetVectorParameterValueEditorOnly(FMaterialParameterInfo(SLMaterialParams::SecondColor), Row.Color);
+		Instance->SetVectorParameterValueEditorOnly(FMaterialParameterInfo(SLMaterialParams::SecondColor), Row.SecondColor);
+		Instance->SetVectorParameterValueEditorOnly(FMaterialParameterInfo(SLMaterialParams::DryColor), Row.DryColor);
+		Instance->SetScalarParameterValueEditorOnly(FMaterialParameterInfo(SLMaterialParams::DryShare01), Row.DryShare01);
 		Instance->SetVectorParameterValueEditorOnly(FMaterialParameterInfo(SLMaterialParams::LeafLight), Row.LeafLight);
 		Instance->SetScalarParameterValueEditorOnly(FMaterialParameterInfo(SLMaterialParams::TextureSizeM), Row.TextureSizeM);
 		Instance->SetScalarParameterValueEditorOnly(FMaterialParameterInfo(SLMaterialParams::RoughnessFactor), PlantRoughness);
@@ -64,16 +68,20 @@ namespace
 		{
 			return nullptr;
 		}
+		// Jedes Blatt ist eine echte Fläche, eine Maske bräuchte nur Rechenzeit. Fertige Pflanzen mit Blatt-Texturen nehmen M_Foliage unverändert.
+		Instance->BasePropertyOverrides.bOverride_BlendMode = true;
+		Instance->BasePropertyOverrides.BlendMode = BLEND_Opaque;
 		Instance->PostEditChange();
 		return Instance;
 	}
 }
 
-bool FSLVegetationAssets::BuildMeshes(FObjectSource Source)
+bool FSLVegetationAssets::BuildMeshes(FObjectSource Source, FMeshStore Store)
 {
-	const USLPlantShapeTable* const Table = USLPlantShapeTable::Load();
+	// Store räumt zwischendurch auf, die Tabelle muss das überleben.
+	const TStrongObjectPtr<const USLPlantShapeTable> Table(USLPlantShapeTable::Load());
 	UMaterialInterface* const Master = FSLMaterialAssets::LoadMaterial(TEXT("M_Foliage"));
-	if (Table == nullptr || Master == nullptr)
+	if (!Table.IsValid() || Master == nullptr)
 	{
 		return false;
 	}
@@ -88,20 +96,29 @@ bool FSLVegetationAssets::BuildMeshes(FObjectSource Source)
 		Looks.Add(Row.Name, Look);
 	}
 	const auto FindLook = [&Looks](FName Slot) { return Looks.FindRef(Slot); };
-	const auto BuildMesh = [&Source, &FindLook](const FString& Name, TFunctionRef<FSLMeshShape()> MakeShape)
-	{
-		bool bIsNew = false;
-		UStaticMesh* const Mesh = FindOrCreateAsset<UStaticMesh>(Source, Name, bIsNew);
-		return Mesh != nullptr && (!bIsNew || FSLStaticMeshWriter::Write(*Mesh, MakeShape(), FindLook, /*Surface*/ nullptr, /*bFoliage*/ true));
-	};
+
 	bool bOk = true;
+	int32 DoneCount = 0;
 	for (const FSLPlantShapeRow& Row : Table->Plants)
 	{
-		bOk &= BuildMesh(MeshPrefix + Row.Name.ToString(), [&Row]() { return FSLPlantShapes::Build(Row); });
+		for (int32 Variant = 0; Variant < Row.GetVariantCount(); ++Variant)
+		{
+			bOk &= Store(MeshPrefix + Row.GetVariantName(Variant), [&Table, &Row, Variant, &FindLook](UStaticMesh& Mesh)
+			{
+				const FSLPlantMesh Plant = FSLPlantShapes::Build(*Table, Row, Variant);
+				UE_LOG(LogSLEditor, Display, TEXT("Baue %s mit %d Dreiecken"), *Mesh.GetName(), Plant.Triangles.Num());
+				return FSLStaticMeshWriter::Write(Mesh, Plant, FindLook);
+			});
+		}
+		++DoneCount;
+		UE_LOG(LogSLEditor, Display, TEXT("Pflanzen: Art %d von %d fertig (%s)"), DoneCount, Table->Plants.Num(), *Row.Name.ToString());
 	}
 	// Die Baumscheibe ist etwas schmaler als der Pflanzstreifen, damit sie nicht in den Bordstein ragt.
 	const double PitSizeCm = GetDefault<USLVegetationSettings>()->PlantingStripCm * 0.9;
-	return BuildMesh(PitMeshName, [PitSizeCm]() { return FSLPlantShapes::BuildPit(PitSizeCm); }) && bOk;
+	return Store(PitMeshName, [PitSizeCm, &FindLook](UStaticMesh& Mesh)
+	{
+		return FSLStaticMeshWriter::Write(Mesh, FSLPlantShapes::BuildPit(PitSizeCm), FindLook, /*Surface*/ nullptr);
+	}) && bOk;
 }
 
 bool FSLVegetationAssets::BuildSettings(FObjectSource Source)

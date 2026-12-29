@@ -258,7 +258,10 @@ TArray<USLMaterialAudit::FDensity> USLMaterialAudit::MeasureDensity(TConstArrayV
 			const double UvPerM = CmPerM / FMath::Max(static_cast<double>(Uv->LocalUVDensities[0]), UE_DOUBLE_SMALL_NUMBER);
 			const double PxPerM = Texture->Source.GetSizeX() / FMath::Max(static_cast<double>(GetScalar(*Material, SLMaterialParams::TextureSizeM, 1.0f)), UE_DOUBLE_SMALL_NUMBER) * UvPerM;
 			const auto IsNear = [PxPerM](double Target) { return FMath::Abs(PxPerM / Target - 1.0) <= DensityTolerance01; };
-			Densities.Add({ Mesh->GetName(), Material->GetName(), PxPerM, IsNear(DensityPxPerM) || IsNear(NearDensityPxPerM) });
+			// Ein Blatt trägt seine Adern einmal über die ganze Fläche. Kleine Blätter sind darum viel feiner als nötig, zu grob darf keins sein.
+			const bool bPlant = Material->GetMaterial()->GetFName() == FName(TEXT("M_Foliage"));
+			const bool bFine = bPlant && PxPerM >= DensityPxPerM * (1.0 - DensityTolerance01);
+			Densities.Add({ Mesh->GetName(), Material->GetName(), PxPerM, bFine || IsNear(DensityPxPerM) || IsNear(NearDensityPxPerM) });
 		}
 	}
 	return Densities;

@@ -302,6 +302,16 @@ Datum | Modul | Änderung | betroffene Module
 2026-12-28 | 023 | Neue Befehle `sl.Weather.Auto`, `sl.Weather.Forecast`, `sl.Weather.Lightning <km>`, `sl.Weather.Region <Id>`. `sl.Weather.Set` hält das Wetter, bis `sl.Weather.Auto` kommt | 008
 2026-12-28 | 023 | Schattenstufen Hoch und Cine: feineres Raster für räumlichen Nebel in DefaultScalability.ini | 001
 2026-12-28 | 023 | `Tools/Check.ps1` verlangt zusätzlich SL.Render.023.GpuCost | 001, 009
+2026-12-29 | 015 | Pflanzen neu gewachsen: 45 Arten mit 244 einzeln gewachsenen Exemplaren SM_Veg_<Art>_<Nr>. Jedes Holz wächst Jahr für Jahr (FSLTreeGrowth), jedes Blatt hängt an einem Zweig. Große Bäume haben bis rund 950.000 Dreiecke, alle zusammen rund 75 Millionen, Nanite zeichnet nur, was man sieht | 010, 012, 027
+2026-12-29 | 015 | USLVegetationDef: statt `Mesh` jetzt drei Listen `OpenMeshes`, `ForestMeshes`, `StreetMeshes` (freier Stand, dichter Wald, Straße). Neu sind `Climates` (Küste, Gebirge, Wüste, Sumpf) und `Sap`. DA_VegetationSettings: neu `Climate` und `MixPatchM`. Fertige Pflanzen von Fab lassen sich in dieselben Listen eintragen | 012, 014, 027
+2026-12-29 | 015 | FSLPlantScatter: Jeder Fleck bekommt eine eigene Mischung, dazu eigene Größe, Breite und Neigung je Pflanze. Dicke Stämme rücken auseinander, sie berühren sich nie. FSLPlantSpot hat jetzt `Variant` und `Scale` als Vektor, `GetReachCm()` sagt, wie weit eine Pflanze über ihre Zelle ragen kann | 012
+2026-12-29 | 015 | Neu FSLPlantSap und FSLPlantWound: Farbe, Dicke, Menge und Dauer des Safts je Art, dazu Anzapfen (Monate, Liter am Tag) und Heilung. Rechnet nur, die Anzeige folgt mit den Flüssigkeiten | 026, 058, 076
+2026-12-29 | 015 | MPC_World: neu `Drought` (0 bis 1). USLMaterialParameterSubsystem: `SetDrought()`, `GetDrought()`, Befehl `sl.Material.Set Drought <0 bis 1>`. Pflanzen und Wiesenboden werden fleckig gelb, Gras zuerst, Bäume zuletzt | 023, 025, 026
+2026-12-29 | 015 | M_Foliage: neu `SecondColor`, `DryColor` und `DryShare01`. Jedes Blatt hat einen eigenen Farbton aus dem zweiten Satz UV (X = Farbton, Y = Nummer des Asts). Fertige Pflanzen ohne diesen Satz behalten eine Farbe je Pflanze | 025, 027
+2026-12-29 | 015 | FSLStaticMeshWriter: eigene Fassung von `Write` für FSLPlantMesh, der Schalter `bFoliage` ist weg | 013, 027
+2026-12-29 | 015 | CreateAssets speichert jedes Pflanzenmodell sofort und gibt den Arbeitsspeicher wieder frei. Der erste Lauf dauert dadurch geschätzt 10 bis 30 min, danach entstehen nur fehlende Modelle neu | 001
+2026-12-29 | 015 | ASLTree: neu `Habit` und `VariantIndex`, beide im Details-Fenster wählbar | 012, 014
+2026-12-29 | 015 | USLMaterialAudit: Bei Pflanzen gilt für die Texturdichte nur die untere Grenze. Ein Blatt trägt seine Adern einmal über die ganze Fläche | 025
 
 ## Handarbeit offen
 Modul | Schritt | Stand
@@ -444,8 +454,9 @@ M1 | Wenn dieser Lauf grün ist: `Pruefen.bat -Measure` in einem Terminal starte
 015 | Play drücken und durch eine Wiese laufen: Das Gras liegt unter den Füßen flach und steht nach 4 s wieder. Danach dasselbe mit dem Auto | offen
 015 | In den Wald gehen und aus 1 m und 500 m hinsehen: keine schwebenden Stämme am Hang, kein Flimmern im Schatten, kein Sprung beim Wechsel zum Fernmodell | offen
 015 | Tools/Test.ps1 -Filter SL.World.015 ausführen (macht auch `Pruefen.bat`), danach Tools/Test.ps1 -Filter SL.World.015.GpuCost -Game (rund 2 min, beim ersten Mal länger). Protokolle und Saved/Messwerte/015_Vegetation mitschicken | offen
+015 | In der Konsole `sl.Material.Set Drought 0.5` eingeben, dann 1 und wieder 0: Die Wiese wird erst in Flecken gelb, Bäume folgen später. Je ein Bild schicken | offen
 015 | Nanite Foliage testen: Project Settings > Rendering > Nanite nach „Foliage“ suchen, einschalten, GpuCost noch einmal messen. Beide Werte schicken, die bessere Variante bleibt | offen
-015 | Echte Pflanzen: Megaplants oder Megascans über Fab laden (auf „NoAI“ achten), je Art das Mesh in DA_Veg_* unter Mesh eintragen und jede Datei mit Lizenz in Docs/LICENSES.csv. Bis dahin stehen Modelle aus Code | offen, gut mit Modul 012 zusammen
+015 | Echte Pflanzen: Megaplants oder Megascans über Fab laden (auf „NoAI“ achten), je Art die Meshes in DA_Veg_* unter OpenMeshes, ForestMeshes und StreetMeshes eintragen und jede Datei mit Lizenz in Docs/LICENSES.csv. Bis dahin stehen die eigenen gewachsenen Pflanzen | freiwillig
 022 | `Pruefen.bat` legt Texturen, Materialien, Sternenkuppel und Himmelsbilder von selbst an. Am SkyRig in der Karte ist nichts zu tun | offen
 022 | Play drücken, in der Konsole nacheinander `sl.Sky.Set Fair`, `Cloudy`, `Overcast`, `Thunderstorm` eingeben und je ein Bild morgens (`sl.Time.Set 7`), mittags (`12`) und nachts (`0`) schicken | offen
 022 | Mit freier Kamera durch eine Wolke fliegen (Taste F8 im Spiel, Ziel 2 km Höhe): Die Sicht sinkt weich auf rund 50 m, keine Schlieren, keine Kanten | offen
@@ -462,7 +473,7 @@ M1 | Wenn dieser Lauf grün ist: `Pruefen.bat -Measure` in einem Terminal starte
 ## Offene Punkte
 Nr | [PRÜFEN] oder Fehler | Modul | Entscheidung
 --- | --- | --- | ---
-1 | [PRÜFEN] Unterstützt UE 5.9 offiziell VS 2026 mit MSVC 14.50? Bisher keine Quelle für 5.9 gefunden | 001 | offen, der erste Build zeigt es. Ausweichlösung laut Master: VS 2022 17.14
+1 | [PRÜFEN] Unterstützt UE 5.9 offiziell VS 2026 mit MSVC 14.50? In der Dateiliste von 5.8.4 (Windows_SDK.json) stehen VS 2026 ab 18.0, MSVC 14.50 und 14.44 und das SDK 22621 | 001 | sehr wahrscheinlich ja, der erste Build zeigt es. Ausweichlösung laut Master: VS 2022 17.14
 2 | [PRÜFEN] Status von Nanite Foliage in 5.9 | 015 | offen
 3 | [PRÜFEN] Status des Water-Plugins in 5.9 | 024 | offen
 4 | [PRÜFEN] Status der Mass-Crowd- und Mass-Traffic-Bausteine in 5.9 | 051, 055 | offen
@@ -712,10 +723,10 @@ Nr | [PRÜFEN] oder Fehler | Modul | Entscheidung
 248 | Straßenbäume stehen in einem 1 m breiten Pflanzstreifen am Bordstein in einer Baumscheibe, alle 12 m, eine Art je Straße. Daneben bleiben 1,85 m Gehweg frei | 015, 013 | Die Vorgabe will Bäume an der Straße und zugleich keinen auf dem Gehweg. Der Test prüft deshalb, dass sie genau im Streifen stehen
 249 | Bäume unter 30 cm Stamm bremsen Autos wie ein Busch um 15 % und bleiben stehen | 015, 020 | Abknicken kommt mit der Zerstörung (020)
 250 | Spuren im Gras sind flach: Wer auf einer Brücke steht, drückt auch das Gras darunter nieder. Halme sinken nach unten, eine Richtung ist nicht gespeichert | 015 | Reicht bei 0,6 m Radius. Richtung wäre ein zweiter Kanal
-251 | Alle Pflanzen sind Modelle aus Code mit echten Blättern statt durchsichtiger Karten, das größte hat 3.644 Dreiecke | 015 | Platzhalter, bis Fab-Pflanzen eingetragen sind
+251 | Alle Pflanzen sind einzeln gewachsene Modelle aus Code mit echten Blättern statt durchsichtiger Karten | 015 | Seit 29.12. 244 Exemplare. Megaplants von Fab können sie später ersetzen
 252 | Gras wirft keinen Schatten, Wind endet ab 150 m Entfernung ganz statt nur im Schatten | 015, 021 | Spart Bildzeit und verhindert flimmernde Schatten. Auf 150 m sind 15 cm Ausschlag kaum ein Bildpunkt
 253 | Bäume lädt World Partition bis 1,5 km, dahinter zeigen die Fernmodelle aus 010 den Wald bis 3 km und weiter | 010, 015 | Darum nach der Pflanzung Tools/BuildHlods.ps1 starten
-254 | Ob Bäume 500 MB Grafikspeicher einhalten, misst erst Unreal. Auf der Probe stehen in L_Veyara rund 87.000 Bäume und 77.000 Büsche | 015 | Sind es zu viele, zuerst ForestShare01 senken
+254 | Ob Bäume 500 MB Grafikspeicher einhalten, misst erst Unreal. Auf der Probe stehen in L_Veyara rund 87.000 Bäume und 77.000 Büsche | 015 | Sind es zu viele, zuerst ForestShare01 senken, dann Exemplare je Art
 255 | Test, der über die Vorgabe hinausgeht: SL.World.015.Graphs | 015 | Prüft die drei PCG-Graphen und die Zahl der Arten je Gruppe
 257 | Wunsch des Auftraggebers: Wolken auf dem Stand aktueller Spitzentitel, als echte 3D-Körper, mit dem Flugzeug durchfliegbar, Licht streut im Inneren | 022, 024, 046 | Umgesetzt als Volumen statt als Mesh, denn nur durch ein Volumen kann man fliegen. Zwei zusätzliche Runden Streuung, helle Ränder gegen die Sonne, drei Stufen Beulen. Lichtstrahlen durch Wolkenlücken und Leuchten beim Blitz sind seit 023 da
 258 | Die schöneren Wolken kosten mehr als der erste Entwurf. Ob 0,80 ms reichen, misst erst Unreal | 022 | Zuerst ViewSampleFactor, dann ShadowSampleFactor in DA_CloudSettings senken, zuletzt die zweite Streurunde im Material
@@ -743,6 +754,14 @@ Nr | [PRÜFEN] oder Fehler | Modul | Entscheidung
 281 | [PRÜFEN] Faktor 1,386 zwischen Höhennebel und räumlichem Nebel, damit an der Grenze (1.500 m) keine Kante entsteht | 023 | Hergeleitet aus zwei Formeln der Engine (Zweierpotenz gegen e), VolumeMatchFactor in FSLFogMath
 267 | [PRÜFEN] In 5.9: Substrate Volumetric Fog Cloud BSDF im Wolkenmaterial, zwei Streurunden im Advanced Output, Sonnenfarbe je Messpunkt, r.VolumetricRenderTarget.MinimumDistanceKmToEnableReprojection=1 | 022 | Namen stammen aus öffentlichem Code bis 5.8
 256 | [PRÜFEN] In 5.9: Nanite Foliage, Überlappung je Instanz bei Instanced Static Meshes, UpdateTexture2D auf einem Render Target, Zwischenspeicher des Geländes und Gras im Spieltest ohne Cooken, Laufzeit-Radius der 32-m-Zellen (Feld Radius3200) | 015 | Namen stammen aus öffentlichem Code bis 5.8
+282 | Die Karte wird 200 km² groß, dazu kommen Regionen, Innenleben, Spuren und mehr. Alles steht in Docs/WUENSCHE.md, der Plan in Docs/SALZLINIE.md bleibt unverändert | 009, 012 | Wunsch vom 28.12. L_Veyara ist weiter die Testkarte
+283 | Fertige Modelle von Fab stehen mit Bewertung in Docs/FAB_LISTE.md. Low Poly ist ausgeschlossen | 012, 014, 042, 052 | Wunsch vom 28.12. Gekauft wird nichts ohne Zustimmung
+284 | Speicherplatz der 244 Pflanzen: geschätzt 3 bis 6 GB in Content, dazu dasselbe noch einmal im Zwischenspeicher der Engine | 015 | Misst erst Unreal. Zu viel: OpenCount, ForestCount und StreetCount in SLPlantShapes.csv senken
+285 | Trockenheit kommt bis 026 nur aus dem Befehl. Danach rechnet das Bodenwasser aus Regen und Hitze mit. Das Austrocknen rund um ein Feuer folgt mit 020 | 015, 020, 026 | Wunsch vom 28.12.
+286 | Büsche und tiefe Äste weichen noch nicht aus, nur Gras | 015, 026 | Folgt mit den Spuren in 026. Die Nummer des Asts steht schon in jedem Modell
+287 | Alle Klimazonen von L_Veyara gelten als Küste. Gebirge, Wüste und Sumpf sind nur im Test zu sehen | 012, 015 | Die Regionen legt 012 an
+288 | Tests, die über die Vorgabe hinausgehen: SL.World.015.Species und SL.World.015.Sap | 015 | Prüfen Exemplare, Mischung der Wiesen, Saft und Anzapfen
+289 | Die 244 Pflanzenmodelle SM_Veg_* kommen nicht ins Repository (.gitignore) | 001, 015 | Mehrere GB, das sprengt den Speicher von Git LFS. CreateAssets erzeugt sie auf jedem Rechner gleich
 
 ## Nächster Schritt
 Module laufen ohne „weiter“ durch (Punkt 185). Geschrieben sind aus M2 004, 005, 007, 008, 010, 011, 015, 022 und 023, weiter mit 026.

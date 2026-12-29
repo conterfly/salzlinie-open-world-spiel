@@ -160,8 +160,15 @@ namespace
 		TArray<FSoil> Soils;
 	};
 
-	/** Eine Gruppe als Punkte. Alle Punkte einer Art teilen sich einen Eintrag im Attribut, das spart Speicher. */
-	void AddOutput(FPCGContext& Context, ESLPlantGroup Group, TConstArrayView<const FSLPlantSpot*> Spots, TConstArrayView<FSoftObjectPath> Meshes)
+	/** Eine Pflanze oder Baumscheibe mit ihrem Mesh. */
+	struct FPlacedMesh
+	{
+		FTransform Transform;
+		FSoftObjectPath Mesh;
+	};
+
+	/** Eine Gruppe als Punkte. Alle Punkte mit demselben Mesh teilen sich einen Eintrag im Attribut, das spart Speicher. */
+	void AddOutput(FPCGContext& Context, ESLPlantGroup Group, TConstArrayView<FPlacedMesh> Placed)
 	{
 		UPCGBasePointData* const Points = FPCGContext::NewPointData_AnyThread(&Context);
 		FPCGTaggedData& Output = Context.OutputData.TaggedData.AddDefaulted_GetRef();
@@ -170,26 +177,25 @@ namespace
 		UPCGMetadata* const Metadata = Points->MutableMetadata();
 		FPCGMetadataAttribute<FSoftObjectPath>* const MeshAttribute =
 			Metadata != nullptr ? Metadata->FindOrCreateAttribute<FSoftObjectPath>(SLPlantPins::Mesh, FSoftObjectPath(), /*bAllowsInterpolation*/ false) : nullptr;
-		if (Spots.IsEmpty() || MeshAttribute == nullptr)
+		if (Placed.IsEmpty() || MeshAttribute == nullptr)
 		{
 			return;
 		}
-		TMap<int32, int64> EntryBySpecies;
-		Points->SetNumPoints(Spots.Num());
+		TMap<FSoftObjectPath, int64> Known;
+		Points->SetNumPoints(Placed.Num());
 		Points->AllocateProperties(EPCGPointNativeProperties::Transform | EPCGPointNativeProperties::Seed | EPCGPointNativeProperties::MetadataEntry);
 		TPCGValueRange<FTransform> Transforms = Points->GetTransformValueRange(/*bAllocate*/ false);
 		TPCGValueRange<int32> Seeds = Points->GetSeedValueRange(/*bAllocate*/ false);
 		TPCGValueRange<int64> Entries = Points->GetMetadataEntryValueRange(/*bAllocate*/ false);
-		for (int32 Index = 0; Index < Spots.Num(); ++Index)
+		for (int32 Index = 0; Index < Placed.Num(); ++Index)
 		{
-			const FSLPlantSpot& Spot = *Spots[Index];
-			int64* Entry = EntryBySpecies.Find(Spot.Species);
+			int64* Entry = Known.Find(Placed[Index].Mesh);
 			if (Entry == nullptr)
 			{
-				Entry = &EntryBySpecies.Add(Spot.Species, Metadata->AddEntry());
-				MeshAttribute->SetValue(*Entry, Meshes[Spot.Species]);
+				Entry = &Known.Add(Placed[Index].Mesh, Metadata->AddEntry());
+				MeshAttribute->SetValue(*Entry, Placed[Index].Mesh);
 			}
-			Transforms[Index] = FTransform(Spot.Rotation, Spot.Location, FVector(Spot.Scale));
+			Transforms[Index] = Placed[Index].Transform;
 			Seeds[Index] = Index;
 			Entries[Index] = *Entry;
 		}
@@ -229,7 +235,13 @@ bool FSLPlantScatterElement::PrepareDataInternal(FPCGContext* InContext) const
 		PCGE_LOG_C(Verbose, LogOnly, InContext, LOCTEXT("NoSurface", "SL Plants: kein Gelaende am Eingang"));
 		return true;
 	}
-	const TArray<FPCGTaskId> Tasks = Context.Surface->PrepareForSpatialQuery(&Context, Bounds);
+	// Dicke Bäume lesen den Boden bis kurz hinter dem Rand, auch dort muss das Gelände bereitliegen.
+	double ReachCm = 0.0;
+	for (const ESLPlantLayer Layer : SLPlantPins::GetLayers(Context.Set))
+	{
+		ReachCm = FMath::Max(ReachCm, Context.Scatter->GetReachCm(Layer));
+	}
+	const TArray<FPCGTaskId> Tasks = Context.Surface->PrepareForSpatialQuery(&Context, Bounds.ExpandBy(FVector(ReachCm, ReachCm, 0.0)));
 	if (!Tasks.IsEmpty())
 	{
 		// Das Gelände wird erst noch geladen. Execute wartet darauf und blockiert dabei nichts.
@@ -268,38 +280,23 @@ bool FSLPlantScatterElement::ExecuteInternal(FPCGContext* InContext) const
 	}
 
 	const TArray<FSLPlantSpecies>& Species = Context.Scatter->GetSpecies();
-	TArray<FSoftObjectPath> Meshes;
-	TArray<FSoftObjectPath> PitMeshes;
-	for (const FSLPlantSpecies& Kind : Species)
-	{
-		Meshes.Add(Kind.Mesh);
-		PitMeshes.Add(Context.PitMesh);
-	}
-	TArray<FSLPlantSpot> Pits;
 	for (const ESLPlantGroup Group : SLPlantPins::GetGroups(Context.Set))
 	{
-		TArray<const FSLPlantSpot*> Members;
-		if (Group == ESLPlantGroup::Pit)
-		{
-			// Unter jedem Straßenbaum eine Baumscheibe, gerade und in voller Größe.
-			Pits = Spots;
-			for (FSLPlantSpot& Pit : Pits)
-			{
-				Pit.Scale = 1.0;
-				Pit.Rotation = FQuat::Identity;
-				Members.Add(&Pit);
-			}
-			AddOutput(Context, Group, Members, PitMeshes);
-			continue;
-		}
+		TArray<FPlacedMesh> Placed;
 		for (const FSLPlantSpot& Spot : Spots)
 		{
-			if (Species[Spot.Species].Group == Group)
+			const FSLPlantSpecies& Kind = Species[Spot.Species];
+			if (Group == ESLPlantGroup::Pit)
 			{
-				Members.Add(&Spot);
+				// Unter jedem Straßenbaum eine Baumscheibe, gerade und in voller Größe.
+				Placed.Add({ FTransform(Spot.Location), Context.PitMesh });
+			}
+			else if (Kind.Group == Group && Kind.Variants.IsValidIndex(Spot.Variant))
+			{
+				Placed.Add({ FTransform(Spot.Rotation, Spot.Location, Spot.Scale), Kind.Variants[Spot.Variant].Mesh });
 			}
 		}
-		AddOutput(Context, Group, Members, Meshes);
+		AddOutput(Context, Group, Placed);
 	}
 	return true;
 }

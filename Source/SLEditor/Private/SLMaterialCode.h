@@ -110,6 +110,23 @@ float LeafCm = 0.2 * min(SpeedMs, 12.0) * Shares.b * sin(TimeSec * 9.0 + Beat * 
 return float3(Along.x * TrunkCm, Along.y * TrunkCm, BranchCm + LeafCm) * SwayShare01;
 )");
 
+	/**
+	 * Eigener Farbton einer Pflanze und ihrer Blätter. X: Mischung aus Color und SecondColor, Y: Durchhalten bei Dürre.
+	 * Jede Pflanze hat ihren eigenen Einschlag, jedes Blatt auch. Spitzen vertrocknen zuerst.
+	 */
+	inline const TCHAR* const PlantTone = TEXT(R"(
+float Plant01 = frac(sin(dot(frac(Base.xy * 0.0013), float2(12.9898, 78.233))) * 43758.5453);
+float Tone01 = saturate(LeafUv.x + 0.4 * (Plant01 - 0.5));
+return float2(Tone01, 0.4 * Plant01 + 0.3 * LeafUv.x + 0.3 * (1.0 - saturate(Along01)));
+)");
+
+	/** So trocken ist es an einer Stelle, 0 bis 1. Senken von einigen Metern bleiben länger grün, dort kommen auch Boden und Pflanzen überein. */
+	inline const TCHAR* const Dryness = TEXT(R"(
+float2 PlaceM = Position.xy * 0.01;
+float Damp01 = 0.5 + 0.25 * sin(PlaceM.x * 0.21 + 1.3 * sin(PlaceM.y * 0.13)) + 0.25 * sin(PlaceM.y * 0.17 - 1.7 * sin(PlaceM.x * 0.09));
+return saturate((1.4 * Drought - 0.6 * Damp01 - 0.4 * Endurance01) * 2.5);
+)");
+
 	/** Gras unter Füßen und Reifen in cm. Tracks: Mitte des Quadrats, Uhr, Kantenlänge. Rechnet wie FSLGrassTracks::GetBend01. */
 	inline const TCHAR* const Bend = TEXT(R"(
 float2 FromCenter = abs(Position.xy - Tracks.xy);

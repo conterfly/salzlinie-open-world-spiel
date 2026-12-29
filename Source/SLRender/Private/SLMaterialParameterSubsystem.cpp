@@ -40,6 +40,24 @@ float USLMaterialParameterSubsystem::GetWorldState(ESLSurfaceState State) const
 	return Value01;
 }
 
+void USLMaterialParameterSubsystem::SetDrought(float Value01)
+{
+	if (UMaterialParameterCollectionInstance* const Instance = GetInstance())
+	{
+		Instance->SetScalarParameterValue(SLWorldParams::Drought, FMath::Clamp(Value01, 0.0f, 1.0f));
+	}
+}
+
+float USLMaterialParameterSubsystem::GetDrought() const
+{
+	float Value01 = 0.0f;
+	if (const UMaterialParameterCollectionInstance* const Instance = GetInstance())
+	{
+		Instance->GetScalarParameterValue(SLWorldParams::Drought, Value01);
+	}
+	return Value01;
+}
+
 void USLMaterialParameterSubsystem::SetTimeOfDay(double Hour)
 {
 	constexpr double HoursPerDay = 24.0;

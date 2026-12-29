@@ -23,6 +23,11 @@ FSLPlantMesh FSLPlantSource::GrowWoody()
 	const double WoodCm = FMath::Max(HeightCm - Row.TwigCm * 0.8, HeightCm * 0.6);
 	TArray<FSLTreeNode> Nodes = FSLTreeGrowth::Grow(Row.Growth, Habit, Seed, WoodCm, Row.TrunkCm);
 	FitWidth(Nodes);
+	SwayTopCm = 1.0;
+	for (const FSLTreeNode& Node : Nodes)
+	{
+		SwayTopCm = FMath::Max(SwayTopCm, Node.Place.Z);
+	}
 	const TArray<int32> LimbOfNode = FindLimbs(Nodes);
 	const TArray<double> Shares = GetBranchShares(Nodes, LimbOfNode);
 	AddWood(Nodes, LimbOfNode, Shares);
@@ -154,7 +159,8 @@ void FSLPlantSource::AddWood(TConstArrayView<FSLTreeNode> Nodes, TConstArrayView
 			const double GapCm = FVector::Dist(First.Place, Parent.Place);
 			if (GapCm > Parent.RadiusCm * 1.6)
 			{
-				Points.Add({ Parent.Place + Out * Parent.RadiusCm * 1.15, FMath::Min(First.RadiusCm * 1.2, CollarCm), FMath::Lerp(Shares[First.Parent], Shares[Index], FMath::Min(Parent.RadiusCm / GapCm, 1.0)) });
+				Points.Add({ Parent.Place + Out * Parent.RadiusCm * 1.15, FMath::Min(First.RadiusCm * 1.2, CollarCm),
+					FMath::Lerp(Shares[First.Parent], Shares[Index], FMath::Min(Parent.RadiusCm / GapCm, 1.0)) });
 			}
 		}
 		for (int32 Node = Index; Node != INDEX_NONE; Node = Nodes[Node].Next)
@@ -265,7 +271,8 @@ void FSLPlantSource::AddStilts(TConstArrayView<FSLTreeNode> Nodes)
 		const double RadiusCm = FMath::Lerp(1.4, 3.2, Dice.Next()) * FMath::Lerp(1.0, 0.75, High01);
 		const auto GetPoint = [&](double Along01, double Wide)
 		{
-			return FVector(Node->Place.X, Node->Place.Y, 0.0) + Out * SpanCm * Along01 * Wide + FVector(0.0, 0.0, StartCm + SpanCm * 0.35 * Along01 - (StartCm + SpanCm * 0.35 + PlantBuriedCm) * FMath::Pow(Along01, 2.6));
+			return FVector(Node->Place.X, Node->Place.Y, 0.0) + Out * SpanCm * Along01 * Wide
+				+ FVector(0.0, 0.0, StartCm + SpanCm * 0.35 * Along01 - (StartCm + SpanCm * 0.35 + PlantBuriedCm) * FMath::Pow(Along01, 2.6));
 		};
 		TArray<FSLTubePoint> Points;
 		for (const double Along01 : { 0.0, 0.2, 0.45, 0.7, 0.88, 1.0 })
@@ -433,7 +440,8 @@ void FSLPlantSource::AddTwig(const FVector& Start, const FVector& Direction, dou
 		const double Along01 = Row.bFlowersHang ? Random(0.3, 1.0) : FMath::Lerp(1.0, Random(0.55, 1.0), Row.FlowerCount > 1 ? 0.7 : 0.0);
 		const FVector Axis = GetAxis(Along01);
 		const FVector Base = GetPoint(Along01);
-		const FVector Way = Row.bFlowersHang ? (RandomDirection() * 0.25 - FVector::UpVector).GetSafeNormal() : Spread(Axis, Row.FlowerCount > 1 ? Random(15.0, 80.0) : Random(0.0, 25.0), GoldenTurnDeg * Number + TurnStart);
+		const FVector Way = Row.bFlowersHang ? (RandomDirection() * 0.25 - FVector::UpVector).GetSafeNormal()
+			: Spread(Axis, Row.FlowerCount > 1 ? Random(15.0, 80.0) : Random(0.0, 25.0), GoldenTurnDeg * Number + TurnStart);
 		FSLOrganPlace Flower = Leaf;
 		Flower.LengthCm = Row.FlowerCm * Random(0.85, 1.12);
 		const double StalkCm = Row.bFlowersHang ? Random(1.0, 1.8) * Row.FlowerCm : Row.FlowerCount > 1 ? Row.FlowerCm * 0.6 : 0.5;

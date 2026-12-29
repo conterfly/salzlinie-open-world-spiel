@@ -64,7 +64,7 @@ public:
 	/** Rechnet BaseColor mal Color an 4.096 Stellen je Texturpaar. SampleCount ist 0, wenn das Material keine solche Textur hat. */
 	static FColorRange MeasureColor(UMaterialInterface& Material);
 
-	/** Ein Eintrag je Materialplatz mit Textur. Bezug ist der nähere der beiden Zielwerte. */
+	/** Ein Eintrag je Materialplatz mit Textur. Bezug ist der nähere der beiden Zielwerte, bei Pflanzen gilt nur die untere Grenze. */
 	static TArray<FDensity> MeasureDensity(TConstArrayView<UStaticMesh*> Meshes);
 
 	/** Shader je Mastermaterial: Shader-Typen mal verschiedene Schalterstellungen aller Instanzen. 0, wenn keine Shader übersetzt sind. */

@@ -20,6 +20,9 @@ namespace SLWorldParams
 	inline constexpr const TCHAR* Dirt = TEXT("Dirt");
 	inline constexpr const TCHAR* Age = TEXT("Age");
 
+	/** Dürre, 0 bis 1. Gras wird zuerst gelb, feuchte Stellen und Bäume halten länger durch. */
+	inline constexpr const TCHAR* Drought = TEXT("Drought");
+
 	/** Uhrzeit, 0 bis 24. */
 	inline constexpr const TCHAR* TimeOfDayHour = TEXT("TimeOfDayHour");
 
@@ -76,6 +79,12 @@ namespace SLMaterialParams
 
 	/** Farbe des Lichts, das von hinten durch ein Blatt scheint. */
 	inline constexpr const TCHAR* LeafLight = TEXT("LeafLight");
+
+	/** Farbe einer vertrockneten Pflanze, beim Gelände mit dem Namen der Bodenebene davor. */
+	inline constexpr const TCHAR* DryColor = TEXT("DryColor");
+
+	/** So stark vertrocknet eine Pflanze in der schlimmsten Dürre. 1 = Gras, 0 = Holz. */
+	inline constexpr const TCHAR* DryShare01 = TEXT("DryShare01");
 
 	/** Weicht Figuren und Autos aus. Nur für Gras, kostet eine Textur im Vertex Shader. */
 	inline constexpr const TCHAR* UseTracks = TEXT("UseTracks");

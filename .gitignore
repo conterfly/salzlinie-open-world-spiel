@@ -30,5 +30,8 @@ DerivedDataCache/
 # Weitergabe. Zeile erst entfernen, wenn das Repository privat ist (STATUS.md, offene Punkte).
 Content/External/
 
+# Gewachsene Pflanzen: 244 Modelle mit mehreren GB. Tools/CreateAssets.ps1 legt sie auf jedem Rechner gleich an.
+Content/SL/World/015_Vegetation/SM_Veg_*.uasset
+
 # Python
 __pycache__/

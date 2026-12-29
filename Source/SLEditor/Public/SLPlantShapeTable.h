@@ -259,6 +259,14 @@ struct FSLPlantLookRow
 	UPROPERTY(EditAnywhere, Category = "SL|Vegetation")
 	FLinearColor LeafLight = FLinearColor::Black;
 
+	/** Farbe nach langer Dürre. */
+	UPROPERTY(EditAnywhere, Category = "SL|Vegetation")
+	FLinearColor DryColor = FLinearColor::White;
+
+	/** So viel davon nimmt die Pflanze in der schlimmsten Dürre an. 1 = Gras, 0 = Holz, das ändert sich nicht. */
+	UPROPERTY(EditAnywhere, Category = "SL|Vegetation", meta = (ClampMin = "0", ClampMax = "1"))
+	float DryShare01 = 0.0f;
+
 	/** Bewegung im Wind im Vergleich zu einem Baum. */
 	UPROPERTY(EditAnywhere, Category = "SL|Vegetation", meta = (ClampMin = "0", ClampMax = "1"))
 	float SwayShare01 = 1.0f;

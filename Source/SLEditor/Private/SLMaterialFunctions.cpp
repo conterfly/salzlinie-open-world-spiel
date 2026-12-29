@@ -68,6 +68,7 @@ void FSLMaterialFunctions::FillWorldParams(UMaterialParameterCollection& Collect
 	AddScalar(SLWorldParams::Wetness, 0.0f);
 	AddScalar(SLWorldParams::Dirt, 0.0f);
 	AddScalar(SLWorldParams::Age, 0.0f);
+	AddScalar(SLWorldParams::Drought, 0.0f);
 	AddScalar(SLWorldParams::TimeOfDayHour, 12.0f);
 	FCollectionVectorParameter& Wind = Collection.VectorParameters.AddDefaulted_GetRef();
 	Wind.ParameterName = SLWorldParams::WindMs;

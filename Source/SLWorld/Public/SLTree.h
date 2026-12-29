@@ -6,6 +6,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "SLPlantTypes.h"
 
 #include "SLTree.generated.h"
 
@@ -26,6 +27,9 @@ public:
 	/** Tauscht die Art. Baut den Baum sofort neu auf. */
 	void SetSpecies(const USLVegetationDef* InSpecies);
 
+	/** Tauscht das Exemplar. Eine zu große Nummer fängt wieder vorn an. */
+	void SetVariant(ESLPlantHabit InHabit, int32 InVariantIndex);
+
 	const USLVegetationDef* GetSpecies() const { return Species; }
 
 	/** true, wenn der Stamm Autos aufhält. */
@@ -40,6 +44,14 @@ private:
 	/** Nur Baumarten, z. B. DA_Veg_CoastPine. */
 	UPROPERTY(EditAnywhere, Category = "SL|Vegetation", meta = (SLRequired))
 	TObjectPtr<const USLVegetationDef> Species;
+
+	/** Wo der Baum aufgewachsen ist. */
+	UPROPERTY(EditAnywhere, Category = "SL|Vegetation")
+	ESLPlantHabit Habit = ESLPlantHabit::Open;
+
+	/** Jede Art hat mehrere einzeln gewachsene Exemplare. */
+	UPROPERTY(EditAnywhere, Category = "SL|Vegetation", meta = (ClampMin = "0", ClampMax = "15"))
+	int32 VariantIndex = 0;
 
 	/** Baum mit festem Stamm. */
 	UPROPERTY(VisibleAnywhere, Category = "SL|Vegetation")

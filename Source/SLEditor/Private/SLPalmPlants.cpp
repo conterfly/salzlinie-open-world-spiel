@@ -23,6 +23,8 @@ FSLPlantMesh FSLPlantSource::GrowPalm()
 	const double RadiusCm = Row.TrunkCm / 2.0;
 	// Die jungen Wedel ragen noch über den Stamm hinaus.
 	const double TopCm = FMath::Max(HeightCm - Row.LeafCm * (bFan ? 0.6 : 0.45) - Row.ShaftCm, HeightCm * 0.3);
+	// Die ganze Krone schwingt mit der Spitze des Stamms.
+	SwayTopCm = TopCm;
 
 	// Eine Palme neigt sich früh und richtet sich dann wieder auf.
 	const double LeanYawRad = Random(0.0, UE_DOUBLE_TWO_PI);
@@ -130,7 +132,8 @@ void FSLPlantSource::AddBoots(TConstArrayView<FSLTubePoint> Trunk)
 	FSLPlantOrgan Boot;
 	{
 		// Flacher Keil: unten breit, oben schräg abgebrochen
-		const FVector Corners[] = { FVector(0.0, -0.8, -0.25), FVector(0.0, 0.8, -0.25), FVector(0.0, 0.0, 0.35), FVector(1.0, -0.42, -0.05), FVector(1.0, 0.42, -0.05), FVector(0.86, 0.0, 0.28) };
+		const FVector Corners[] = { FVector(0.0, -0.8, -0.25), FVector(0.0, 0.8, -0.25), FVector(0.0, 0.0, 0.35),
+			FVector(1.0, -0.42, -0.05), FVector(1.0, 0.42, -0.05), FVector(0.86, 0.0, 0.28) };
 		const FVector Outs[] = { FVector(0.0, 0.0, -1.0), FVector(0.0, 0.8, 1.0), FVector(0.0, -0.8, 1.0) };
 		const FIntPoint Edges[] = { FIntPoint(0, 1), FIntPoint(1, 2), FIntPoint(2, 0) };
 		const auto AddCorner = [&Boot, &Corners](int32 Corner)
@@ -345,7 +348,8 @@ void FSLPlantSource::AddBunch(const FVector& Base, double YawRad)
 	const uint8 Beat = ToByte(Dice.Next());
 	const double ReachCm = bBigFruit ? 32.0 : FMath::Min(Row.LeafCm * 0.32, 140.0) * Random(0.8, 1.15);
 	const FVector Way(FMath::Cos(YawRad), FMath::Sin(YawRad), 0.0);
-	const FVector Arc[] = { Base, Base + Way * ReachCm * 0.45 + FVector(0.0, 0.0, ReachCm * 0.28), Base + Way * ReachCm * 0.8 + FVector(0.0, 0.0, ReachCm * 0.1), Base + Way * ReachCm - FVector(0.0, 0.0, ReachCm * 0.35) };
+	const FVector Arc[] = { Base, Base + Way * ReachCm * 0.45 + FVector(0.0, 0.0, ReachCm * 0.28),
+		Base + Way * ReachCm * 0.8 + FVector(0.0, 0.0, ReachCm * 0.1), Base + Way * ReachCm - FVector(0.0, 0.0, ReachCm * 0.35) };
 	AddStalk(MakeStalk(Row.Leaf, Limb, Beat), Arc, 1.6, 0.8, 0.1);
 
 	const FSLOrganSlots Slots = GetSlots();

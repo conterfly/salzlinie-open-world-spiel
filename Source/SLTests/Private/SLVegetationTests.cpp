@@ -1,4 +1,4 @@
-// Tests für Modul 015 (Vegetation) ohne Grafikkarte: Dichte, freie Straßen, Wind, Gras und Aufprall.
+// Tests für Modul 015 (Vegetation) ohne Grafikkarte: Arten, Saft, Dichte, freie Straßen, Wind, Gras und Aufprall.
 //
 // Im Editor: Tools/Test.ps1 -Filter SL.World.015
 
@@ -27,8 +27,9 @@
 #include "SLMaterialParameterSubsystem.h"
 #include "SLMaterialParams.h"
 #include "SLMeasureLog.h"
-#include "SLMeshShape.h"
 #include "SLPlantClearings.h"
+#include "SLPlantMesh.h"
+#include "SLPlantSap.h"
 #include "SLPlantScatter.h"
 #include "SLPlantScatterSettings.h"
 #include "SLPlantShapes.h"
@@ -266,6 +267,148 @@ namespace SLVegetationTests
 	}
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSLVegetationSpeciesTest, "SL.World.015.Species", EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FSLVegetationSpeciesTest::RunTest(const FString& Parameters)
+{
+	using namespace SLVegetationTests;
+
+	const USLVegetationSettings* const Settings = LoadSettings(*this);
+	if (Settings == nullptr)
+	{
+		return false;
+	}
+	FSLMeasureLog Log(*this, MeasureFolder, TEXT("Species"));
+	const TArray<FSLPlantSpecies> Species = Settings->MakeSpecies();
+	const TArray<int32> ExpectedCounts = { 20, 10, 9, 6 };
+	for (int32 Layer = 0; Layer < ExpectedCounts.Num(); ++Layer)
+	{
+		const int32 Count = Species.FilterByPredicate([Layer](const FSLPlantSpecies& Kind) { return static_cast<int32>(Kind.Layer) == Layer; }).Num();
+		TestEqual(FString::Printf(TEXT("Arten in Schicht %d"), Layer), Count, ExpectedCounts[Layer]);
+	}
+	for (const ESLPlantClimate Climate : { ESLPlantClimate::Coast, ESLPlantClimate::Mountain, ESLPlantClimate::Desert, ESLPlantClimate::Swamp })
+	{
+		const int32 Count = Species.FilterByPredicate([Climate](const FSLPlantSpecies& Kind) { return Kind.LivesIn(Climate); }).Num();
+		Log.AddRange(FString::Printf(TEXT("Arten im Klima %d"), static_cast<int32>(Climate)), Count, TEXT("Arten"), 10.0, NoLimit);
+	}
+
+	// Jeder Standort bekommt ein passendes Exemplar, und alle kommen vor.
+	int32 VariantCount = 0;
+	for (const FSLPlantSpecies& Kind : Species)
+	{
+		VariantCount += Kind.Variants.Num();
+		TSet<int32> Seen;
+		for (const ESLPlantHabit Habit : { ESLPlantHabit::Open, ESLPlantHabit::Forest, ESLPlantHabit::Street })
+		{
+			const bool bOwn = Kind.Variants.ContainsByPredicate([Habit](const FSLPlantVariant& Variant) { return Variant.Habit == Habit; });
+			for (double Chance = 0.0; Chance <= 1.0; Chance += 0.01)
+			{
+				const int32 Chosen = Kind.ChooseVariant(Habit, Chance);
+				if (!Kind.Variants.IsValidIndex(Chosen) || Kind.Variants[Chosen].Habit != (bOwn ? Habit : ESLPlantHabit::Open))
+				{
+					AddError(FString::Printf(TEXT("Falsches Exemplar %d fuer Standort %d"), Chosen, static_cast<int32>(Habit)));
+					return false;
+				}
+				Seen.Add(Chosen);
+			}
+		}
+		TestEqual(TEXT("Jedes Exemplar kommt vor"), Seen.Num(), Kind.Variants.Num());
+	}
+	Log.AddRange(TEXT("Einzeln gewachsene Exemplare"), VariantCount, TEXT("Exemplare"), 200.0, NoLimit);
+
+	// Zwei Wiesen, die weit auseinander liegen, haben andere Anteile der Arten. Zwei Hälften derselben Wiese ähneln sich mehr.
+	FSLPlantRules Rules = Settings->MakeRules();
+	Rules.ForestShare01 = 0.0;
+	const FSLPlantScatter Meadow(Settings->MakeSpecies(), Rules);
+	const auto GetShares = [&Meadow](const FVector2D& Corner)
+	{
+		constexpr double PatchCm = 1000.0;
+		TArray<double> Shares;
+		Shares.SetNumZeroed(Meadow.GetSpecies().Num());
+		const TArray<FSLPlantSpot> Spots = Meadow.Scatter(FBox2D(Corner, Corner + FVector2D(PatchCm, PatchCm)), ESLPlantLayer::Grass, FSLPlantClearings(), &GetFlatGround);
+		for (const FSLPlantSpot& Spot : Spots)
+		{
+			Shares[Spot.Species] += 1.0 / Spots.Num();
+		}
+		return Shares;
+	};
+	const auto GetDifference = [&GetShares](const FVector2D& A, const FVector2D& B)
+	{
+		const TArray<double> First = GetShares(A);
+		const TArray<double> Second = GetShares(B);
+		double Sum = 0.0;
+		for (int32 Index = 0; Index < First.Num(); ++Index)
+		{
+			Sum += FMath::Abs(First[Index] - Second[Index]) / 2.0;
+		}
+		return Sum;
+	};
+	double Near01 = 0.0;
+	double Far01 = 0.0;
+	constexpr int32 PairCount = 60;
+	for (int32 Index = 0; Index < PairCount; ++Index)
+	{
+		const FVector2D Place(Index * 7300.0 - 200000.0, Index * -5100.0 + 90000.0);
+		Near01 += GetDifference(Place, Place + FVector2D(1000.0, 0.0)) / PairCount;
+		Far01 += GetDifference(Place, Place + FVector2D(61000.0, 47000.0)) / PairCount;
+	}
+	Log.AddRange(TEXT("Unterschied zweier entfernter Wiesen"), Far01, TEXT("Anteil"), 0.3, 1.0);
+	Log.AddRange(TEXT("Unterschied nebeneinander im Vergleich dazu"), Near01 / Far01, TEXT("Anteil"), 0.0, 0.75);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSLPlantSapTest, "SL.World.015.Sap", EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FSLPlantSapTest::RunTest(const FString& Parameters)
+{
+	using namespace SLVegetationTests;
+
+	const USLVegetationDef* const Birch = FSLVegetationAssets::LoadSpecies(TEXT("PaperBirch"));
+	const USLVegetationDef* const Agave = FSLVegetationAssets::LoadSpecies(TEXT("Agave"));
+	const USLVegetationDef* const Pine = FSLVegetationAssets::LoadSpecies(TEXT("MountainPine"));
+	const USLVegetationDef* const Straw = FSLVegetationAssets::LoadSpecies(TEXT("DryGrass"));
+	if (Birch == nullptr || Agave == nullptr || Pine == nullptr || Straw == nullptr)
+	{
+		AddError(TEXT("Arten fehlen. Editor schliessen und Tools/CreateAssets.ps1 ausfuehren"));
+		return false;
+	}
+	FSLMeasureLog Log(*this, MeasureFolder, TEXT("Sap"));
+
+	// Birkensaft gibt es nur im Frühling, bis der Baum das Loch verschließt.
+	for (int32 Month = 1; Month <= 12; ++Month)
+	{
+		const bool bSpring = Month == 3 || Month == 4;
+		TestEqual(FString::Printf(TEXT("Birke im Monat %d"), Month), FSLPlantWound::GetTapMlPerHour(Birch->Sap, Month, 1.0) > 0.0, bSpring);
+	}
+	double FirstDayMl = 0.0;
+	for (int32 Hour = 0; Hour < 24; ++Hour)
+	{
+		FirstDayMl += FSLPlantWound::GetTapMlPerHour(Birch->Sap, 3, Hour / 24.0);
+	}
+	Log.AddRange(TEXT("Birkensaft am ersten Tag"), FirstDayMl / 1000.0, TEXT("l"), 4.0, 6.0);
+	TestEqual(TEXT("Altes Bohrloch ist zu"), FSLPlantWound::GetTapMlPerHour(Birch->Sap, 3, FSLPlantWound::TapLifeDays + 1.0), 0.0);
+
+	// Ein Schnitt mit der Machete durch ein Agavenblatt. Harz braucht für dieselbe Menge viel länger als Saft.
+	constexpr double CutCm = 10.0;
+	const double AfterSec = FSLPlantWound::GetCutMl(Agave->Sap, CutCm, 60.0);
+	Log.AddRange(TEXT("Agavensaft nach einer Minute"), AfterSec, TEXT("ml"), 1.0, Agave->Sap.CutMl);
+	Log.AddTarget(TEXT("Agavensaft am Ende"), FSLPlantWound::GetCutMl(Agave->Sap, CutCm, 86400.0), TEXT("ml"), Agave->Sap.CutMl, 0.05);
+	const double AgaveShare01 = AfterSec / Agave->Sap.CutMl;
+	const double PineShare01 = FSLPlantWound::GetCutMl(Pine->Sap, CutCm, 60.0) / Pine->Sap.CutMl;
+	TestTrue(TEXT("Harz laeuft langsamer als Agavensaft"), PineShare01 < AgaveShare01);
+	double LastMl = -1.0;
+	for (double AgeSec = 0.0; AgeSec < 3600.0; AgeSec += 30.0)
+	{
+		const double Ml = FSLPlantWound::GetCutMl(Agave->Sap, CutCm, AgeSec);
+		TestTrue(TEXT("Saft laeuft nie zurueck"), Ml >= LastMl);
+		LastMl = Ml;
+	}
+	TestEqual(TEXT("Aus trockenem Gras kommt nichts"), FSLPlantWound::GetCutMl(Straw->Sap, CutCm, 60.0), 0.0);
+	TestEqual(TEXT("Frische Wunde"), FSLPlantWound::GetHealed01(0.0), 0.0);
+	TestEqual(TEXT("Alte Wunde ist eine Narbe"), FSLPlantWound::GetHealed01(FSLPlantWound::HealDays), 1.0);
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSLVegetationDensityTest, "SL.World.015.Density", EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 
 bool FSLVegetationDensityTest::RunTest(const FString& Parameters)
@@ -280,9 +423,10 @@ bool FSLVegetationDensityTest::RunTest(const FString& Parameters)
 	}
 	FSLMeasureLog Log(*this, MeasureFolder, TEXT("Density"));
 
-	// Überall Wald, damit ein ganzer Hektar hineinpasst.
+	// Überall Wald, damit ein ganzer Hektar hineinpasst. Im Gebirge wollen die Arten zusammen mehr, als Platz ist.
 	FSLPlantRules Rules = Settings->MakeRules();
 	Rules.ForestShare01 = 1.0;
+	Rules.Climate = ESLPlantClimate::Mountain;
 	const FSLPlantScatter Forest(Settings->MakeSpecies(), Rules);
 	const FSLPlantClearings Free;
 	for (int32 Index = 0; Index < 5; ++Index)
@@ -292,44 +436,58 @@ bool FSLVegetationDensityTest::RunTest(const FString& Parameters)
 		Log.AddTarget(FString::Printf(TEXT("Wald %d"), Index + 1), Trees.Num(), TEXT("Baeume/ha"), ForestPerHa, 0.05);
 
 		double MinGapCm = MAX_dbl;
+		double MinAirCm = MAX_dbl;
+		const auto GetTrunkCm = [&Forest](const FSLPlantSpot& Tree) { return Forest.GetSpecies()[Tree.Species].TrunkCm * FMath::Max(Tree.Scale.X, Tree.Scale.Y); };
 		for (int32 A = 0; A < Trees.Num(); ++A)
 		{
 			for (int32 B = A + 1; B < Trees.Num(); ++B)
 			{
-				MinGapCm = FMath::Min(MinGapCm, FVector::Dist2D(Trees[A].Location, Trees[B].Location));
+				const double GapCm = FVector::Dist2D(Trees[A].Location, Trees[B].Location);
+				MinGapCm = FMath::Min(MinGapCm, GapCm);
+				MinAirCm = FMath::Min(MinAirCm, GapCm - (GetTrunkCm(Trees[A]) + GetTrunkCm(Trees[B])) / 2.0);
 			}
 		}
 		Log.AddRange(FString::Printf(TEXT("Wald %d: kleinster Abstand zweier Baeume"), Index + 1), MinGapCm, TEXT("cm"), 100.0, NoLimit);
+		Log.AddRange(FString::Printf(TEXT("Wald %d: kleinste Luecke zwischen zwei Staemmen"), Index + 1), MinAirCm, TEXT("cm"), 20.0, NoLimit);
 	}
 
 	// Vier Kartenstücke ergeben genau dasselbe wie ein großes.
 	const FSLPlantScatter Real(Settings->MakeSpecies(), Settings->MakeRules());
+	FSLPlantRules SwampRules = Settings->MakeRules();
+	SwampRules.Climate = ESLPlantClimate::Swamp;
+	const FSLPlantScatter Swamp(Settings->MakeSpecies(), SwampRules);
 	const FBox2D Whole(FVector2D(-7000.0, 2000.0), FVector2D(3000.0, 12000.0));
 	const FVector2D Middle = Whole.GetCenter();
 	const FBox2D Parts[] = { FBox2D(Whole.Min, Middle), FBox2D(FVector2D(Middle.X, Whole.Min.Y), FVector2D(Whole.Max.X, Middle.Y)),
 		FBox2D(FVector2D(Whole.Min.X, Middle.Y), FVector2D(Middle.X, Whole.Max.Y)), FBox2D(Middle, Whole.Max) };
-	for (const ESLPlantLayer Layer : { ESLPlantLayer::Tree, ESLPlantLayer::Bush, ESLPlantLayer::Grass, ESLPlantLayer::Cover })
+	const auto CheckParts = [&](const FSLPlantScatter& Scatter, const TCHAR* Climate, ESLPlantLayer Layer)
 	{
 		TSet<FVector> Places;
 		int32 PartCount = 0;
 		for (const FBox2D& Part : Parts)
 		{
-			for (const FSLPlantSpot& Spot : Real.Scatter(Part, Layer, Free, &GetFlatGround))
+			for (const FSLPlantSpot& Spot : Scatter.Scatter(Part, Layer, Free, &GetFlatGround))
 			{
 				Places.Add(Spot.Location);
 				++PartCount;
 			}
 		}
-		const TArray<FSLPlantSpot> All = Real.Scatter(Whole, Layer, Free, &GetFlatGround);
+		const TArray<FSLPlantSpot> All = Scatter.Scatter(Whole, Layer, Free, &GetFlatGround);
 		int32 MissingCount = 0;
 		for (const FSLPlantSpot& Spot : All)
 		{
 			MissingCount += Places.Contains(Spot.Location) ? 0 : 1;
 		}
-		const FString Name = FString::Printf(TEXT("Schicht %d"), static_cast<int32>(Layer));
+		const FString Name = FString::Printf(TEXT("%s, Schicht %d"), Climate, static_cast<int32>(Layer));
 		TestTrue(Name + TEXT(" waechst"), All.Num() > 0);
 		TestEqual(Name + TEXT(": Pflanzen in vier Stuecken"), PartCount, All.Num());
 		TestEqual(Name + TEXT(": fehlende Pflanzen"), MissingCount, 0);
+	};
+	for (const ESLPlantLayer Layer : { ESLPlantLayer::Tree, ESLPlantLayer::Bush, ESLPlantLayer::Grass, ESLPlantLayer::Cover })
+	{
+		CheckParts(Real, TEXT("Kueste"), Layer);
+		// Im Sumpf stehen die dicksten Stämme dicht an dicht, sie rücken über den Rand eines Stücks.
+		CheckParts(Swamp, TEXT("Sumpf"), Layer);
 	}
 
 	// Straße: ein Baum je 12 m, an den Ecken freie Sicht.
@@ -483,51 +641,51 @@ bool FSLWindRangeTest::RunTest(const FString& Parameters)
 	}
 	TestEqual(TEXT("Orkan biegt nicht weiter"), FSLWind::GetTipCm(60.0), 60.0, 0.01);
 
-	// Der Wert kommt nur an der Spitze an, wenn die Eckfarben stimmen: Rot oben voll, unten null.
+	// Der Wert kommt nur an der Spitze an, wenn die Eckfarben stimmen: Rot oben voll, unten null. Ein Exemplar je Art genügt,
+	// alle anderen prüft CreateAssets beim Anlegen.
+	int32 Turn = 0;
 	for (const FSLPlantShapeRow& Row : Table->Plants)
 	{
-		const FString Name = Row.Name.ToString();
-		const FSLMeshShape Shape = FSLPlantShapes::Build(Row);
-		for (const FString& Fault : Shape.FindProblems())
+		const int32 Variant = Turn++ % Row.GetVariantCount();
+		const FString Name = Row.GetVariantName(Variant);
+		const FSLPlantMesh Plant = FSLPlantShapes::Build(*Table, Row, Variant);
+		for (const FString& Fault : Plant.FindProblems())
 		{
 			AddError(Name + TEXT(": ") + Fault);
 		}
 		double TopCm = -MAX_dbl;
-		double BottomShare01 = 1.0;
+		double BottomShare01 = 0.0;
 		double TopShare01 = 0.0;
 		bool bBranchMoves = false;
 		bool bLeafMoves = false;
-		for (const FSLMeshShape::FFace& Face : Shape.Faces)
+		for (const FSLPlantVertex& Point : Plant.Vertices)
 		{
-			if (Face.Colors.Num() != Face.Corners.Num())
+			const double Share01 = Point.Motion.R / 255.0;
+			if (Point.Place.Z > TopCm)
 			{
-				AddError(Name + TEXT(" hat Flaechen ohne Eckfarben"));
-				return false;
+				TopCm = Point.Place.Z;
+				TopShare01 = Share01;
 			}
-			for (int32 Corner = 0; Corner < Face.Corners.Num(); ++Corner)
-			{
-				const FVector& Point = Shape.Points[Face.Corners[Corner]];
-				const FColor& Color = Face.Colors[Corner];
-				if (Point.Z > TopCm)
-				{
-					TopCm = Point.Z;
-					TopShare01 = Color.R / 255.0;
-				}
-				BottomShare01 = Point.Z <= 0.0 ? FMath::Min(BottomShare01, Color.R / 255.0) : BottomShare01;
-				bBranchMoves |= Color.G > 0;
-				bLeafMoves |= Color.B > 0;
-			}
+			BottomShare01 = Point.Place.Z <= 0.0f ? FMath::Max(BottomShare01, Share01) : BottomShare01;
+			bBranchMoves |= Point.Motion.G > 0;
+			bLeafMoves |= Point.Motion.B > 0;
 		}
-		const bool bTree = Row.Form == ESLPlantForm::Broadleaf || Row.Form == ESLPlantForm::Conifer || Row.Form == ESLPlantForm::Palm;
-		if (bTree)
+		// Kriechende Palmen legen ihre Wedel auf den Boden, dort gibt es keinen festen Fuß.
+		constexpr float MinStemHeightM = 3.0f;
+		if (Row.IsTree() && Row.HeightM >= MinStemHeightM)
 		{
-			Log.AddTarget(Name + TEXT(": Hoehe"), TopCm / 100.0, TEXT("m"), Row.HeightM, 0.05);
+			// Jedes Exemplar wächst anders hoch, dazu kommen Triebe über der letzten Gabel.
+			const double Spread01 = Row.HeightSpread01 + 0.15;
+			Log.AddRange(Name + TEXT(": Hoehe"), TopCm / 100.0, TEXT("m"), Row.HeightM * (1.0 - Spread01), Row.HeightM * (1.0 + Spread01));
 			Log.AddRange(Name + TEXT(": Anteil an der Spitze"), TopShare01, TEXT("Anteil"), 0.9, 1.0);
-			TestEqual(Name + TEXT(": Anteil am Boden"), BottomShare01, 0.0, 0.001);
-			TestTrue(Name + TEXT(": Aeste bewegen sich"), bBranchMoves);
+			TestEqual(Name + TEXT(": Anteil am Boden"), BottomShare01, 0.0, 0.01);
+			TestTrue(Name + TEXT(": Aeste bewegen sich"), bBranchMoves || Row.Form == ESLPlantForm::Cactus);
 		}
-		TestTrue(Name + TEXT(": Blaetter bewegen sich"), bLeafMoves);
+		TestTrue(Name + TEXT(": Blaetter bewegen sich"), bLeafMoves || Row.Form == ESLPlantForm::Cactus || Row.Form == ESLPlantForm::Pads);
 	}
+
+	World->SetDrought(1.5f);
+	TestEqual(TEXT("Duerre endet bei 1"), World->GetDrought(), 1.0f);
 
 	// Bäume bekommen den vollen Wert, alles Niedrige weniger.
 	for (const FSLPlantLookRow& Look : Table->Looks)
@@ -540,6 +698,9 @@ bool FSLWindRangeTest::RunTest(const FString& Parameters)
 			continue;
 		}
 		TestEqual(Look.Name.ToString() + TEXT(": Bewegung wie in der Tabelle"), Share01, Look.SwayShare01, 0.001f);
+		float DryShare01 = -1.0f;
+		Instance->GetScalarParameterValue(FMaterialParameterInfo(SLMaterialParams::DryShare01), DryShare01);
+		TestEqual(Look.Name.ToString() + TEXT(": Austrocknen wie in der Tabelle"), DryShare01, Look.DryShare01, 0.001f);
 	}
 	return true;
 }
@@ -637,7 +798,7 @@ bool FSLTreeCrashTest::RunTest(const FString& Parameters)
 	constexpr double TreeM = 60.0;
 	const USLVegetationSettings* const Settings = LoadSettings(*this);
 	const USLVegetationDef* const Thick = FSLVegetationAssets::LoadSpecies(TEXT("DatePalm"));
-	const USLVegetationDef* const Thin = FSLVegetationAssets::LoadSpecies(TEXT("Almond"));
+	const USLVegetationDef* const Thin = FSLVegetationAssets::LoadSpecies(TEXT("PaloVerde"));
 	if (Settings == nullptr || Thick == nullptr || Thin == nullptr)
 	{
 		AddError(TEXT("Baumarten fehlen. Editor schliessen und Tools/CreateAssets.ps1 ausfuehren"));
@@ -696,15 +857,6 @@ bool FSLVegetationGraphsTest::RunTest(const FString& Parameters)
 	{
 		return false;
 	}
-	// Artenzahl nach Modul 015: 8 Bäume, 6 Büsche, 6 Gräser, 4 Bodendecker
-	const TArray<int32> ExpectedCounts = { 8, 6, 6, 4 };
-	const TArray<FSLPlantSpecies> Species = Settings->MakeSpecies();
-	for (int32 Layer = 0; Layer < ExpectedCounts.Num(); ++Layer)
-	{
-		const int32 Count = Species.FilterByPredicate([Layer](const FSLPlantSpecies& Kind) { return static_cast<int32>(Kind.Layer) == Layer; }).Num();
-		TestEqual(FString::Printf(TEXT("Arten in Schicht %d"), Layer), Count, ExpectedCounts[Layer]);
-	}
-
 	for (const ESLPlantSet Set : { ESLPlantSet::Woody, ESLPlantSet::Ground, ESLPlantSet::Street })
 	{
 		const FString Name = FSLVegetationAssets::GetGraphName(Set);

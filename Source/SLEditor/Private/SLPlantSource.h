@@ -51,7 +51,7 @@ private:
 	static uint8 ToByte(double Value01) { return static_cast<uint8>(FMath::RoundToInt32(FMath::Clamp(Value01, 0.0, 1.0) * 255.0)); }
 
 	/** Ein Stamm biegt sich unten kaum und oben am meisten, wie ein eingespannter Stab. */
-	double GetTrunkShare(const FVector& Point) const { return FMath::Square(FMath::Clamp(Point.Z / HeightCm, 0.0, 1.0)); }
+	double GetTrunkShare(const FVector& Point) const { return FMath::Square(FMath::Clamp(Point.Z / SwayTopCm, 0.0, 1.0)); }
 
 	/** Richtung, die um OpenDeg von Axis absteht, gedreht um TurnDeg. */
 	static FVector Spread(const FVector& Axis, double OpenDeg, double TurnDeg);
@@ -115,6 +115,8 @@ private:
 	int32 Seed;
 	FSLPlantDice Dice;
 	double HeightCm;
+	/** Ab hier schwingt der Stamm mit vollem Ausschlag. */
+	double SwayTopCm = 100.0;
 	FSLPlantMesh Mesh;
 
 	/** Vorlagen, aus denen AddTwig stempelt. */

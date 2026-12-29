@@ -26,6 +26,7 @@ FSLPlantSource::FSLPlantSource(const USLPlantShapeTable& Table, const FSLPlantSh
 	BarkSizeCm = Look != nullptr ? Look->TextureSizeM * 100.0 : BarkSizeCm;
 	// Das erste Exemplar hat genau die Höhe aus der Tabelle.
 	HeightCm *= Variant == 0 ? 1.0 : 1.0 + Random(-1.0, 1.0) * InRow.HeightSpread01;
+	SwayTopCm = HeightCm;
 	Leaves = MakeLeaves(/*bFar*/ false);
 	Flowers = MakeFlowers(/*bFar*/ false);
 	if (InRow.IsTree())

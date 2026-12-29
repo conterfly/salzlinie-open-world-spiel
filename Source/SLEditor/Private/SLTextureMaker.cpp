@@ -331,7 +331,8 @@ FSLTextureMaker::FImages FSLTextureMaker::MakeImages(const FSLTextureSetRow& Row
 			const FVector3f Normal = FVector3f((HeightAt(-1, 0) - HeightAt(1, 0)) / TwoTexelsCm, (HeightAt(0, -1) - HeightAt(0, 1)) / TwoTexelsCm, 1.0f).GetSafeNormal();
 			Normals[Index] = FColor(ToByte(Normal.X / 2.0f + 0.5f), ToByte(Normal.Y / 2.0f + 0.5f), ToByte(Normal.Z / 2.0f + 0.5f), 255);
 
-			constexpr float JointOcclusion = 0.5f;
+			// Erst ab 2 mm Tiefe liegt eine Fuge richtig im Schatten. Die Adern eines Blatts sind viel flacher.
+			const float JointOcclusion = 0.5f * FMath::Min(Row.DepthCm / 0.2f, 1.0f);
 			Orms[Index] = FColor(ToByte(1.0f - JointOcclusion * (1.0f - Texel.Top01)), ToByte(1.0f - Row.GlossShade01 * Texel.Noise01), 255, 255);
 		}
 	});

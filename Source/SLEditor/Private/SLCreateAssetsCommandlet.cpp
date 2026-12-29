@@ -9,6 +9,7 @@
 #include "Data/SLVehicleDef.h"
 #include "Debug/SLDebugTeleports.h"
 #include "Engine/Blueprint.h"
+#include "Engine/StaticMesh.h"
 #include "Engine/Texture2D.h"
 #include "Events/SLEventPolicy.h"
 #include "ImageCore.h"
@@ -43,7 +44,9 @@
 #include "SLVehicleAssets.h"
 #include "SLWeatherAssets.h"
 #include "SLWeatherDef.h"
+#include "UObject/GarbageCollection.h"
 #include "UObject/Package.h"
+#include "UObject/UObjectGlobals.h"
 
 USLCreateAssetsCommandlet::USLCreateAssetsCommandlet()
 {
@@ -56,7 +59,7 @@ USLCreateAssetsCommandlet::USLCreateAssetsCommandlet()
 int32 USLCreateAssetsCommandlet::Main(const FString& Params)
 {
 	Created.Reset();
-	ImportedCount = 0;
+	StoredCount = 0;
 	ExistingCount = 0;
 
 	const bool bBuilt = CreateClockSettings() && CreateSaveSettings() && CreateEventPolicy() && CreateTeleports() && CreatePerfAssets() && CreateInput() && CreateDefinitions()
@@ -67,7 +70,7 @@ int32 USLCreateAssetsCommandlet::Main(const FString& Params)
 		UE_LOG(LogSLEditor, Error, TEXT("Assets nicht vollstaendig angelegt"));
 		return 1;
 	}
-	UE_LOG(LogSLEditor, Display, TEXT("Assets neu: %d, schon vorhanden: %d"), Created.Num() + ImportedCount, ExistingCount);
+	UE_LOG(LogSLEditor, Display, TEXT("Assets neu: %d, schon vorhanden: %d"), Created.Num() + StoredCount, ExistingCount);
 	return 0;
 }
 
@@ -164,7 +167,7 @@ bool USLCreateAssetsCommandlet::ImportDefinitions(const FString& SourceFolder, U
 {
 	const FString FileName = FPaths::ProjectDir() / SourceFolder / Class.GetName() + TEXT(".csv");
 	const FSLCsvResult Result = NewObject<USLCsvImporter>()->ImportFile(FileName, Class, Folder, ESLCsvMode::OnlyNew);
-	ImportedCount += Result.CreatedCount;
+	StoredCount += Result.CreatedCount;
 	ExistingCount += Result.SkippedCount;
 	return Result.Errors.IsEmpty();
 }
@@ -210,7 +213,9 @@ bool USLCreateAssetsCommandlet::CreateVegetation()
 	// Erst die Meshes, dann die Arten aus der CSV-Datei, sie verweisen darauf. Die Graphen brauchen beides.
 	const FString Folder = FSLVegetationAssets::GetFolder();
 	const auto Source = [this, &Folder](UClass* Class, const FString& Name, bool& bOutFill) { return FindOrCreate(Folder, Class, Name, bOutFill); };
-	return FSLVegetationAssets::BuildMeshes(Source) && ImportDefinitions(TEXT("SourceData/015_Vegetation"), *USLVegetationDef::StaticClass(), Folder)
+	const auto Store = [this, &Folder](const FString& Name, TFunctionRef<bool(UStaticMesh& Mesh)> Fill) { return StoreMesh(Folder, Name, Fill); };
+	UE_LOG(LogSLEditor, Display, TEXT("Lasse Pflanzen wachsen, das dauert beim ersten Mal 10 bis 30 Minuten"));
+	return FSLVegetationAssets::BuildMeshes(Source, Store) && ImportDefinitions(TEXT("SourceData/015_Vegetation"), *USLVegetationDef::StaticClass(), Folder)
 		&& FSLVegetationAssets::BuildSettings(Source);
 }
 
@@ -352,6 +357,26 @@ UObject* USLCreateAssetsCommandlet::FindOrCreateBlueprint(const FString& Folder,
 		Created.Add(Asset);
 	}
 	return Asset;
+}
+
+bool USLCreateAssetsCommandlet::StoreMesh(const FString& Folder, const FString& Name, TFunctionRef<bool(UStaticMesh& Mesh)> Fill)
+{
+	const FString PackageName = Folder / Name;
+	if (FSLAssetWriter::Exists(PackageName))
+	{
+		++ExistingCount;
+		return true;
+	}
+	UStaticMesh* const Mesh = CastChecked<UStaticMesh>(FSLAssetWriter::Create(PackageName, UStaticMesh::StaticClass()));
+	if (!Fill(*Mesh) || !FSLAssetWriter::Save(*Mesh))
+	{
+		return false;
+	}
+	++StoredCount;
+	// Ab jetzt liegt es auf der Festplatte. Ohne dieses Kennzeichen darf die Engine es wegräumen.
+	Mesh->ClearFlags(RF_Standalone);
+	CollectGarbage(GARBAGE_COLLECTION_KEEPFLAGS);
+	return true;
 }
 
 UObject* USLCreateAssetsCommandlet::LoadExisting(const FString& PackageName, UClass* Class)

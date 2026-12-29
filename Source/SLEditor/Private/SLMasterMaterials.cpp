@@ -16,6 +16,7 @@
 #include "Materials/MaterialExpressionTransformPosition.h"
 #include "Materials/MaterialExpressionVertexColor.h"
 #include "Materials/MaterialExpressionWorldPosition.h"
+#include "SLGameplayTags.h"
 #include "SLLog.h"
 #include "SLMaterialCode.h"
 #include "SLMaterialFunctions.h"
@@ -361,13 +362,43 @@ namespace
 		return Node;
 	}
 
+	/** Trockenheit an einer Stelle, für Boden und Pflanzen gleich gerechnet. */
+	FSLPin AddDryness(FSLMaterialGraph& Graph, const FSLMaterialParts& Parts, FSLPin Position, FSLPin Endurance01)
+	{
+		return Graph.AddCode(TEXT("Duerre"), SLMaterialCode::Dryness, CMOT_Float1,
+		{
+			{ TEXT("Position"), Position }, { TEXT("Drought"), Graph.AddWorldParam(Parts.World, SLWorldParams::Drought) }, { TEXT("Endurance01"), Endurance01 }
+		});
+	}
+
 	void BuildFoliage(FSLMaterialGraph& Graph, const FSLMaterialParts& Parts)
 	{
 		FLook Look;
 		Look.Color = FLinearColor(0.09f, 0.16f, 0.04f);
 		Look.Porosity01 = 0.2f;
 		Look.TextureSizeM = 1.0f;
-		FSurface Surface = AddSurface(Graph, Parts, Look);
+		Graph.SetGroup(SurfaceGroup);
+		const FSLPin UvM = Graph.Add<UMaterialExpressionTextureCoordinate>();
+		const FTextures Textures = AddTextures(Graph, Parts, Graph.Quotient(UvM, Graph.AddScalar(SLMaterialParams::TextureSizeM, Look.TextureSizeM)));
+		const FSLPin Fresh = Graph.AddVector(SLMaterialParams::Color, Look.Color);
+		const FSLPin Second = Graph.AddVector(SLMaterialParams::SecondColor, Look.Color);
+
+		Graph.SetGroup(SpecialGroup);
+		auto* const LeafUv = Graph.Add<UMaterialExpressionTextureCoordinate>();
+		if (LeafUv != nullptr)
+		{
+			// Zweiter Satz aus FSLStaticMeshWriter: Farbton des Blatts und Nummer des Asts.
+			LeafUv->CoordinateIndex = 1;
+		}
+		const FSLPin Pivot = AddPivot(Graph);
+		const FSLPin Tone = Graph.AddCode(TEXT("Eigener Ton"), SLMaterialCode::PlantTone, CMOT_Float2,
+		{
+			{ TEXT("Base"), Pivot }, { TEXT("LeafUv"), LeafUv }, { TEXT("Along01"), Graph.Mask(UvM, TEXT("G")) }
+		});
+		const FSLPin DryColor = Graph.AddVector(SLMaterialParams::DryColor, FLinearColor(0.42f, 0.31f, 0.13f));
+		const FSLPin Dry = Graph.Product(AddDryness(Graph, Parts, Pivot, Graph.Mask(Tone, TEXT("G"))), Graph.AddScalar(SLMaterialParams::DryShare01, 0.0f));
+		FSurface Surface = Combine(Graph, Textures, Graph.Lerp(Graph.Lerp(Fresh, Second, Graph.Mask(Tone, TEXT("R"))), DryColor, Dry), Look);
+		Surface.UvM = UvM;
 		AddWeathering(Graph, Parts, Surface);
 
 		Graph.SetGroup(SpecialGroup);
@@ -375,7 +406,8 @@ namespace
 		if (Slab != nullptr)
 		{
 			Slab->SubSurfaceType = MSS_TwoSidedWrap;
-			Graph.Link(Slab->SSSMFP, AddFreePath(Graph, Graph.AddVector(SLMaterialParams::LeafLight, FLinearColor(0.35f, 0.5f, 0.1f))));
+			// Trockene Blätter lassen gelbes statt grünes Licht durch.
+			Graph.Link(Slab->SSSMFP, AddFreePath(Graph, Graph.Lerp(Graph.AddVector(SLMaterialParams::LeafLight, FLinearColor(0.35f, 0.5f, 0.1f)), DryColor, Dry)));
 		}
 		ConnectSurface(Graph, Slab, Surface);
 		Graph.Connect(Surface.Alpha, MP_OpacityMask);
@@ -391,7 +423,7 @@ namespace
 		});
 		const FSLPin Bend = Graph.AddCode(TEXT("Spuren im Gras"), SLMaterialCode::Bend, CMOT_Float3,
 		{
-			{ TEXT("Position"), Position }, { TEXT("Base"), AddPivot(Graph) },
+			{ TEXT("Position"), Position }, { TEXT("Base"), Pivot },
 			{ TEXT("Tracks"), Graph.AddWorldParam(Parts.World, SLWorldParams::GrassTracks) }, { TEXT("TrackMap"), Graph.AddTextureObject(SLMaterialParams::TrackMap, Parts.Tracks) }
 		});
 		Graph.Connect(Graph.AddSwitch(SLMaterialParams::UseTracks, Graph.Sum(Sway, Bend), Sway), MP_WorldPositionOffset);
@@ -429,8 +461,14 @@ namespace
 			const FLinearColor Color = Row != nullptr ? Row->DustColor : FLinearColor::Gray;
 			// Die dunkelste Stelle der Texturen halbiert die Farbe etwa, das Ergebnis soll über 0,02 bleiben.
 			constexpr float MinTint = 0.04f;
-			const FSLPin Tint = Graph.AddVector(Prefix + SLMaterialParams::Color,
+			FSLPin Tint = Graph.AddVector(Prefix + SLMaterialParams::Color,
 				FLinearColor(FMath::Max(Color.R, MinTint), FMath::Max(Color.G, MinTint), FMath::Max(Color.B, MinTint)));
+			if (Type.Tag == SLTags::Surface_Grass)
+			{
+				// Der Boden unter den Halmen wird mit ihnen gelb, sonst sähe man zwischen trockenem Gras eine grüne Fläche.
+				const FSLPin Dry = AddDryness(Graph, Parts, Graph.Add<UMaterialExpressionWorldPosition>(), Graph.Constant(0.5f));
+				Tint = Graph.Lerp(Tint, Graph.AddVector(Prefix + SLMaterialParams::DryColor, FLinearColor(0.36f, 0.27f, 0.12f)), Dry);
+			}
 			AddLayer(*ColorBlend, Type.Name, Graph.Product(Textures.Color, Tint));
 			AddLayer(*NormalBlend, Type.Name, Textures.Normal);
 			AddLayer(*OrmBlend, Type.Name, Textures.Orm);

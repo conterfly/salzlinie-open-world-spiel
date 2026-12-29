@@ -65,10 +65,10 @@ public:
 	float MaxSlopeDeg = 35.0f;
 
 	/** Über dem Meeresspiegel. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SL|Place", meta = (ClampMin = "-50", ClampMax = "2000", Units = "m"))
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SL|Place", meta = (ClampMin = "-200", ClampMax = "4000", Units = "m"))
 	float MinHeightM = -50.0f;
 
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SL|Place", meta = (ClampMin = "-50", ClampMax = "2000", Units = "m"))
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SL|Place", meta = (ClampMin = "-200", ClampMax = "4000", Units = "m"))
 	float MaxHeightM = 2000.0f;
 
 	/** 0 = trocken, 1 = nass. Sand ist immer trocken. */

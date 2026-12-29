@@ -1,4 +1,4 @@
-// Legt die Inhalte von Modul 015 an: 24 Platzhalter-Pflanzen, ihre Materialien, DA_VegetationSettings und die drei PCG-Graphen.
+// Legt die Inhalte von Modul 015 an: 244 gewachsene Pflanzen aus 45 Arten, ihre Materialien, DA_VegetationSettings und die drei PCG-Graphen.
 
 #pragma once
 
@@ -7,6 +7,7 @@
 #include "Templates/Function.h"
 
 class UPCGGraph;
+class UStaticMesh;
 class USLVegetationDef;
 class USLVegetationSettings;
 
@@ -17,8 +18,14 @@ struct SLEDITOR_API FSLVegetationAssets
 
 	static FString GetFolder() { return TEXT("/Game/SL/World/015_Vegetation"); }
 
+	/**
+	 * Legt ein Mesh mit diesem Asset-Namen an, ruft Fill auf, speichert und gibt den Speicher gleich wieder frei. Gibt es das Mesh schon,
+	 * passiert nichts. Alle Pflanzen zusammen haben 75 Millionen Dreiecke, auf einmal passen sie in keinen Arbeitsspeicher.
+	 */
+	using FMeshStore = TFunctionRef<bool(const FString& Name, TFunctionRef<bool(UStaticMesh& Mesh)> Fill)>;
+
 	/** Meshes und Materialien. Danach kommen die Arten aus der CSV-Datei, sie verweisen darauf. Braucht M_Foliage aus Modul 025. */
-	static bool BuildMeshes(FObjectSource Source);
+	static bool BuildMeshes(FObjectSource Source, FMeshStore Store);
 
 	/** Einstellungen und PCG-Graphen. Braucht die Arten. false mit Log-Fehler, wenn etwas nicht anlegbar ist. */
 	static bool BuildSettings(FObjectSource Source);

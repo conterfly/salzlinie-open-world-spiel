@@ -5,10 +5,12 @@
 
 #include "Commandlets/Commandlet.h"
 #include "CoreMinimal.h"
+#include "Templates/Function.h"
 
 #include "SLCreateAssetsCommandlet.generated.h"
 
 class USLInputConfig;
+class UStaticMesh;
 class UTexture2D;
 
 /** Vorhandene Assets bleiben unverändert, ein zweiter Lauf ergänzt nur fehlende. */
@@ -94,6 +96,9 @@ private:
 	/** Dasselbe für einen Blueprint. */
 	UObject* FindOrCreateBlueprint(const FString& Folder, UClass* ParentClass, const FString& Name);
 
+	/** Legt ein fehlendes Mesh an, speichert es sofort und gibt es wieder frei. Ein vorhandenes zählt es nur mit. */
+	bool StoreMesh(const FString& Folder, const FString& Name, TFunctionRef<bool(UStaticMesh& Mesh)> Fill);
+
 	/** Lädt ein vorhandenes Asset und zählt es mit. */
 	UObject* LoadExisting(const FString& PackageName, UClass* Class);
 
@@ -103,8 +108,8 @@ private:
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UObject>> Created;
 
-	/** Neu und vom CSV-Import schon gespeichert. */
-	int32 ImportedCount = 0;
+	/** Neu und schon gespeichert, vom CSV-Import oder von StoreMesh. */
+	int32 StoredCount = 0;
 
 	int32 ExistingCount = 0;
 };

@@ -94,6 +94,9 @@ Nimm GitHub Desktop, **nicht** den Knopf „Download ZIP“ auf der Webseite. In
 
 So machen wir das, bis alles grün ist.
 
+GitHub Desktop zeigt links viele geänderte Dateien an. Das sind Bäume, Karten und Ähnliches, die dein PC selbst erzeugt hat.
+Dort bitte **nichts** anklicken, vor allem nicht **Commit** oder **Discard**.
+
 ## Schritt 8: Reinschauen (wenn „Bauen“, „Assets anlegen“ und „Karten anlegen“ grün sind)
 
 1. Doppelklick auf **`Salzlinie.uproject`** im Salzlinie-Ordner. Beim ersten Mal dauert es bis zu 30 Minuten, unten rechts zählt

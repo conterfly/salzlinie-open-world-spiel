@@ -39,6 +39,13 @@ void ASLTree::SetSpecies(const USLVegetationDef* InSpecies)
 	Rebuild();
 }
 
+void ASLTree::SetVariant(ESLPlantHabit InHabit, int32 InVariantIndex)
+{
+	Habit = InHabit;
+	VariantIndex = FMath::Max(InVariantIndex, 0);
+	Rebuild();
+}
+
 bool ASLTree::StopsVehicles() const
 {
 	return Species != nullptr && Species->StopsVehicles(USLFoliageInteractionSubsystem::LoadSettings().StopTrunkCm);
@@ -52,7 +59,12 @@ void ASLTree::Rebuild()
 		UE_LOG(LogSLWorld, Warning, TEXT("%s: %s ist kein Baum"), *GetName(), *Species->GetName());
 	}
 	// Synchron ist hier richtig: läuft beim Bauen der Karte, im Spiel ist das Mesh mit dem Actor schon geladen.
-	UStaticMesh* const Mesh = Species != nullptr && Species->Layer == ESLPlantLayer::Tree ? Species->Mesh.LoadSynchronous() : nullptr;
+	UStaticMesh* Mesh = nullptr;
+	if (Species != nullptr && Species->Layer == ESLPlantLayer::Tree && !Species->GetMeshes(Habit).IsEmpty())
+	{
+		const TArray<TSoftObjectPtr<UStaticMesh>>& Meshes = Species->GetMeshes(Habit);
+		Mesh = Meshes[VariantIndex % Meshes.Num()].LoadSynchronous();
+	}
 	const bool bStops = StopsVehicles();
 	// Im laufenden Spiel verweigert die Engine einer festen Komponente ein neues Mesh, deshalb kurz lösen.
 	const auto SetMesh = [](UStaticMeshComponent& Component, UStaticMesh* NewMesh)
