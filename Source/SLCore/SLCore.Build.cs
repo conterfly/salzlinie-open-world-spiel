@@ -17,7 +17,7 @@ public class SLCore : ModuleRules
 		// Öffentlich, weil USLInputComponent und USLKeybindSettings von Enhanced Input erben und FKey in ihren Köpfen steht.
 		PublicDependencyModuleNames.AddRange(new string[] { "EnhancedInput", "InputCore" });
 
-		// Nur für das Vorschaubild im Spielstand (Modul 004).
+		// Für das Vorschaubild im Spielstand (Modul 004), Name und Speicher der Grafikkarte (Modul 030).
 		PrivateDependencyModuleNames.AddRange(new string[] { "RenderCore", "RHI" });
 
 		// Debug-Menü, Leistungsanzeige und Zwischenablage (Modul 007). Im Shipping-Build gibt es sie nicht.

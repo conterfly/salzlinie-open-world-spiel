@@ -30,7 +30,7 @@ Nr | Status | Tests bestanden | GPU ms | CPU ms | VRAM MB | RAM MB | Datum
 026 | ungeprüft | 0/6 | – | – | – | – | –
 027 | ungeprüft | 0/6 | – | – | – | – | –
 028 | ungeprüft | 0/6 | – | – | – | – | –
-030 | offen | 0/6 | – | – | – | – | –
+030 | ungeprüft | 0/6 | – | – | – | – | –
 034 | offen | 0/6 | – | – | – | – | –
 042 | offen | 0/6 | – | – | – | – | –
 051 | offen | 0/6 | – | – | – | – | –
@@ -343,6 +343,15 @@ Datum | Modul | Änderung | betroffene Module
 2026-12-29 | 028 | USLVehicleMovement meldet jedes Rad mit Bodenkontakt an ISLEffects::AddTireMotion, auch im Stand mit durchdrehenden Rädern. USLWetnessSubsystem reicht Fußabdrücke an AddStep weiter | 026, 041, 042, 055
 2026-12-29 | 028 | Neue Befehle `sl.Fx.Play <Name> <Stärke>`, `sl.Fx.Fill <Zahl>` (Messung), `sl.Fx.List` und `sl.Fx.Status` | 008
 2026-12-29 | 028 | SLRender hängt privat von Niagara ab. `Tools/Check.ps1` verlangt zusätzlich SL.Render.028.GpuCost | 001, 009
+2026-12-29 | 030 | USLGraphicsSettings (SLCore) ersetzt die Game User Settings der Engine: `Get`, `GetStep`, `SetStep`, `SetPreset`, `ApplyChanges`, `KeepVideoMode`, `GetPlannedGpuMs`, `GetPlannedMemoryMB`, `IsMemoryTight`, `NeedsRestart`. Eine neue Auflösung ohne `KeepVideoMode` springt nach 15 s zurück | 092, 097, 098
+2026-12-29 | 030 | Ereignis `USLGraphicsSettings::OnApplied()` nach jedem Anwenden. `TryChoices` stellt nur zur Probe um und speichert nichts | 009, 098
+2026-12-29 | 030 | DA_QualityPresets in /Game/SL/Render/030_Grafikeinstellungen: 22 Optionen, 76 Stufen, 3 Messszenen aus drei CSV-Tabellen in SourceData/030_Grafikeinstellungen. Neue Konsolenvariablen für eine Stufe kommen nur dort hinein | alle mit Grafik-Schaltern, 093 bis 100
+2026-12-29 | 030 | Skalierungsstufe 2 ist jetzt „Hoch“ und das Ziel des Projekts, Stufe 3 ist „Ultra“. Config/DefaultScalability.ini ist neu eingestellt. Bisher stand 3 für das Ziel | 001, 010, 013, 021 bis 028
+2026-12-29 | 030 | Messflüge (FSLMeasureFlight) stellen immer Hoch und feste Auflösung ein, sonst regelt die dynamische Auflösung die Messwerte weg | alle Tests mit GpuCost
+2026-12-29 | 030 | USLBenchmark (Weltsubsystem, nur im eigenständigen Spiel) misst beim ersten Start auf einer neuen Grafikkarte 42 s ein. Das Speichern ist so lange gesperrt, danach stimmt die Uhr wieder | 004, 097, 098
+2026-12-29 | 030 | Neue Variable `sl.Fx.Amount` (0,1 bis 2): Menge der Partikel, gesetzt von der Option Effekte | 028
+2026-12-29 | 030 | Neue Befehle `sl.Graphics.Status`, `.Preset`, `.Set`, `.Resolution`, `.Keep`, `.Benchmark` und `.Previews` | 008, 098
+2026-12-29 | 030 | SLCore hängt privat von ApplicationCore ab, SLRender von ImageCore und RHI. `Tools/Check.ps1` verlangt zusätzlich SL.Render.030.TargetFps und SL.Render.030.DynResReact | 001, 009
 
 ## Handarbeit offen
 Modul | Schritt | Stand
@@ -523,6 +532,13 @@ M1 | Wenn dieser Lauf grün ist: `Pruefen.bat -Measure` in einem Terminal starte
 028 | `sl.Weather.Set Thunderstorm`, unter ein Dach und unter eine Brücke stellen: Dort fällt kein Tropfen, draußen springen kleine Kronen vom Asphalt. Nachts leuchtet der Regen unter den Laternen | offen
 028 | `sl.Fx.Fill 200` und `sl.Fx.Status`: Die geschätzten Kosten bleiben unter 0,40 ms, nah bleibt alles, fern verschwindet zuerst | offen
 028 | Tools/Test.ps1 -Filter SL.Render.028 ausführen (macht auch `Pruefen.bat`), danach Tools/Test.ps1 -Filter SL.Render.028.GpuCost -Game. Protokolle und Saved/Messwerte/028_Partikel mitschicken | offen
+030 | Project Settings > Engine > General Settings: Game User Settings Class steht auf SLGraphicsSettings (kommt aus der ini, nur nachsehen) | offen
+030 | Play > Standalone Game: Beim ersten Start misst sich das Spiel 42 s ein. Ergebnis aus dem Log mitschicken (`Einmessung fertig`), dazu `stat unit` und `stat gpu` | offen
+030 | `sl.Graphics.Preset Low`, `Medium`, `High` und `Ultra` am selben Platz vergleichen, je ein Bild schicken | offen
+030 | An einen schönen Platz mit Straße, Pflanzen und Fenstern stellen, `sl.Graphics.Previews` eingeben, gut 2 min nichts anfassen. Danach Editor schließen und Tools/CreateAssets.ps1 starten: Damit bekommt jede Option ihr Vorschaubild | offen
+030 | Im Fenster `sl.Graphics.Resolution 1280 720` eingeben und nichts tun: Nach 15 s ist die alte Größe wieder da. Mit `sl.Graphics.Keep` bleibt die neue | offen
+030 | Bei Regen schnell fahren und auf Schlieren hinter den Tropfen achten. Vollbild auch auf dem zweiten Monitor probieren | offen
+030 | Tools/Test.ps1 -Filter SL.Render.030 ausführen (macht auch `Pruefen.bat`), danach Tools/Test.ps1 -Filter SL.Render.030.TargetFps -Game und SL.Render.030.DynResReact -Game. Protokolle und Saved/Messwerte/030_Grafikeinstellungen mitschicken | offen
 
 ## Offene Punkte
 Nr | [PRÜFEN] oder Fehler | Modul | Entscheidung
@@ -849,8 +865,21 @@ Nr | [PRÜFEN] oder Fehler | Modul | Entscheidung
 320 | Rauch und Feuer sind flache Bilder, die zur Kamera schauen. Im Rauch zu stehen sieht nur nach dünnem Dunst aus | 028 | Große Wolken als Volumen kommen bei Bedarf mit den Explosionen in 070
 321 | Feuer breitet sich nicht aus und tut nicht weh | 028, 035, 062 | 028 liefert nur das Bild. Austrocknen des Grases rund ums Feuer weiter in Punkt 285
 322 | Tests, die über die Vorgabe hinausgehen: SL.Render.028.Catalog, Tires, Flight, Clock und SmokeFlow | 028 | Prüfen Katalog, Reifen, Flugbahnen, den Umlauf der Uhr und die Strömung
+323 | Alle Kosten in den Tabellen (ms und MB je Stufe) sind Schätzungen für das Zielsystem bei 1440p | 030 | Mit SL.Render.030.TargetFps eichen, dann die CSV anpassen
+324 | Die dynamische Auflösung läuft von 60 bis 100 % der gewählten Hochrechnung, nicht der vollen Auflösung | 030 | Annahme. Sonst müsste TSR im schlimmsten Fall aus einem Fünftel der Bildpunkte rechnen
+325 | Neu starten muss man nur nach einer Änderung der Geometrie (Nanite-Speicher). Erlaubt waren drei Optionen | 030 | –
+326 | Die Einmessung bewertet die Zeit der Grafikkarte. Bremst der Prozessor, steht das im Log, die Stufe bleibt | 030 | Eine niedrigere Stufe hülfe dann nicht
+327 | Die Trefferquote der Einmessung (95 %) ist mit 2.000 ausgedachten Rechnern geprüft, nicht mit echten | 030 | Mehr geht ohne mehrere Rechner nicht
+328 | Ultra plant bei 1440p mehr Speicher ein, als eine Karte mit 12 GB frei hat. Die Einmessung stellt dann eine Option zurück und die Stufe heißt „Eigene“ | 030, 098 | Absicht
+329 | [PRÜFEN] `r.AllowHDR`, `[SystemSettings]` in DefaultEngine.ini, das Laden von DA_QualityPresets schon beim Start der Engine und `FImageUtils::SaveImageByExtension` | 030 | Erster Build und erster Start zeigen es
+330 | [PRÜFEN] Die Reaktion der dynamischen Auflösung unter 0,25 s ist aus dem Verhalten der Engine hergeleitet (rund 5 Bilder) | 030 | Mit SL.Render.030.DynResReact messen
+331 | DLSS, FSR und XeSS sind nicht dabei, die Hochrechnung macht TSR | 030 | Als weitere Stufen in SLGraphicsStep.csv nachrüstbar, sobald ein Plugin da ist
+332 | Regler für Kamera (`sl.Camera.*`) und weniger Lichtblitze stehen noch in keiner Tabelle | 029, 098 | Gehören in das Menü für Komfort, nicht zur Grafik
+333 | Standard sind 60 Bilder pro Sekunde als Grenze | 030 | Annahme, ruhigeres Bild und leiserer Rechner. 120 und ohne Grenze sind wählbar
+334 | Laptops mit zwei Grafikkarten: Das Spiel zeigt den Namen der benutzten Karte und misst bei einer anderen neu ein. Umschalten geht nur in Windows | 030, 098 | –
+335 | Tests, die über die Vorgabe hinausgehen: SL.Render.030.BenchmarkPick, MemoryFit und DynResSetup | 030 | Prüfen Trefferquote, Speicherplanung und Regelwerte
 
 ## Nächster Schritt
-Module laufen ohne „weiter“ durch (Punkt 185). Geschrieben sind aus M2 004, 005, 007, 008, 010, 011, 015, 022, 023, 026, 027 und 028, weiter mit 030.
+Module laufen ohne „weiter“ durch (Punkt 185). Geschrieben sind aus M2 004, 005, 007, 008, 010, 011, 015, 022, 023, 026, 027, 028 und 030, weiter mit 034.
 
 Auf dem Rechner mit Unreal `Pruefen.bat` starten (baut, legt Assets und Karten an, testet) und das ZIP aus Saved/Protokolle schicken. Fehler daraus kommen zuerst.

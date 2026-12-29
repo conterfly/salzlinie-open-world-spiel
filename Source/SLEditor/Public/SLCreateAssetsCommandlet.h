@@ -73,6 +73,9 @@ private:
 	bool CreateNightLight();
 	bool CreateFx();
 
+	/** Modul 030: DA_QualityPresets und die Vorschaubilder, die es schon gibt. */
+	bool CreateGraphics();
+
 	/** Modul 029: DA_CameraSettings und je Modus ein DA_CameraMode_<Name>. */
 	bool CreateCamera();
 
@@ -94,8 +97,8 @@ private:
 	/** Weist jeder Gamepad- und Maustaste ihr Symbol zu. */
 	bool CreateKeyIcons(USLInputConfig& Config, const FString& Folder);
 
-	/** Baut aus SourceArt/003_Eingabe/<Name>.png eine Textur. */
-	UTexture2D* FindOrCreateIcon(const FString& Folder, const FString& Name);
+	/** Baut aus einer PNG-Datei eine Textur für die Oberfläche. */
+	UTexture2D* FindOrCreateIcon(const FString& Folder, const FString& Name, const FString& FileName);
 
 	/** Lädt das Asset oder legt es neu an. bOutIsNew sagt, ob es noch befüllt werden muss. */
 	UObject* FindOrCreate(const FString& Folder, UClass* Class, const FString& Name, bool& bOutIsNew);

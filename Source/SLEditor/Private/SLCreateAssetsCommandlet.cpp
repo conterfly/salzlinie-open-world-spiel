@@ -12,6 +12,7 @@
 #include "Engine/StaticMesh.h"
 #include "Engine/Texture2D.h"
 #include "Events/SLEventPolicy.h"
+#include "Graphics/SLQualityPresets.h"
 #include "ImageCore.h"
 #include "ImageUtils.h"
 #include "Input/SLInputConfig.h"
@@ -29,6 +30,7 @@
 #include "SLCsvImporter.h"
 #include "SLFxAssets.h"
 #include "SLFxDef.h"
+#include "SLGraphicsAssets.h"
 #include "SLLightAssets.h"
 #include "SLLightDef.h"
 #include "SLLog.h"
@@ -69,7 +71,7 @@ int32 USLCreateAssetsCommandlet::Main(const FString& Params)
 
 	const bool bBuilt = CreateClockSettings() && CreateSaveSettings() && CreateEventPolicy() && CreateTeleports() && CreatePerfAssets() && CreateInput() && CreateDefinitions()
 		&& CreateTerrain() && CreateMaterials() && CreateBuildings() && CreateRoads() && CreateVegetation() && CreateSky() && CreateWeather() && CreateLight() && CreateWetness()
-		&& CreateNightLight() && CreateFx()
+		&& CreateNightLight() && CreateFx() && CreateGraphics()
 		&& CreateCamera() && CreateCharacter() && CreateVehicle() && CreateSeats() && CreatePartition();
 	if (!bBuilt || !SaveCreated())
 	{
@@ -274,6 +276,30 @@ bool USLCreateAssetsCommandlet::CreateFx()
 		});
 }
 
+bool USLCreateAssetsCommandlet::CreateGraphics()
+{
+	const FString Folder = FSLGraphicsAssets::GetFolder();
+	const bool bBuilt = FSLGraphicsAssets::Build([this, &Folder](UClass* Class, const FString& Name, bool& bOutFill)
+	{
+		return FindOrCreate(Folder, Class, Name, bOutFill);
+	});
+	const USLQualityPresets* const Presets = bBuilt ? FSLGraphicsAssets::LoadPresets() : nullptr;
+	if (Presets == nullptr)
+	{
+		return false;
+	}
+	for (const FSLGraphicsOption& Option : Presets->Options)
+	{
+		// Die Bilder entstehen erst im laufenden Spiel mit sl.Graphics.Previews.
+		const FString FileName = FSLGraphicsAssets::GetSourceFolder() / TEXT("Vorschau") / Option.Id.ToString() + TEXT(".png");
+		if (FPaths::FileExists(FileName) && FindOrCreateIcon(Folder, FSLGraphicsOption::GetPreviewName(Option.Id), FileName) == nullptr)
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
 bool USLCreateAssetsCommandlet::CreateCamera()
 {
 	return FSLCameraAssets::Build([this](UClass* Class, const FString& Name, bool& bOutFill)
@@ -314,7 +340,8 @@ bool USLCreateAssetsCommandlet::CreatePartition()
 
 bool USLCreateAssetsCommandlet::CreateKeyIcons(USLInputConfig& Config, const FString& Folder)
 {
-	Config.KeyCapIcon = FindOrCreateIcon(Folder, TEXT("T_Key_Cap"));
+	const FString SourceFolder = FPaths::ProjectDir() / TEXT("SourceArt/003_Eingabe");
+	Config.KeyCapIcon = FindOrCreateIcon(Folder, TEXT("T_Key_Cap"), SourceFolder / TEXT("T_Key_Cap.png"));
 	bool bOk = !Config.KeyCapIcon.IsNull();
 	for (const FSLDefaultKey& Default : FSLInputDefaults::GetKeys())
 	{
@@ -324,7 +351,8 @@ bool USLCreateAssetsCommandlet::CreateKeyIcons(USLInputConfig& Config, const FSt
 		{
 			continue;
 		}
-		UTexture2D* const Icon = FindOrCreateIcon(Folder, TEXT("T_Key_") + Key.ToString());
+		const FString Name = TEXT("T_Key_") + Key.ToString();
+		UTexture2D* const Icon = FindOrCreateIcon(Folder, Name, SourceFolder / Name + TEXT(".png"));
 		if (Icon != nullptr)
 		{
 			Config.KeyIcons.Add(Key, Icon);
@@ -334,9 +362,8 @@ bool USLCreateAssetsCommandlet::CreateKeyIcons(USLInputConfig& Config, const FSt
 	return bOk;
 }
 
-UTexture2D* USLCreateAssetsCommandlet::FindOrCreateIcon(const FString& Folder, const FString& Name)
+UTexture2D* USLCreateAssetsCommandlet::FindOrCreateIcon(const FString& Folder, const FString& Name, const FString& FileName)
 {
-	const FString FileName = FPaths::ProjectDir() / TEXT("SourceArt/003_Eingabe") / Name + TEXT(".png");
 	FImage Image;
 	// [PRÜFEN] FImageUtils::LoadImage und FTextureSource::Init(FImageView) in 5.9
 	if (!FImageUtils::LoadImage(*FileName, Image))

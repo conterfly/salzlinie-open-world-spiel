@@ -168,10 +168,11 @@ namespace SLDebugTests
 		return Files;
 	}
 
-	/** Schalter für Spieler, sie gehören ins Optionsmenü (Modul 098) und bleiben im Shipping-Build. */
+	/** Schalter für Spieler, sie gehören ins Optionsmenü (Module 030 und 098) und bleiben im Shipping-Build. */
 	const TCHAR* const PlayerOptions[] = {
 		TEXT("sl.Camera.MotionBlur"), TEXT("sl.Camera.Vignette"), TEXT("sl.Camera.Roll"), TEXT("sl.Camera.SpeedFov"), TEXT("sl.Camera.SmoothExposure"),
-		TEXT("sl.Camera.Shake"), TEXT("sl.Camera.MouseSensitivity"), TEXT("sl.Camera.StickSensitivity"), TEXT("sl.Camera.InvertY")
+		TEXT("sl.Camera.Shake"), TEXT("sl.Camera.MouseSensitivity"), TEXT("sl.Camera.StickSensitivity"), TEXT("sl.Camera.InvertY"),
+		TEXT("sl.Fx.Amount")
 	};
 
 	bool IsPlayerOption(const FString& Name)

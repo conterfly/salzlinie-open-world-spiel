@@ -1,0 +1,23 @@
+﻿Id;DisplayName;Help;Group;Kind;DefaultStep;PresetSteps;PixelShare01;bScreenPixels
+WindowMode;Anzeigemodus;Randlos füllt den ganzen Schirm und lässt dich schnell zu anderen Programmen wechseln. Vollbild gehört nur dem Spiel und erlaubt eine andere Auflösung.;Display;WindowMode;Borderless;;0;false
+Resolution;Auflösung;Zahl der Bildpunkte auf dem Schirm. Am schärfsten ist die Auflösung deines Monitors.;Display;Resolution;;;0;false
+VSync;Vertikale Synchronisation;Verhindert zerrissene Bilder. Das Spiel reagiert dafür etwas später auf die Eingabe.;Display;VSync;Off;;0;false
+FrameLimit;Bilder pro Sekunde;Höchstzahl der Bilder. Eine Grenze hält die Grafikkarte kühl und leise.;Display;FrameLimit;Fps60;;0;false
+RenderScale;Hochrechnung;Das Spiel zeichnet ein kleineres Bild und rechnet es auf deinen Schirm hoch. Kleiner ist schneller, größer zeigt mehr Einzelheiten.;Display;RenderScale;Quality;;0;false
+DynamicResolution;Dynamische Auflösung;Wird es eng, zeichnet das Spiel für einen Moment weniger Bildpunkte, damit es flüssig bleibt.;Display;DynamicResolution;On;;0;false
+Sharpness;Schärfe;Hebt feine Kanten nach dem Hochrechnen hervor. Zu viel davon wirkt unnatürlich.;Display;Variables;Low;;1;true
+Hdr;HDR;Hellere Lichter und tiefere Schatten. Braucht einen HDR-Monitor, auf dem HDR in Windows eingeschaltet ist.;Display;Hdr;Off;;0;false
+AntiAliasing;Kantenglättung;Glättet Treppen an Kanten und hält feine Dinge wie Zäune und Gras ruhig, wenn du dich bewegst.;Quality;Variables;High;Low|Medium|High|Ultra;0,9;true
+Textures;Texturen;Schärfe der Oberflächen aus der Nähe. Kostet kaum Zeit, aber viel Speicher auf der Grafikkarte.;Quality;Variables;High;Low|Medium|High|Ultra;0,5;false
+Geometry;Geometrie;Feinheit der Formen, von der Bordsteinkante bis zur Baumrinde. Der Speicher dafür gilt erst nach einem Neustart.;Quality;Variables;High;Low|Medium|High|Ultra;0,6;false
+Shadows;Schatten;Schärfe und weiche Ränder aller Schatten, auch von Lampen und Scheinwerfern.;Quality;Variables;High;Low|Medium|High|Ultra;0,7;false
+Lighting;Licht im Raum;Licht, das von Wänden und Boden zurückgeworfen wird. Macht Zimmer, Gassen und Unterführungen glaubwürdig.;Quality;Variables;High;Low|Medium|High|Ultra;0,85;false
+Reflections;Spiegelungen;Spiegelungen in Pfützen, Autolack und Scheiben.;Quality;Variables;High;Low|Medium|High|Ultra;0,9;false
+RayTracing;Raytracing;Licht und Spiegelungen treffen die echten Formen, auch hinter dir. Braucht eine Grafikkarte mit Raytracing.;Quality;Variables;On;Off|Off|On|On;0,5;false
+Fog;Nebel und Lichtstrahlen;Lichtkegel von Laternen und Scheinwerfern in Dunst, Nebel und Regen.;Quality;Variables;High;Off|Medium|High|Ultra;0,8;false
+Clouds;Wolken;Tiefe und feine Ränder der Wolken, durch die du auch fliegen kannst.;Quality;Variables;High;Low|Medium|High|Ultra;0,9;false
+Vegetation;Pflanzen;Dichte und Reichweite von Gras, Büschen und Blumen.;Quality;Variables;High;Low|Medium|High|Ultra;0,6;false
+ViewDistance;Sichtweite;Wie weit Autos, Menschen und kleine Dinge zu sehen sind.;Quality;Variables;High;Low|Medium|High|Ultra;0,3;false
+Effects;Effekte;Menge von Rauch, Staub, Funken und Spritzwasser.;Quality;Variables;High;Low|Medium|High|Ultra;0,9;false
+Hair;Haare und Haut;Einzelne Haarsträhnen und das Licht in Haaren und auf der Haut.;Quality;Variables;High;Low|Medium|High|Ultra;0,8;false
+PostProcess;Nachbearbeitung;Leuchtende Lichter, Tiefenunschärfe und Bewegungsunschärfe.;Quality;Variables;High;Low|Medium|High|Ultra;1;true

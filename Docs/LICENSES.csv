@@ -15,3 +15,4 @@ Lichtprofile SourceData/027_Nachtlicht/IES (StreetLED, Sodium, Shop, Headlight, 
 Leuchten aus Modul 027 (SM_StreetLamp, SM_StreetLamp_Glass, je auch _Sodium, SM_ShopLamp, SM_NeonFrame, SM_FarLight, M_FarLight);eigene Erstellung, per Code erzeugt (FSLLampShapes, FSLFarLightMaterial);Projekteigentum;–;2026-12-29
 Rauch und Feuer aus Modul 028 (T_FxSmoke, T_FxFire);eigene Erstellung, mit eigener Strömungsrechnung erzeugt (FSLSmokeSolver, FSLSmokeBook);Projekteigentum;–;2026-12-29
 Partikel aus Modul 028 (SM_Fx_8, SM_Fx_32, SM_Fx_128, SM_RainSplash, M_Fx*, M_RainSplash);eigene Erstellung, per Code erzeugt (FSLFxAssets, FSLFxMaterials);Projekteigentum;–;2026-12-29
+Vorschaubilder des Grafikmenüs aus Modul 030 (T_Preview_*);eigene Bilder aus dem Spiel, entstehen erst mit sl.Graphics.Previews;Projekteigentum;–;2026-12-29

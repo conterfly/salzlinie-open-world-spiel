@@ -52,7 +52,8 @@ namespace SLMaterialGpuTests
 			{
 				return;
 			}
-			Test.AddInfo(FString::Printf(TEXT("Pool %.0f MB, gebraucht %.0f MB, ueber Budget %.0f MB, laengste Unschaerfe %.2f s in %d Bildern"), PoolMB, RequiredMB, OverBudgetMB, BlurSec, FrameCount));
+			Test.AddInfo(FString::Printf(TEXT("Pool %.0f MB, gebraucht %.0f MB, ueber Budget %.0f MB, laengste Unschaerfe %.2f s in %d Bildern"),
+				PoolMB, RequiredMB, OverBudgetMB, BlurSec, FrameCount));
 			Test.TestTrue(TEXT("Der Pool ist hoechstens 2.300 MB gross"), PoolMB > 0.0 && PoolMB <= MaxPoolMB);
 			Test.TestTrue(TEXT("Die Karte braucht hoechstens 2.300 MB"), RequiredMB > 0.0 && RequiredMB <= MaxPoolMB);
 			Test.TestTrue(TEXT("Nie ueber Budget"), OverBudgetMB <= 0.0);
@@ -82,7 +83,7 @@ bool FSLTexturePoolTest::RunTest(const FString& Parameters)
 	Plan.TimesOfDay = { { TEXT("Mittag"), 12.0 } };
 	// [PRÜFEN] Namen der GPU-Spalten für Materialien in 5.9, deshalb nur als Warnung.
 	Plan.Budgets = { { TEXT("BasePass"), TEXT("Materialien"), MaxMaterialMs, false } };
-	Plan.Commands = { TEXT("sg.TextureQuality 3") };
+	Plan.Commands = { TEXT("sg.TextureQuality 2") };
 	Plan.OnFrame = [Stats](double Now) { Stats->Update(Now); };
 	const TSharedRef<FSLMeasureFlight> Flight = MakeShared<FSLMeasureFlight>(*this, MoveTemp(Plan));
 	ADD_LATENT_AUTOMATION_COMMAND(FFunctionLatentCommand([this, Flight, Stats]()

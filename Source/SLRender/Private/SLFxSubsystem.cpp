@@ -7,6 +7,7 @@
 #include "Engine/HitResult.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
+#include "HAL/IConsoleManager.h"
 #include "Interfaces/SLGroundTracks.h"
 #include "Interfaces/SLSurfaceQuery.h"
 #include "Interfaces/SLWeather.h"
@@ -36,6 +37,9 @@ namespace
 
 	/** Boden, der so steil ist, gilt als Wand. Darunter wird der echte Boden gesucht. */
 	constexpr double WallNormalZ = 0.5;
+
+	/** Stellt die Option Effekte aus DA_QualityPresets (Modul 030). */
+	TAutoConsoleVariable<float> CVarAmount(TEXT("sl.Fx.Amount"), 1.0f, TEXT("Menge der Teilchen, 0.1 bis 2, 1 = Grundeinstellung"));
 
 	/** Weit unter der Quelle: Hier prallt nichts mehr auf. */
 	constexpr double NoGroundCm = 100000.0;
@@ -385,6 +389,7 @@ bool USLFxSubsystem::Show(FEffect& Effect)
 		return false;
 	}
 	const FLinearColor GroundColor = Def.GroundColor01 > 0.0f ? GetGroundColor(Effect.Place) : FLinearColor::White;
+	const float ChosenAmount = FMath::Clamp(CVarAmount.GetValueOnGameThread(), 0.1f, 2.0f);
 	for (int32 Index = 0; Index < Def.Parts.Num(); ++Index)
 	{
 		const FSLFxPart* const Part = Settings->FindPart(Def.Parts[Index]);
@@ -394,7 +399,7 @@ bool USLFxSubsystem::Show(FEffect& Effect)
 		}
 		// Der Rest entscheidet mit dem Zufall. So wird auch aus einer Wolke manchmal keine.
 		constexpr float LeastShare = 0.35f;
-		const double Wanted = Def.ParticleCount[Index] * FMath::Lerp(LeastShare, 1.0f, Effect.Strength01) * Budget->GetAmount01();
+		const double Wanted = Def.ParticleCount[Index] * FMath::Lerp(LeastShare, 1.0f, Effect.Strength01) * Budget->GetAmount01() * ChosenAmount;
 		const int32 Largest = USLFxBurstComponent::QuadCounts[UE_ARRAY_COUNT(USLFxBurstComponent::QuadCounts) - 1];
 		const int32 Count = FMath::Clamp(FMath::FloorToInt32(Wanted + Random.GetFraction()), 0, Largest);
 		if (Count == 0)

@@ -8,6 +8,8 @@
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/PlayerController.h"
+#include "Graphics/SLGraphicsSettings.h"
+#include "Graphics/SLQualityPresets.h"
 #include "HAL/PlatformTime.h"
 #include "Interfaces/SLWeather.h"
 #include "Misc/AutomationTest.h"
@@ -145,8 +147,15 @@ bool FSLMeasureFlight::Start()
 	}
 	Player->SetViewTarget(Camera.Get());
 
-	// TSR Quality rechnet mit zwei Dritteln der Auflösung.
-	for (const TCHAR* const Command : { TEXT("t.MaxFPS 0"), TEXT("r.VSync 0"), TEXT("r.ScreenPercentage 66.7"), TEXT("r.GPUCsvStatsEnabled 1") })
+	if (USLGraphicsSettings* const Settings = USLGraphicsSettings::Get())
+	{
+		// Alle Budgets gelten für die Stufe Hoch, egal was auf diesem Rechner eingestellt ist.
+		TMap<FName, FName> Choices = Settings->GetChoices();
+		Settings->GetCatalog().SetPreset(ESLGraphicsPreset::High, Choices);
+		Settings->TryChoices(Choices);
+	}
+	// TSR Quality rechnet mit zwei Dritteln der Auflösung. Die dynamische Auflösung würde jede Überschreitung verstecken.
+	for (const TCHAR* const Command : { TEXT("r.DynamicRes.OperationMode 0"), TEXT("t.MaxFPS 0"), TEXT("r.VSync 0"), TEXT("r.ScreenPercentage 66.7"), TEXT("r.GPUCsvStatsEnabled 1") })
 	{
 		GEngine->Exec(World, Command);
 	}
