@@ -1,13 +1,13 @@
 # Wünsche und Entscheidungen
 
 Was nach dem Plan in `Docs/SALZLINIE.md` dazugekommen ist. Der Plan selbst bleibt unverändert.
-Widerspricht er dieser Datei, gilt diese Datei. Stand: 28.12.2026
+Widerspricht er dieser Datei, gilt diese Datei. Stand: 29.12.2026
 
 ## Entschieden
 
 - Die Karte wird 200 km² groß statt 150 km², also 20 x 10 km statt 15 x 10 km.
 - Vorbild ist eine Mischung aus Kalifornien und Florida: Küstenmetropolen, Wüste, rote Schluchten, hohe Berge, Sümpfe, tropische Inseln.
-  Städte und Orte haben eigene Namen und sind nur angelehnt, nichts wird nachgebaut.
+  Städte und Landschaften heißen wie die echten, Straßen und Gebäude sind selbst entworfen, siehe „Namen“.
 - Jede Pflanze ist ein eigenes, einzeln gewachsenes 3D-Modell oder sieht an ihrem Platz einmalig aus.
 - Fertige Modelle kommen nur in bester Qualität ins Spiel. Low Poly, Comic-Stil und Ähnliches sind ausgeschlossen, siehe `Docs/FAB_LISTE.md`.
 - Gebaut wird zuerst ein Viertel mit voller Tiefe, danach die Fläche. Das ist ein Vorschlag, dem noch niemand widersprochen hat.
@@ -27,6 +27,35 @@ Sümpfe | 14 | 18 | Mangroven, Sumpfzypressen, Sägegras
 Inseln | 8 | 10 | Tropische Inselkette mit Brücken
 Meer | 34 | 36 | Korallenriffe, Algenwald, Steilwand
 **Summe** | **150** | **200** |
+
+## Namen
+
+Die Metropolen und Landschaften bekommen echte Ortsnamen statt der erfundenen aus dem Plan. Im Code bleiben die alten IDs, geändert wird nur, was der Spieler liest.
+
+Bisher | Neu
+--- | ---
+Port Halden | Los Angeles
+Nordkai | San Francisco
+Monte Brasa | Las Vegas
+Wüste | Mojave
+Canyon | Grand Canyon
+Gebirge | Sierra Nevada
+Sümpfe | Everglades
+Inseln | Florida Keys
+
+- Frei erfunden bleiben Firmen, Marken, Vereine, Behörden, Wappen und Personen. Geschützte Wahrzeichen und Logos werden nicht nachgebaut.
+- Namen und Karten aus anderen Spielen werden nicht benutzt.
+- Ob Miami als vierte Metropole dazukommt, ist noch offen.
+- Vor einem Verkauf prüft ein Anwalt die Namen.
+
+## Berge, Schnee und Bergsport
+
+- Die Berge sollen richtig schön sein: hohe Gipfel, Grate, Felswände, Bergseen, Wald bis zur Baumgrenze, darüber Fels und Schnee.
+- Schnee ist tief und echt. Wer geht, sinkt je nach Schnee und Gewicht ein und wird langsamer. Die Spur bleibt, bis neuer Schnee oder Wind sie füllt.
+- Arten von Schnee: Pulver, fester Schnee, Matsch, Eis und gewalzte Piste. Sonne und Wärme tauen ihn, nachts friert er wieder.
+- Schnee liegt auf Ästen, Dächern und Autos, rutscht ab und stiebt auf. An steilen Hängen können Lawinen abgehen.
+- Ski und Snowboard: Schwünge, Kanten, Tempo, Sprünge, Stürze, Spuren im Schnee. Dazu ein Skigebiet mit Pisten, Lift, Verleih und Hütte, und freies Gelände.
+- Bergsport: Wandern, Klettern mit Seil und Haken, Eisklettern, Abseilen, Schneeschuhe, Schlitten. Kälte und dünne Luft kosten Ausdauer.
 
 ## Pflanzen und Spuren
 
@@ -91,6 +120,10 @@ Reifenrauch und Reifenspuren | 026, 028
 Eigenes Leben der Bewohner | 051, 052, 053, 054, 057
 Begehbare, eigene Wohnungen | 014, 052, 080
 Getränke, Läden, Handy | 079, 096
+Schnee, Einsinken, Berge, Lawinen | 016 (Schneedecke statt höchstens 60 cm auch tiefer, Verwehungen), 023, 026
+Ski, Snowboard, Skigebiet | 084, Bewegung aus 031 und 034
+Klettern, Eis, Seil | 032
+Echte Ortsnamen | 006, 012, 097
 Einmalige Fahrzeuge | 042, 048, 049
 Verkehrsflughafen | 012, 046
 Ball, Dinge mit echter Physik | 020, 084
