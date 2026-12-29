@@ -1,0 +1,9 @@
+﻿Type;WetFrictionFactor
+SL.Surface.Asphalt;0,69
+SL.Surface.Concrete;0,75
+SL.Surface.Cobble;0,65
+SL.Surface.Gravel;0,9
+SL.Surface.Grass;0,6
+SL.Surface.Dirt;0,6
+SL.Surface.Sand;1,05
+SL.Surface.Mud;0,7

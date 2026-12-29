@@ -776,15 +776,15 @@ bool FSLGrassRecoverTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("5 m neben dem Auto steht es"), Grass->GetBend01(Car + FVector(0.0, 500.0, 0.0)), 0.0);
 
 	// Wandert die Kamera, bleiben Spuren an ihrem Ort, und Neues ist unberührt.
-	FSLGrassTracks Tracks(4000.0, RecoverSec);
+	FSLTrackMap Tracks(4000.0, RecoverSec);
 	Tracks.MoveTo(FVector2D(0.0, 0.0));
 	Tracks.Press(FVector2D(1900.0, 0.0), RadiusCm, 10.0);
 	Tracks.MoveTo(FVector2D(1500.0, 300.0));
-	TestTrue(TEXT("Spur bleibt liegen"), Tracks.GetBend01(FVector2D(1900.0, 0.0), 10.0) > 0.95);
-	TestEqual(TEXT("Neues Gras steht"), Tracks.GetBend01(FVector2D(3400.0, 300.0), 10.0), 0.0);
+	TestTrue(TEXT("Spur bleibt liegen"), Tracks.GetShare01(FVector2D(1900.0, 0.0), 10.0) > 0.95);
+	TestEqual(TEXT("Neues Gras steht"), Tracks.GetShare01(FVector2D(3400.0, 300.0), 10.0), 0.0);
 	Tracks.MoveTo(FVector2D(90000.0, 0.0));
 	Tracks.MoveTo(FVector2D(1500.0, 300.0));
-	TestEqual(TEXT("Nach einer weiten Reise ist die Spur weg"), Tracks.GetBend01(FVector2D(1900.0, 0.0), 10.0), 0.0);
+	TestEqual(TEXT("Nach einer weiten Reise ist die Spur weg"), Tracks.GetShare01(FVector2D(1900.0, 0.0), 10.0), 0.0);
 	return true;
 }
 

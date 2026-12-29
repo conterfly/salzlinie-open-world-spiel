@@ -56,6 +56,7 @@ namespace
 		// Erst nach AddWeathering
 		FSLPin Dirt;
 		FSLPin Wetness;
+		FSLPin Open;
 	};
 
 	struct FTextures
@@ -133,6 +134,20 @@ namespace
 		Surface.Color = Graph.GetOutput(Call, SLMaterialParams::BaseColor);
 		Surface.Roughness = Graph.GetOutput(Call, SLFunctionPins::Roughness);
 		Surface.Wetness = Graph.GetOutput(Call, SLFunctionPins::Wetness);
+		Surface.Open = Graph.GetOutput(Call, SLFunctionPins::Open);
+	}
+
+	/** Pfützen liegen über allem anderen. Braucht AddWetness davor. */
+	void AddPuddle(FSLMaterialGraph& Graph, const FSLMaterialParts& Parts, FSurface& Surface)
+	{
+		UMaterialExpressionMaterialFunctionCall* const Call = Graph.AddCall(Parts.Puddle,
+		{
+			{ SLMaterialParams::BaseColor, Surface.Color }, { SLMaterialParams::Normal, Surface.Normal },
+			{ SLFunctionPins::Roughness, Surface.Roughness }, { SLFunctionPins::Open, Surface.Open }
+		});
+		Surface.Color = Graph.GetOutput(Call, SLMaterialParams::BaseColor);
+		Surface.Normal = Graph.GetOutput(Call, SLMaterialParams::Normal);
+		Surface.Roughness = Graph.GetOutput(Call, SLFunctionPins::Roughness);
 	}
 
 	/** Erst Alter und Schmutz, dann Nässe: Regen macht auch den Schmutz nass. */
@@ -233,6 +248,7 @@ namespace
 		FSurface Surface = Combine(Graph, Textures, Tint, Look);
 		Surface.UvM = UvM;
 		AddWeathering(Graph, Parts, Surface);
+		AddPuddle(Graph, Parts, Surface);
 		ConnectSurface(Graph, AddSlab(Graph, Surface), Surface);
 	}
 
@@ -484,6 +500,7 @@ namespace
 		Surface.Porosity01 = Graph.AddScalar(SLMaterialParams::Porosity01, 1.0f);
 		// Schmutz ist beim Boden eine eigene Ebene, deshalb nur Nässe.
 		AddWetness(Graph, Parts, Surface);
+		AddPuddle(Graph, Parts, Surface);
 		ConnectSurface(Graph, AddSlab(Graph, Surface), Surface);
 	}
 

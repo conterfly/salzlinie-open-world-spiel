@@ -15,6 +15,7 @@ struct FSLMaterialParts
 {
 	UMaterialParameterCollection& World;
 	UMaterialFunction& Wetness;
+	UMaterialFunction& Puddle;
 	UMaterialFunction& Dirt;
 	UMaterialFunction& Triplanar;
 

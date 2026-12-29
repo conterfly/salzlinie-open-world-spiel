@@ -104,6 +104,11 @@ void USLMaterialParameterSubsystem::SetObjectState(UPrimitiveComponent& Componen
 	}
 }
 
+void USLMaterialParameterSubsystem::SetOwnWetness(UPrimitiveComponent& Component, float Wet01)
+{
+	Component.SetCustomPrimitiveDataFloat(static_cast<int32>(ESLSurfaceState::Wetness), OwnWetnessBase + FMath::Clamp(Wet01, 0.0f, 1.0f));
+}
+
 const TCHAR* USLMaterialParameterSubsystem::GetParameterName(ESLSurfaceState State)
 {
 	switch (State)

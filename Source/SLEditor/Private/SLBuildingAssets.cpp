@@ -32,6 +32,7 @@ namespace
 		Instance.SetScalarParameterValueEditorOnly(FMaterialParameterInfo(SLMaterialParams::RoughnessFactor), Row.RoughnessFactor);
 		Instance.SetScalarParameterValueEditorOnly(FMaterialParameterInfo(SLMaterialParams::MetallicFactor), Row.MetallicFactor);
 		Instance.SetScalarParameterValueEditorOnly(FMaterialParameterInfo(SLMaterialParams::TextureSizeM), Row.TextureSizeM);
+		Instance.SetScalarParameterValueEditorOnly(FMaterialParameterInfo(SLMaterialParams::PuddleShare01), Row.PuddleShare01);
 		const bool bComplete = FSLMaterialAssets::SetTextures(Instance, Row.TextureSet.ToString());
 		Instance.PostEditChange();
 		return bComplete;

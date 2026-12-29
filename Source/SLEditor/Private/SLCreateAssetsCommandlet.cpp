@@ -43,6 +43,7 @@
 #include "SLVegetationDef.h"
 #include "SLVehicleAssets.h"
 #include "SLWeatherAssets.h"
+#include "SLWetnessAssets.h"
 #include "SLWeatherDef.h"
 #include "UObject/GarbageCollection.h"
 #include "UObject/Package.h"
@@ -63,7 +64,7 @@ int32 USLCreateAssetsCommandlet::Main(const FString& Params)
 	ExistingCount = 0;
 
 	const bool bBuilt = CreateClockSettings() && CreateSaveSettings() && CreateEventPolicy() && CreateTeleports() && CreatePerfAssets() && CreateInput() && CreateDefinitions()
-		&& CreateTerrain() && CreateMaterials() && CreateBuildings() && CreateRoads() && CreateVegetation() && CreateSky() && CreateWeather() && CreateLight()
+		&& CreateTerrain() && CreateMaterials() && CreateBuildings() && CreateRoads() && CreateVegetation() && CreateSky() && CreateWeather() && CreateLight() && CreateWetness()
 		&& CreateCamera() && CreateCharacter() && CreateVehicle() && CreateSeats() && CreatePartition();
 	if (!bBuilt || !SaveCreated())
 	{
@@ -239,6 +240,14 @@ bool USLCreateAssetsCommandlet::CreateLight()
 	return FSLLightAssets::Build(
 		[this, &Folder](UClass* Class, const FString& Name, bool& bOutFill) { return FindOrCreate(Folder, Class, Name, bOutFill); },
 		[this, &Folder](UClass* ParentClass, const FString& Name) { return FindOrCreateBlueprint(Folder, ParentClass, Name); });
+}
+
+bool USLCreateAssetsCommandlet::CreateWetness()
+{
+	return FSLWetnessAssets::Build([this](UClass* Class, const FString& Name, bool& bOutFill)
+	{
+		return FindOrCreate(FSLWetnessAssets::GetFolder(), Class, Name, bOutFill);
+	});
 }
 
 bool USLCreateAssetsCommandlet::CreateCamera()

@@ -50,6 +50,15 @@ public:
 	/** Gilt nur für dieses Objekt, 0 bis 1. Bei Instanced Static Meshes für alle Instanzen zusammen. */
 	static void SetObjectState(UPrimitiveComponent& Component, ESLSurfaceState State, float Value01);
 
+	/**
+	 * Eigene Nässe, 0 bis 1: Regen und Dächer der Karte zählen für dieses Objekt nicht mehr.
+	 * Für alles, was sich bewegt. Ein Auto bleibt so auch in der Garage noch eine Weile nass.
+	 */
+	static void SetOwnWetness(UPrimitiveComponent& Component, float Wet01);
+
+	/** Ab diesem Wert in Custom Primitive Data ist die Nässe eine eigene. Der Rest darüber ist ihr Wert. */
+	static constexpr float OwnWetnessBase = 2.0f;
+
 	/** Name in MPC_World. */
 	static const TCHAR* GetParameterName(ESLSurfaceState State);
 

@@ -66,6 +66,9 @@ private:
 	bool CreateWeather();
 	bool CreateLight();
 
+	/** Modul 026: DA_WetnessSettings. */
+	bool CreateWetness();
+
 	/** Modul 029: DA_CameraSettings und je Modus ein DA_CameraMode_<Name>. */
 	bool CreateCamera();
 

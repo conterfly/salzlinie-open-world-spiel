@@ -160,6 +160,10 @@ void USLWeatherSubsystem::FollowClock(double DeltaTime)
 	{
 		SkipHours(TotalHours - LastTotalHours);
 	}
+	else if (LastTotalHours >= 0.0)
+	{
+		RainTotalMm += Look.Values.RainMmH * FMath::Max(TotalHours - LastTotalHours, 0.0);
+	}
 	LastTotalHours = TotalHours;
 }
 
@@ -169,8 +173,36 @@ void USLWeatherSubsystem::SkipHours(double Hours)
 	{
 		return;
 	}
+	RainTotalMm += GetForecastRainMm(Hours);
 	AdvanceSequence(Hours * Settings->GameHourSec);
 	StartBlend(bForced ? Target : Planned, 0.0);
+}
+
+double USLWeatherSubsystem::GetForecastRainMm(double Hours) const
+{
+	const auto GetRainMmH = [this](ESLWeather Weather)
+	{
+		const USLWeatherDef* const Def = Settings->FindWeather(Weather);
+		return Def != nullptr ? Def->Values.RainMmH : 0.0f;
+	};
+	if (bForced)
+	{
+		return GetRainMmH(Target) * Hours;
+	}
+	double LeftHours = Hours;
+	double SumMm = 0.0;
+	const auto AddStep = [&LeftHours, &SumMm, &GetRainMmH, this](ESLWeather Weather, double StaySec)
+	{
+		const double StepHours = FMath::Clamp(StaySec / Settings->GameHourSec, 0.0, LeftHours);
+		SumMm += GetRainMmH(Weather) * StepHours;
+		LeftHours -= StepHours;
+	};
+	AddStep(Planned, StayLeftSec);
+	for (const FSLWeatherStep& Step : Forecast)
+	{
+		AddStep(Step.Weather, Step.StaySec);
+	}
+	return SumMm;
 }
 
 bool USLWeatherSubsystem::AdvanceSequence(double Seconds)

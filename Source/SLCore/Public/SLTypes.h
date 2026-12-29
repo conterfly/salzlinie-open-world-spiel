@@ -41,11 +41,14 @@ struct SLCORE_API FSLSurfaceState
 {
 	GENERATED_BODY()
 
+	/** Reibwert bei diesem Tempo. In tiefem Wasser schwimmt der Reifen ab HydroplaneSpeedKmh auf, kurz davor lässt er schon nach. */
+	float GetFriction(float SpeedKmh) const;
+
 	/** Art des Untergrunds. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "SL|Surface")
 	FGameplayTag Type;
 
-	/** Reibwert, 1,0 entspricht griffigem Asphalt. */
+	/** Reibwert bei langsamer Fahrt, 1,0 entspricht griffigem Asphalt. Reifen fragen GetFriction. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "SL|Surface")
 	float Friction = 1.0f;
 
@@ -60,6 +63,14 @@ struct SLCORE_API FSLSurfaceState
 	/** Rollwiderstand als Anteil der Radlast, 0,013 entspricht Asphalt. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "SL|Surface")
 	float RollingResistance = 0.013f;
+
+	/** Ab diesem Tempo trägt das Wasser den Reifen. 0 = hier nie. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "SL|Surface")
+	float HydroplaneSpeedKmh = 0.0f;
+
+	/** Reibwert eines Reifens, der aufschwimmt. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "SL|Surface")
+	float HydroplaneFriction = 0.25f;
 };
 
 /** Fahrspur in der Nähe eines Ortes. */

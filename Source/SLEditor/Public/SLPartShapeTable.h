@@ -113,6 +113,10 @@ struct FSLFacadeMaterialRow
 	UPROPERTY(EditAnywhere, Category = "SL|Building", meta = (ClampMin = "0.1", ClampMax = "20"))
 	float TextureSizeM = 2.0f;
 
+	/** 1 = Boden unter freiem Himmel, auf dem Pfützen stehen können (Modul 026). */
+	UPROPERTY(EditAnywhere, Category = "SL|Building", meta = (ClampMin = "0", ClampMax = "1"))
+	float PuddleShare01 = 0.0f;
+
 	/** Name aus SLTextureSets.csv (Modul 025). */
 	UPROPERTY(EditAnywhere, Category = "SL|Building")
 	FName TextureSet;

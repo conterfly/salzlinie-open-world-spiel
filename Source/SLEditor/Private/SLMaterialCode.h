@@ -127,7 +127,87 @@ float Damp01 = 0.5 + 0.25 * sin(PlaceM.x * 0.21 + 1.3 * sin(PlaceM.y * 0.13)) + 
 return saturate((1.4 * Drought - 0.6 * Damp01 - 0.4 * Endurance01) * 2.5);
 )");
 
-	/** Gras unter Füßen und Reifen in cm. Tracks: Mitte des Quadrats, Uhr, Kantenlänge. Rechnet wie FSLGrassTracks::GetBend01. */
+	/**
+	 * Nässe einer Fläche. X: 0 bis 1, Y: Anteil unter freiem Himmel. Rechnet wie FSLRoofMap::GetShelter01 und FSLTrackMap::GetShare01.
+	 * ObjectWet ab 2 ist die eigene Nässe eines Autos oder einer Figur, dann zählen Regen und Dächer der Karte nicht.
+	 * Roof: Mitte des Quadrats, leer, Kantenlänge. Tires: Mitte, Uhr, Kantenlänge.
+	 */
+	inline const TCHAR* const Wetness = TEXT(R"(
+if (ObjectWet >= 2.0)
+{
+	return float2(ObjectWet - 2.0, 1.0);
+}
+float Open01 = 1.0;
+float Wet01 = WorldWet * Share01;
+float3 Probe = Position + SurfaceNormal * 75.0;
+float2 FromRoof = abs(Probe.xy - Roof.xy);
+if ((Wet01 > 0.0 || Fill01 > 0.0) && max(FromRoof.x, FromRoof.y) < Roof.w * 0.48)
+{
+	static const float RoofCells = 128.0;
+	float2 Scaled = Probe.xy * RoofCells / Roof.w - 0.5;
+	float2 Low = floor(Scaled);
+	float2 Mix = Scaled - Low;
+	float4 Tops;
+	Tops.x = Texture2DSampleLevel(RoofMap, RoofMapSampler, frac((Low + float2(0.5, 0.5)) / RoofCells), 0).r;
+	Tops.y = Texture2DSampleLevel(RoofMap, RoofMapSampler, frac((Low + float2(1.5, 0.5)) / RoofCells), 0).r;
+	Tops.z = Texture2DSampleLevel(RoofMap, RoofMapSampler, frac((Low + float2(0.5, 1.5)) / RoofCells), 0).r;
+	Tops.w = Texture2DSampleLevel(RoofMap, RoofMapSampler, frac((Low + float2(1.5, 1.5)) / RoofCells), 0).r;
+	float4 Covered = step(float4(Probe.z + 25.0, Probe.z + 25.0, Probe.z + 25.0, Probe.z + 25.0), Tops);
+	Open01 = 1.0 - lerp(lerp(Covered.x, Covered.y, Mix.x), lerp(Covered.z, Covered.w, Mix.x), Mix.y);
+}
+Wet01 *= Open01;
+float2 FromTires = abs(Position.xy - Tires.xy);
+if (Wet01 > 0.0 && SurfaceNormal.z > 0.7 && max(FromTires.x, FromTires.y) < Tires.w * 0.49)
+{
+	float PressedAt = Texture2DSampleLevel(TireMap, TireMapSampler, frac(Position.xy / Tires.w), 0).r;
+	Wet01 *= 1.0 - TireClear01 * saturate(1.0 - (Tires.z - PressedAt));
+}
+return float2(max(Wet01, ObjectWet), Open01);
+)");
+
+	/**
+	 * Pfütze auf ebenem Boden. XY: Neigung der Wasserfläche aus Tropfenringen und Wind, Z: Anteil Wasserfläche, W: Rauheit des Wassers.
+	 * Rechnet wie FSLWaterBalance::GetDepthCm. Hollows: Mitte des Quadrats, leer, Kantenlänge.
+	 */
+	inline const TCHAR* const Puddle = TEXT(R"(
+float2 FromCenter = abs(Position.xy - Hollows.xy);
+float Edge01 = max(FromCenter.x, FromCenter.y) / Hollows.w;
+if (Fill01 <= 0.0 || SurfaceNormal.z < 0.9 || Edge01 > 0.49)
+{
+	return float4(0.0, 0.0, 0.0, 1.0);
+}
+float HollowCm = Texture2DSampleLevel(PuddleMap, PuddleMapSampler, frac(Position.xy / Hollows.w), 0).r * 5.1;
+float DepthCm = max(min(HollowCm, 3.0) - 3.0 * (1.0 - Fill01), 0.0) * Open01;
+float Water01 = smoothstep(0.02, 0.3, DepthCm) * saturate((0.49 - Edge01) * 10.0);
+if (Water01 <= 0.0)
+{
+	return float4(0.0, 0.0, 0.0, 1.0);
+}
+// Zwei Lagen Tropfenringe, damit sich das Muster nicht sichtbar wiederholt. 16 Bilder in 4 x 4 Feldern.
+float2 Slope = float2(0.0, 0.0);
+// Weit weg waeren die Ringe nur Flimmern. Dort macht der Regen das Wasser stattdessen rauer.
+float Near01 = saturate(1.5 - ViewCm / 2000.0);
+if (Rings01 * Near01 > 0.0)
+{
+	for (int Layer = 0; Layer < 2; ++Layer)
+	{
+		float2 Uv = frac(Position.xy / (Layer == 0 ? 60.0 : 43.0) + Layer * float2(0.37, 0.61));
+		float Frame = frac(TimeSec * 1.1 + Layer * 0.43) * 16.0;
+		float First = floor(Frame);
+		float Next = fmod(First + 1.0, 16.0);
+		float2 Inside = clamp(Uv, 0.004, 0.996);
+		float2 A = Texture2DSampleLevel(RingMap, RingMapSampler, (Inside + float2(fmod(First, 4.0), floor(First / 4.0))) * 0.25, 0).rg;
+		float2 B = Texture2DSampleLevel(RingMap, RingMapSampler, (Inside + float2(fmod(Next, 4.0), floor(Next / 4.0))) * 0.25, 0).rg;
+		Slope += (lerp(A, B, Frame - First) * 2.0 - 1.0) * Rings01 * Near01;
+	}
+}
+// Wind kraeuselt nur tieferes Wasser.
+float Ripple = 0.012 * min(length(WindMs.xy), 10.0) * saturate(DepthCm);
+Slope += Ripple * float2(sin(Position.x * 0.31 + Position.y * 0.17 - TimeSec * 6.0), sin(Position.y * 0.37 - Position.x * 0.13 - TimeSec * 5.0));
+return float4(Slope * Near01 * Water01, Water01, 0.08 + 0.17 * Rings01 * (1.0 - Near01));
+)");
+
+	/** Gras unter Füßen und Reifen in cm. Tracks: Mitte des Quadrats, Uhr, Kantenlänge. Rechnet wie FSLTrackMap::GetShare01. */
 	inline const TCHAR* const Bend = TEXT(R"(
 float2 FromCenter = abs(Position.xy - Tracks.xy);
 if (max(FromCenter.x, FromCenter.y) > Tracks.w * 0.49)

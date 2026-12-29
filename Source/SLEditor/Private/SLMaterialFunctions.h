@@ -1,4 +1,4 @@
-// Baut MPC_World und die gemeinsamen Funktionen MF_Wetness, MF_Dirt und MF_Triplanar.
+// Baut MPC_World und die gemeinsamen Funktionen MF_Wetness, MF_Puddle, MF_Dirt und MF_Triplanar.
 
 #pragma once
 
@@ -19,14 +19,20 @@ namespace SLFunctionPins
 	/** Ergebnis aus Welt, Instanz und Objekt, 0 bis 1. */
 	inline constexpr const TCHAR* Wetness = TEXT("Wetness");
 	inline constexpr const TCHAR* Dirt = TEXT("Dirt");
+
+	/** Anteil unter freiem Himmel, 0 = ganz unter Dach. */
+	inline constexpr const TCHAR* Open = TEXT("Open");
 }
 
 struct FSLMaterialFunctions
 {
 	static void FillWorldParams(UMaterialParameterCollection& Collection);
 
-	/** Eingänge BaseColor, Roughness und Porosity01, Ausgänge BaseColor, Roughness und Wetness. */
-	static bool BuildWetness(UMaterialFunction& Function, UMaterialParameterCollection& World);
+	/** Eingänge BaseColor, Roughness und Porosity01, Ausgänge BaseColor, Roughness, Wetness und Open. Unter Dächern bleibt es trocken. */
+	static bool BuildWetness(UMaterialFunction& Function, UMaterialParameterCollection& World, UTexture& RoofMap, UTexture& TireMap);
+
+	/** Pfützen in den Senken. Eingänge BaseColor, Normal, Roughness und Open, Ausgänge BaseColor, Normal und Roughness. */
+	static bool BuildPuddle(UMaterialFunction& Function, UMaterialParameterCollection& World, UTexture& PuddleMap, UTexture& RainRipple);
 
 	/** Alter und Schmutz. Eingänge BaseColor, Roughness und UvM, Ausgänge BaseColor, Roughness und Dirt. */
 	static bool BuildDirt(UMaterialFunction& Function, UMaterialParameterCollection& World, UTexture& DirtMask);

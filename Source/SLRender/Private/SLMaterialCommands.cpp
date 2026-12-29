@@ -10,6 +10,7 @@
 #include "Misc/CString.h"
 #include "SLLog.h"
 #include "SLMaterialParameterSubsystem.h"
+#include "SLWetnessSubsystem.h"
 
 namespace
 {
@@ -27,12 +28,22 @@ namespace
 		if (bKnown)
 		{
 			Materials->SetDrought(FCString::Atof(*Args[1]));
+			if (USLWetnessSubsystem* const Wetness = World->GetSubsystem<USLWetnessSubsystem>())
+			{
+				// Im Spiel rechnet die Wasserbilanz weiter, sie muss es deshalb auch wissen.
+				Wetness->SetDrought(FMath::Clamp(FCString::Atod(*Args[1]), 0.0, 1.0));
+			}
 		}
 		for (const ESLSurfaceState State : AllStates)
 		{
 			if (Args.Num() == 2 && Args[0].Equals(USLMaterialParameterSubsystem::GetParameterName(State), ESearchCase::IgnoreCase))
 			{
 				Materials->SetWorldState(State, FCString::Atof(*Args[1]));
+				USLWetnessSubsystem* const Wetness = World->GetSubsystem<USLWetnessSubsystem>();
+				if (State == ESLSurfaceState::Wetness && Wetness != nullptr)
+				{
+					Wetness->SetWater(FCString::Atod(*Args[1]), Wetness->GetBalance().GetFill01());
+				}
 				bKnown = true;
 			}
 		}

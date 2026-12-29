@@ -8,14 +8,17 @@
 #include "Materials/MaterialInstanceConstant.h"
 #include "Materials/MaterialParameterCollection.h"
 #include "SLAssetWriter.h"
-#include "SLGrassTracks.h"
 #include "SLMasterMaterials.h"
 #include "SLMaterialFunctions.h"
 #include "SLMaterialParams.h"
+#include "SLPuddleMap.h"
+#include "SLRippleTexture.h"
+#include "SLRoofMap.h"
 #include "SLSurfaceTypes.h"
 #include "SLTerrainAssets.h"
 #include "SLTextureMaker.h"
 #include "SLTextureSetTable.h"
+#include "SLTrackMap.h"
 
 namespace
 {
@@ -76,18 +79,33 @@ namespace
 		return true;
 	}
 
-	/** Ein Wert je Bildpunkt: die Uhr des letzten Tritts. Läuft an allen Rändern um, siehe FSLGrassTracks. */
-	void SetUpTracks(UTextureRenderTarget2D& Tracks)
+	struct FMapLook
 	{
-		Tracks.RenderTargetFormat = RTF_R32f;
-		Tracks.ClearColor = FLinearColor(FSLGrassTracks::Never, 0.0f, 0.0f, 0.0f);
-		Tracks.AddressX = TA_Wrap;
-		Tracks.AddressY = TA_Wrap;
-		// Zwischen „nie“ und „eben“ gibt es nichts zu mischen.
-		Tracks.Filter = TF_Nearest;
-		Tracks.bAutoGenerateMips = false;
-		Tracks.InitAutoFormat(FSLGrassTracks::PixelCount, FSLGrassTracks::PixelCount);
-		Tracks.UpdateResourceImmediate(/*bClearRenderTarget*/ true);
+		const TCHAR* Name;
+		ETextureRenderTargetFormat Format;
+		int32 PixelCount;
+		/** Wert, bis das Spiel den ersten schreibt. */
+		float Empty;
+		TextureFilter Filter;
+	};
+
+	/** Ein Wert je Bildpunkt, läuft an allen Rändern um wie TSLWanderMap. nullptr, wenn das Asset nicht anlegbar ist. */
+	UTextureRenderTarget2D* BuildMap(FObjectSource Source, const FMapLook& Look)
+	{
+		bool bIsNew = false;
+		auto* const Map = FindOrCreate<UTextureRenderTarget2D>(Source, Look.Name, bIsNew);
+		if (bIsNew && Map != nullptr)
+		{
+			Map->RenderTargetFormat = Look.Format;
+			Map->ClearColor = FLinearColor(Look.Empty, 0.0f, 0.0f, 0.0f);
+			Map->AddressX = TA_Wrap;
+			Map->AddressY = TA_Wrap;
+			Map->Filter = Look.Filter;
+			Map->bAutoGenerateMips = false;
+			Map->InitAutoFormat(Look.PixelCount, Look.PixelCount);
+			Map->UpdateResourceImmediate(/*bClearRenderTarget*/ true);
+		}
+		return Map;
 	}
 
 	bool BuildMasters(FObjectSource Source, const FSLMaterialParts& Parts)
@@ -115,6 +133,7 @@ namespace
 		if (bIsNew)
 		{
 			Ground->SetParentEditorOnly(FSLMaterialAssets::LoadMaterial(TEXT("M_Landscape")));
+			Ground->SetScalarParameterValueEditorOnly(FMaterialParameterInfo(SLMaterialParams::PuddleShare01), 1.0f);
 			for (const FSLSurfaceType& Type : FSLSurfaceTypes::GetAll())
 			{
 				// Jede Bodenart hat einen gleichnamigen Texturensatz.
@@ -183,8 +202,28 @@ bool FSLMaterialAssets::Build(FObjectSource Source)
 	{
 		FSLMaterialFunctions::FillWorldParams(*World);
 	}
+	// Uhren und Dachhöhen haben Sprünge, dazwischen gibt es nichts zu mischen. Nur Senken sind weich.
+	UTextureRenderTarget2D* const Tracks = BuildMap(Source, { TrackTextureName, RTF_R32f, FSLTrackMap::PixelCount, FSLTrackMap::Never, TF_Nearest });
+	UTextureRenderTarget2D* const Tires = BuildMap(Source, { TireTextureName, RTF_R32f, FSLTrackMap::PixelCount, FSLTrackMap::Never, TF_Nearest });
+	UTextureRenderTarget2D* const Roofs = BuildMap(Source, { RoofTextureName, RTF_R32f, FSLRoofMap::PixelCount, FSLRoofMap::OpenSky, TF_Nearest });
+	UTextureRenderTarget2D* const Hollows = BuildMap(Source, { PuddleTextureName, RTF_R8, FSLPuddleMap::PixelCount, 0.0f, TF_Bilinear });
+	auto* const Ripple = FindOrCreate<UTexture2D>(Source, RainRippleName, bIsNew);
+	if (Tracks == nullptr || Tires == nullptr || Roofs == nullptr || Hollows == nullptr || Ripple == nullptr)
+	{
+		return false;
+	}
+	if (bIsNew)
+	{
+		FSLRippleTexture::Write(*Ripple);
+	}
+
 	auto* const Wetness = FindOrCreate<UMaterialFunction>(Source, TEXT("MF_Wetness"), bIsNew);
-	if (Wetness == nullptr || (bIsNew && !FSLMaterialFunctions::BuildWetness(*Wetness, *World)))
+	if (Wetness == nullptr || (bIsNew && !FSLMaterialFunctions::BuildWetness(*Wetness, *World, *Roofs, *Tires)))
+	{
+		return false;
+	}
+	auto* const Puddle = FindOrCreate<UMaterialFunction>(Source, TEXT("MF_Puddle"), bIsNew);
+	if (Puddle == nullptr || (bIsNew && !FSLMaterialFunctions::BuildPuddle(*Puddle, *World, *Hollows, *Ripple)))
 	{
 		return false;
 	}
@@ -199,17 +238,7 @@ bool FSLMaterialAssets::Build(FObjectSource Source)
 		return false;
 	}
 
-	auto* const Tracks = FindOrCreate<UTextureRenderTarget2D>(Source, TrackTextureName, bIsNew);
-	if (Tracks == nullptr)
-	{
-		return false;
-	}
-	if (bIsNew)
-	{
-		SetUpTracks(*Tracks);
-	}
-
-	const FSLMaterialParts Parts{ *World, *Wetness, *Dirt, *Triplanar, *CastChecked<UTexture>(Color), *CastChecked<UTexture>(Normal), *CastChecked<UTexture>(Orm), *Tracks, *Surfaces };
+	const FSLMaterialParts Parts{ *World, *Wetness, *Puddle, *Dirt, *Triplanar, *CastChecked<UTexture>(Color), *CastChecked<UTexture>(Normal), *CastChecked<UTexture>(Orm), *Tracks, *Surfaces };
 	return BuildMasters(Source, Parts) && BuildInstances(Source);
 }
 

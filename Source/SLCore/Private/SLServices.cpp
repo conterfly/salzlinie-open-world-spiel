@@ -6,6 +6,7 @@
 #include "Null/SLNullDamageable.h"
 #include "Null/SLNullDialogue.h"
 #include "Null/SLNullDispatch.h"
+#include "Null/SLNullGroundTracks.h"
 #include "Null/SLNullInteractable.h"
 #include "Null/SLNullInventory.h"
 #include "Null/SLNullMission.h"
@@ -40,6 +41,7 @@ namespace
 		AddNull<ISLWorldClock, USLNullWorldClock>(Nulls);
 		AddNull<ISLSaveable, USLNullSaveable>(Nulls);
 		AddNull<ISLSurfaceQuery, USLNullSurfaceQuery>(Nulls);
+		AddNull<ISLGroundTracks, USLNullGroundTracks>(Nulls);
 		AddNull<ISLWaterQuery, USLNullWaterQuery>(Nulls);
 		AddNull<ISLStreaming, USLNullStreaming>(Nulls);
 		AddNull<ISLRoadGraph, USLNullRoadGraph>(Nulls);
@@ -64,6 +66,7 @@ namespace
 void USLServices::Deinitialize()
 {
 	Providers.Reset();
+	Wrappers.Reset();
 	Super::Deinitialize();
 }
 
@@ -82,19 +85,28 @@ void* USLServices::FindNull(const UClass* InterfaceClass)
 	return Address ? *Address : nullptr;
 }
 
+void* USLServices::FindEntry(const FProviderMap& Entries, const UClass* InterfaceClass)
+{
+	const FProvider* const Provider = Entries.Find(InterfaceClass);
+	return Provider && Provider->Object.IsValid() ? Provider->Address : nullptr;
+}
+
 void* USLServices::FindProviderAddress(const UClass* InterfaceClass) const
 {
-	const FProvider* const Provider = Providers.Find(InterfaceClass);
-	return Provider && Provider->Object.IsValid() ? Provider->Address : nullptr;
+	return FindEntry(Providers, InterfaceClass);
 }
 
 void* USLServices::FindAddress(const UClass* InterfaceClass) const
 {
+	if (void* const Wrapper = FindEntry(Wrappers, InterfaceClass))
+	{
+		return Wrapper;
+	}
 	void* const Address = FindProviderAddress(InterfaceClass);
 	return Address ? Address : FindNull(InterfaceClass);
 }
 
-bool USLServices::RegisterProvider(UClass* InterfaceClass, UObject* Provider)
+bool USLServices::AddEntry(FProviderMap& Entries, UClass* InterfaceClass, UObject* Provider)
 {
 	void* const Address = Provider ? Provider->GetInterfaceAddress(InterfaceClass) : nullptr;
 	if (!ensureMsgf(Address, TEXT("%s implementiert %s nicht in C++"), *GetNameSafe(Provider), *GetNameSafe(InterfaceClass)))
@@ -102,7 +114,7 @@ bool USLServices::RegisterProvider(UClass* InterfaceClass, UObject* Provider)
 		return false;
 	}
 
-	FProvider& Entry = Providers.FindOrAdd(InterfaceClass);
+	FProvider& Entry = Entries.FindOrAdd(InterfaceClass);
 	const UObject* const Current = Entry.Object.Get();
 	if (!ensureMsgf(Current == nullptr || Current == Provider, TEXT("%s ist schon durch %s belegt, %s wird abgelehnt"),
 		*GetNameSafe(InterfaceClass), *GetNameSafe(Current), *GetNameSafe(Provider)))
@@ -116,12 +128,12 @@ bool USLServices::RegisterProvider(UClass* InterfaceClass, UObject* Provider)
 	return true;
 }
 
-void USLServices::UnregisterProvider(const UClass* InterfaceClass, const UObject* Provider)
+void USLServices::RemoveEntry(FProviderMap& Entries, const UClass* InterfaceClass, const UObject* Provider)
 {
-	const FProvider* const Entry = Providers.Find(InterfaceClass);
+	const FProvider* const Entry = Entries.Find(InterfaceClass);
 	if (Entry && Entry->Object.Get() == Provider)
 	{
-		Providers.Remove(InterfaceClass);
+		Entries.Remove(InterfaceClass);
 		UE_LOG(LogSLCore, Verbose, TEXT("Dienst %s: %s abgemeldet"), *GetNameSafe(InterfaceClass), *GetNameSafe(Provider));
 	}
 }
@@ -129,4 +141,5 @@ void USLServices::UnregisterProvider(const UClass* InterfaceClass, const UObject
 void USLServices::UnregisterAll()
 {
 	Providers.Reset();
+	Wrappers.Reset();
 }

@@ -4,40 +4,29 @@
 #include "CollisionShape.h"
 #include "Components/PrimitiveComponent.h"
 #include "Engine/OverlapResult.h"
-#include "Engine/TextureRenderTarget2D.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "Materials/MaterialParameterCollection.h"
 #include "Materials/MaterialParameterCollectionInstance.h"
-#include "Misc/App.h"
 #include "Misc/PackageName.h"
 #include "Perf/SLTimingScope.h"
-#include "RHICommandList.h"
-#include "RenderingThread.h"
 #include "SLLog.h"
+#include "SLMapUpload.h"
 #include "SLVegetationSettings.h"
 #include "SLWorldCsv.h"
 #include "Stats/Stats.h"
-#include "TextureResource.h"
 
 namespace
 {
 	/** Höhe des Suchquaders über und unter der Kamera. Weiter entfernt sieht niemand einen Halm. */
 	constexpr double SearchHalfHeightCm = 3000.0;
-
-	/** Ein geändertes Rechteck mit seinen Bildpunkten. */
-	struct FTrackPart
-	{
-		FIntRect Rect;
-		TArray<float> Pixels;
-	};
 }
 
 void USLFoliageInteractionSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
 	Super::Initialize(Collection);
 	Settings = &LoadSettings();
-	Tracks = MakeUnique<FSLGrassTracks>(Settings->TrackSizeM * 100.0, Settings->RecoverSec);
+	Tracks = MakeUnique<FSLTrackMap>(Settings->TrackSizeM * 100.0, Settings->RecoverSec);
 }
 
 bool USLFoliageInteractionSubsystem::DoesSupportWorldType(const EWorldType::Type WorldType) const
@@ -97,7 +86,7 @@ void USLFoliageInteractionSubsystem::Update(const FVector& ViewLocation)
 	}
 	Tracks->MoveTo(FVector2D(ViewLocation));
 
-	const double HalfCm = Tracks->GetSizeCm() / 2.0;
+	const double HalfCm = Tracks->GetMap().GetSizeCm() / 2.0;
 	const FCollisionObjectQueryParams Movers(ECC_TO_BITFIELD(ECC_Pawn) | ECC_TO_BITFIELD(ECC_Vehicle));
 	const FCollisionQueryParams Params(SCENE_QUERY_STAT(SLGrassTracks), /*bTraceComplex*/ false);
 	TArray<FOverlapResult> Found;
@@ -123,7 +112,7 @@ void USLFoliageInteractionSubsystem::Press(const FVector& Location, double Radiu
 
 double USLFoliageInteractionSubsystem::GetBend01(const FVector& Location) const
 {
-	return Tracks.IsValid() ? Tracks->GetBend01(FVector2D(Location), GetNowSec()) : 0.0;
+	return Tracks.IsValid() ? Tracks->GetShare01(FVector2D(Location), GetNowSec()) : 0.0;
 }
 
 double USLFoliageInteractionSubsystem::GetNowSec() const
@@ -139,44 +128,11 @@ void USLFoliageInteractionSubsystem::Upload()
 	{
 		if (UMaterialParameterCollectionInstance* const Params = GetWorld()->GetParameterCollectionInstance(Values.WorldParams))
 		{
-			const FVector2D Center = Tracks->GetCenter();
+			const FVector2D Center = Tracks->GetMap().GetCenter();
 			Params->SetVectorParameterValue(Values.TrackParameter,
-				FLinearColor(static_cast<float>(Center.X), static_cast<float>(Center.Y), static_cast<float>(Tracks->GetClock(GetNowSec())), static_cast<float>(Tracks->GetSizeCm())));
+				FLinearColor(static_cast<float>(Center.X), static_cast<float>(Center.Y), static_cast<float>(Tracks->GetClock(GetNowSec())), static_cast<float>(Tracks->GetMap().GetSizeCm())));
 		}
 	}
 
-	const TArray<FIntRect> Changes = Tracks->TakeChanges();
-	FTextureRenderTargetResource* const Target = Values.TrackTexture != nullptr && FApp::CanEverRender() ? Values.TrackTexture->GameThread_GetRenderTargetResource() : nullptr;
-	if (Target == nullptr || Changes.IsEmpty())
-	{
-		return;
-	}
-	TArray<FTrackPart> Parts;
-	Parts.Reserve(Changes.Num());
-	for (const FIntRect& Rect : Changes)
-	{
-		FTrackPart& Part = Parts.AddDefaulted_GetRef();
-		Part.Rect = Rect;
-		Part.Pixels.Reserve(Rect.Area());
-		for (int32 Row = Rect.Min.Y; Row < Rect.Max.Y; ++Row)
-		{
-			Part.Pixels.Append(Tracks->GetPixels().GetData() + Row * FSLGrassTracks::PixelCount + Rect.Min.X, Rect.Width());
-		}
-	}
-	// [PRÜFEN] UpdateTexture2D auf einem Render Target: in 5.8 erlaubt, der Übergang nach CopyDest gehört dazu.
-	ENQUEUE_RENDER_COMMAND(SLGrassTracks)([Target, Uploads = MoveTemp(Parts)](FRHICommandListImmediate& RHICmdList)
-	{
-		FRHITexture* const Texture = Target->GetRenderTargetTexture();
-		if (Texture == nullptr)
-		{
-			return;
-		}
-		RHICmdList.Transition(FRHITransitionInfo(Texture, ERHIAccess::SRVMask, ERHIAccess::CopyDest));
-		for (const FTrackPart& Part : Uploads)
-		{
-			const FUpdateTextureRegion2D Region(Part.Rect.Min.X, Part.Rect.Min.Y, /*InSrcX*/ 0, /*InSrcY*/ 0, Part.Rect.Width(), Part.Rect.Height());
-			RHICmdList.UpdateTexture2D(Texture, /*MipIndex*/ 0, Region, Part.Rect.Width() * sizeof(float), reinterpret_cast<const uint8*>(Part.Pixels.GetData()));
-		}
-		RHICmdList.Transition(FRHITransitionInfo(Texture, ERHIAccess::CopyDest, ERHIAccess::SRVMask));
-	});
+	FSLMapUpload::Send(Values.TrackTexture, Tracks->GetMap(), Tracks->TakeChanges());
 }

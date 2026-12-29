@@ -89,6 +89,9 @@ public:
 	/** true, solange ein Wunsch aus RequestWeather gilt. */
 	bool IsForced() const { return bForced; }
 
+	/** Regen seit Spielbeginn in mm, auf der Uhr des Spiels. Zählt auch, was beim Schlafen fällt. */
+	double GetRainTotalMm() const { return RainTotalMm; }
+
 	/** Echte Sekunden bis zum nächsten Wechsel der Folge. */
 	double GetStayLeftSec() const { return StayLeftSec; }
 
@@ -119,6 +122,9 @@ private:
 
 	/** Zieht nach, bis ForecastCount Wetterlagen feststehen. */
 	void FillForecast();
+
+	/** Regen in mm, der nach der Vorhersage in den nächsten Spielstunden fällt. */
+	double GetForecastRainMm(double Hours) const;
 
 	/** Gleicht einen Sprung der Weltuhr aus. */
 	void FollowClock(double DeltaTime);
@@ -171,6 +177,7 @@ private:
 	double BlendDoneSec = 0.0;
 	uint32 LookVersion = 0;
 
+	double RainTotalMm = 0.0;
 	double GustClockSec = 0.0;
 	double StrikeLeftSec = 0.0;
 	FVector FlashPlace = FVector::ZeroVector;

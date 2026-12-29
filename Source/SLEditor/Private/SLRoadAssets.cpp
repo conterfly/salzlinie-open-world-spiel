@@ -88,6 +88,7 @@ namespace
 			Instance->SetParentEditorOnly(Master);
 			Instance->SetVectorParameterValueEditorOnly(FMaterialParameterInfo(SLMaterialParams::Color), Color);
 			Instance->SetVectorParameterValueEditorOnly(FMaterialParameterInfo(SLMaterialParams::SecondColor), Color);
+			Instance->SetScalarParameterValueEditorOnly(FMaterialParameterInfo(SLMaterialParams::PuddleShare01), 1.0f);
 			if (!FSLMaterialAssets::SetTextures(*Instance, TEXT("Dirt")))
 			{
 				return false;

@@ -18,6 +18,12 @@ struct SLEDITOR_API FSLMaterialAssets
 	/** Render Target mit den Spuren im Gras, gefüllt von USLFoliageInteractionSubsystem. */
 	static constexpr const TCHAR* TrackTextureName = TEXT("RT_GrassTracks");
 
+	/** Karten der Nässe, gefüllt von USLWetnessSubsystem, und das Daumenkino der Tropfenringe. */
+	static constexpr const TCHAR* RoofTextureName = TEXT("RT_RoofMap");
+	static constexpr const TCHAR* PuddleTextureName = TEXT("RT_PuddleMap");
+	static constexpr const TCHAR* TireTextureName = TEXT("RT_TireTracks");
+	static constexpr const TCHAR* RainRippleName = TEXT("T_RainRipple");
+
 	/** Braucht DA_SurfaceTable aus FSLTerrainAssets::Build. false mit Log-Fehler, wenn etwas nicht anlegbar ist. */
 	static bool Build(FObjectSource Source);
 

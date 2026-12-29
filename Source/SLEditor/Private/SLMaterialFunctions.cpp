@@ -1,9 +1,11 @@
 #include "SLMaterialFunctions.h"
 
 #include "Materials/MaterialExpressionDesaturation.h"
+#include "Materials/MaterialExpressionPixelDepth.h"
 #include "Materials/MaterialExpressionSaturate.h"
 #include "Materials/MaterialExpressionSubtract.h"
 #include "Materials/MaterialExpressionTextureSample.h"
+#include "Materials/MaterialExpressionTime.h"
 #include "Materials/MaterialExpressionVertexNormalWS.h"
 #include "Materials/MaterialExpressionWorldPosition.h"
 #include "Materials/MaterialFunction.h"
@@ -76,14 +78,20 @@ void FSLMaterialFunctions::FillWorldParams(UMaterialParameterCollection& Collect
 	const FVector DefaultWindMs(0.0, -2.0, 0.0);
 	Wind.DefaultValue = FLinearColor(DefaultWindMs);
 	AddScalar(SLWorldParams::WindTipCm, static_cast<float>(FSLWind::GetTipCm(DefaultWindMs.Size2D())));
-	// Ohne Spiel liegt das Quadrat weit weg, im Editor steht deshalb alles Gras.
-	FCollectionVectorParameter& Tracks = Collection.VectorParameters.AddDefaulted_GetRef();
-	Tracks.ParameterName = SLWorldParams::GrassTracks;
-	Tracks.DefaultValue = FLinearColor(1.0e9f, 1.0e9f, 0.0f, 4000.0f);
+	AddScalar(SLWorldParams::PuddleFill, 0.0f);
+	AddScalar(SLWorldParams::RainRings, 0.0f);
+	AddScalar(SLWorldParams::TireClear, 0.6f);
+	// Ohne Spiel liegen die Karten weit weg: Im Editor steht alles Gras, und nichts steht unter Dach.
+	for (const TCHAR* const Name : { SLWorldParams::GrassTracks, SLWorldParams::RoofMap, SLWorldParams::PuddleMap, SLWorldParams::TireMap })
+	{
+		FCollectionVectorParameter& Map = Collection.VectorParameters.AddDefaulted_GetRef();
+		Map.ParameterName = Name;
+		Map.DefaultValue = FLinearColor(1.0e9f, 1.0e9f, 0.0f, 4000.0f);
+	}
 	Collection.PostEditChange();
 }
 
-bool FSLMaterialFunctions::BuildWetness(UMaterialFunction& Function, UMaterialParameterCollection& World)
+bool FSLMaterialFunctions::BuildWetness(UMaterialFunction& Function, UMaterialParameterCollection& World, UTexture& RoofMap, UTexture& TireMap)
 {
 	FSLMaterialGraph Graph(Function);
 	const FSLPin Color = Graph.AddInput(SLMaterialParams::BaseColor, FunctionInput_Vector3);
@@ -91,7 +99,16 @@ bool FSLMaterialFunctions::BuildWetness(UMaterialFunction& Function, UMaterialPa
 	const FSLPin Porosity = Graph.AddInput(SLMaterialParams::Porosity01, FunctionInput_Scalar);
 
 	Graph.SetGroup(TEXT("2 Naesse"));
-	const FSLPin Wetness = AddState(Graph, World, SLWorldParams::Wetness, SLMaterialParams::WetnessShare01, ESLSurfaceState::Wetness);
+	const FSLPin Water = Graph.AddCode(TEXT("Regen, Daecher und Reifen"), SLMaterialCode::Wetness, CMOT_Float2,
+	{
+		{ TEXT("Position"), Graph.Add<UMaterialExpressionWorldPosition>() }, { TEXT("SurfaceNormal"), Graph.Add<UMaterialExpressionVertexNormalWS>() },
+		{ TEXT("WorldWet"), Graph.AddWorldParam(World, SLWorldParams::Wetness) }, { TEXT("Fill01"), Graph.AddWorldParam(World, SLWorldParams::PuddleFill) },
+		{ TEXT("Share01"), Graph.AddScalar(SLMaterialParams::WetnessShare01, 1.0f) }, { TEXT("ObjectWet"), Graph.AddObjectState(ESLSurfaceState::Wetness) },
+		{ TEXT("Roof"), Graph.AddWorldParam(World, SLWorldParams::RoofMap) }, { TEXT("RoofMap"), Graph.AddTextureObject(SLMaterialParams::RoofTexture, RoofMap) },
+		{ TEXT("Tires"), Graph.AddWorldParam(World, SLWorldParams::TireMap) }, { TEXT("TireMap"), Graph.AddTextureObject(SLMaterialParams::TireTexture, TireMap) },
+		{ TEXT("TireClear01"), Graph.AddWorldParam(World, SLWorldParams::TireClear) }
+	});
+	const FSLPin Wetness = Graph.Mask(Water, TEXT("R"));
 
 	// Wasser füllt die Poren: Poröses wird dunkler, die Oberfläche glatt.
 	const FSLPin Darkening = Graph.Product(Graph.Product(Wetness, Porosity), Graph.AddScalar(TEXT("WetDarkening01"), 0.3f));
@@ -101,7 +118,40 @@ bool FSLMaterialFunctions::BuildWetness(UMaterialFunction& Function, UMaterialPa
 	Graph.AddOutput(SLMaterialParams::BaseColor, Graph.Max(WetColor, Graph.Constant(MinColor)));
 	Graph.AddOutput(SLFunctionPins::Roughness, WetRoughness);
 	Graph.AddOutput(SLFunctionPins::Wetness, Wetness);
-	return FinishFunction(Function, Graph, TEXT("Nasse Oberflaeche: dunkler nach Porositaet, glatter nach Naesse"));
+	Graph.AddOutput(SLFunctionPins::Open, Graph.Mask(Water, TEXT("G")));
+	return FinishFunction(Function, Graph, TEXT("Nasse Oberflaeche: dunkler nach Porositaet, glatter nach Naesse, trocken unter Daechern"));
+}
+
+bool FSLMaterialFunctions::BuildPuddle(UMaterialFunction& Function, UMaterialParameterCollection& World, UTexture& PuddleMap, UTexture& RainRipple)
+{
+	FSLMaterialGraph Graph(Function);
+	const FSLPin Color = Graph.AddInput(SLMaterialParams::BaseColor, FunctionInput_Vector3);
+	const FSLPin Normal = Graph.AddInput(SLMaterialParams::Normal, FunctionInput_Vector3);
+	const FSLPin Roughness = Graph.AddInput(SLFunctionPins::Roughness, FunctionInput_Scalar);
+	const FSLPin Open = Graph.AddInput(SLFunctionPins::Open, FunctionInput_Scalar);
+
+	Graph.SetGroup(TEXT("2 Naesse"));
+	// Nur Böden bekommen Pfützen. Sonst läge auf jeder Bank eine, die zufällig über einer Senke steht.
+	const FSLPin Fill = Graph.Product(Graph.AddWorldParam(World, SLWorldParams::PuddleFill), Graph.AddScalar(SLMaterialParams::PuddleShare01, 0.0f));
+	const FSLPin Water = Graph.AddCode(TEXT("Wasser in den Senken"), SLMaterialCode::Puddle, CMOT_Float4,
+	{
+		{ TEXT("Position"), Graph.Add<UMaterialExpressionWorldPosition>() }, { TEXT("SurfaceNormal"), Graph.Add<UMaterialExpressionVertexNormalWS>() },
+		{ TEXT("Fill01"), Fill }, { TEXT("Open01"), Open }, { TEXT("Rings01"), Graph.AddWorldParam(World, SLWorldParams::RainRings) },
+		{ TEXT("WindMs"), Graph.AddWorldParam(World, SLWorldParams::WindMs) }, { TEXT("TimeSec"), Graph.Add<UMaterialExpressionTime>() },
+		{ TEXT("ViewCm"), Graph.Add<UMaterialExpressionPixelDepth>() },
+		{ TEXT("Hollows"), Graph.AddWorldParam(World, SLWorldParams::PuddleMap) }, { TEXT("PuddleMap"), Graph.AddTextureObject(SLMaterialParams::PuddleTexture, PuddleMap) },
+		{ TEXT("RingMap"), Graph.AddTextureObject(SLMaterialParams::RainRipple, RainRipple) }
+	});
+	const FSLPin Share = Graph.Mask(Water, TEXT("B"));
+
+	// Durch das Wasser kommt weniger Licht vom Grund zurück.
+	const FSLPin Darkening = Graph.Product(Share, Graph.AddScalar(TEXT("PuddleDarkening01"), 0.25f));
+	// Der Boden liegt eben, deshalb passen die Achsen der Textur und der Welt bis auf eine Drehung zusammen.
+	const FSLPin Flat = Graph.Append(Graph.Mask(Water, TEXT("RG")), Graph.Constant(1.0f));
+	Graph.AddOutput(SLMaterialParams::BaseColor, Graph.Max(Graph.Lerp(Color, Graph.Constant(0.0f), Darkening), Graph.Constant(MinColor)));
+	Graph.AddOutput(SLMaterialParams::Normal, Graph.Lerp(Normal, Flat, Share));
+	Graph.AddOutput(SLFunctionPins::Roughness, Graph.Lerp(Roughness, Graph.Mask(Water, TEXT("A")), Share));
+	return FinishFunction(Function, Graph, TEXT("Pfuetzen in den Senken, mit Tropfenringen und Wind"));
 }
 
 bool FSLMaterialFunctions::BuildDirt(UMaterialFunction& Function, UMaterialParameterCollection& World, UTexture& DirtMask)

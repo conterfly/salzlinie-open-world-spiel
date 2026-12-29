@@ -5,7 +5,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "SLGrassTracks.h"
+#include "SLTrackMap.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "UObject/SoftObjectPtr.h"
 
@@ -54,5 +54,5 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<const USLVegetationSettings> Settings;
 
-	TUniquePtr<FSLGrassTracks> Tracks;
+	TUniquePtr<FSLTrackMap> Tracks;
 };
