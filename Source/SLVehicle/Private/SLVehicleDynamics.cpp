@@ -2,11 +2,10 @@
 
 #include "SLTireModel.h"
 #include "SLVehicleSpec.h"
+#include "SLVehicleUnits.h"
 
 namespace
 {
-	constexpr double AirDensityKgM3 = 1.225;
-
 	/** Darunter darf die Fahrtrichtung wechseln. */
 	constexpr double TurnAroundMs = 0.5;
 
@@ -140,6 +139,7 @@ void FSLVehicleDynamics::UpdateControls(const FStep& Step)
 {
 	const FSLVehicleSpec& Spec = Step.Spec;
 	const FSLVehicleControls& Controls = Step.Controls;
+	Driveline.SetRunning(Controls.bEngineOn);
 	const double ForwardMs = Step.Body.VelocityMs | Step.Body.Rotation.GetForwardVector();
 	const double Wish = FMath::Clamp(Controls.Throttle, -1.0, 1.0);
 
@@ -414,7 +414,7 @@ void FSLVehicleDynamics::MoveBody(FStep& Step) const
 
 	const FVector AirMs = Body.Rotation.UnrotateVector(Body.VelocityMs - Step.Controls.WindMs);
 	const FVector AreaM2(Spec.DragAreaM2, Spec.SideDragAreaM2, Spec.SideDragAreaM2);
-	Step.Forces.ForceN -= Body.Rotation.RotateVector(AirMs * AreaM2) * (0.5 * AirDensityKgM3 * AirMs.Size());
+	Step.Forces.ForceN -= Body.Rotation.RotateVector(AirMs * AreaM2) * (0.5 * SLVehicleUnits::AirDensityKgM3 * AirMs.Size());
 
 	Body.VelocityMs += (Step.Forces.ForceN / Spec.MassKg - FVector(0.0, 0.0, Step.GravityMs2)) * Step.DeltaSec;
 	const FVector TurnRadS2 = Body.Rotation.UnrotateVector(Step.Forces.TorqueNm) / Spec.InertiaKgM2;

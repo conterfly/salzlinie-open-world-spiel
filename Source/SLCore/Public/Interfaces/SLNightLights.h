@@ -35,6 +35,9 @@ public:
 	/** true, sobald die Laternen an sind. Danach richten sich auch Autofahrer. */
 	virtual bool IsDark() const = 0;
 
+	/** Tageslicht an dieser Stelle in Lux. In Tunneln und Garagen dunkel, auch mittags. Ignored steht dabei nicht im Weg, z. B. das eigene Auto. */
+	virtual double GetDaylightLx(const FVector& Place, const AActor* Ignored) const = 0;
+
 	/** Name des Viertels im Stromnetz, z. B. PortHalden_03. */
 	virtual FName GetPowerGroup(const FVector& Place) const = 0;
 

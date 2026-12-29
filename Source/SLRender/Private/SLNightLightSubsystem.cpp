@@ -1,5 +1,6 @@
 #include "SLNightLightSubsystem.h"
 
+#include "CollisionQueryParams.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "Interfaces/SLLitHouse.h"
@@ -120,6 +121,37 @@ double USLNightLightSubsystem::ReadDaylightLx()
 	}
 	// Ohne Himmel ist es Tag, dann bleiben die Lampen aus.
 	return SkyRig.IsValid() ? SkyRig->GetGroundLux() : UE_BIG_NUMBER;
+}
+
+double USLNightLightSubsystem::GetOpenSky01(const FVector& Place, const AActor* Ignored) const
+{
+	constexpr double RayCm = 15000.0;
+	const FCollisionQueryParams Params(SCENE_QUERY_STAT(SLOpenSky), /*bTraceComplex*/ false, Ignored);
+	const auto IsFree = [&](const FVector& Direction)
+	{
+		return !GetWorld()->LineTraceTestByChannel(Place, Place + Direction * RayCm, ECC_Visibility, Params);
+	};
+	// Fast immer ist über einem nichts, dann genügt ein Strahl.
+	if (IsFree(FVector::UpVector))
+	{
+		return 1.0;
+	}
+	// Unter einer Brücke kommt das Licht von der Seite, im Tunnel nicht.
+	constexpr int32 SideCount = 4;
+	int32 FreeCount = 0;
+	for (int32 Index = 0; Index < SideCount; ++Index)
+	{
+		const double Angle = UE_DOUBLE_TWO_PI * (Index + 0.5) / SideCount;
+		FreeCount += IsFree(FVector(FMath::Cos(Angle), FMath::Sin(Angle), 0.5).GetSafeNormal()) ? 1 : 0;
+	}
+	return static_cast<double>(FreeCount) / (SideCount + 1);
+}
+
+double USLNightLightSubsystem::GetDaylightLx(const FVector& Place, const AActor* Ignored) const
+{
+	// Ohne Himmel ist es Tag, wie in ReadDaylightLx.
+	const double SkyLx = SkyRig.IsValid() ? SkyRig->GetGroundLuxAt(Place) : UE_BIG_NUMBER;
+	return SkyLx * GetOpenSky01(Place, Ignored);
 }
 
 void USLNightLightSubsystem::Update(double InDaylightLx, double TotalHours, double DeltaTime)

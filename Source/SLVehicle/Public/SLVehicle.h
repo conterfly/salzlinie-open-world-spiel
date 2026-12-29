@@ -86,7 +86,7 @@ public:
 	void SetSaveGuid(const FGuid& NewGuid) { SaveGuid = NewGuid; }
 
 	/** Fahrzeugmodell aus Modul 006, z. B. Vehicle.Limousine. */
-	FName GetDefinitionId() const { return DefinitionId; }
+	virtual FName GetDefinitionId() const { return DefinitionId; }
 
 	/** So weit ist das Lenkrad nach rechts gedreht. 0 bei Fahrzeugen ohne Räder. */
 	double GetSteeringWheelDeg() const;
@@ -99,6 +99,13 @@ public:
 
 	/** Tempo eines Punktes unmittelbar vor dem Aufprall in cm/s. */
 	virtual FVector GetVelocityBeforeImpact(const FVector& WorldPoint) const;
+
+protected:
+	/** Kennwerte, nach denen dieses Fahrzeug fährt. nullptr, wenn sie fehlen. */
+	virtual const USLVehiclePhys* FindPhys();
+
+	/** Sitze und Türen. nullptr, wenn sie fehlen. */
+	virtual const USLSeatLayout* FindSeatLayout();
 
 private:
 	void LoadPhys();

@@ -16,6 +16,9 @@ namespace
 
 	/** Zeit, in der sich die Drehzahl beim Anfahren und Schalten angleicht. */
 	constexpr double RevSec = 0.08;
+
+	/** So schnell läuft ein abgestellter Motor aus. */
+	constexpr double SpinDownSec = 0.35;
 }
 
 double FSLDrivelineSpec::GetFullTorqueNm(double EngineRadS) const
@@ -106,6 +109,13 @@ void FSLDriveline::ChooseGear(double DeltaSec, double RoadWheelRadS, double Thro
 
 double FSLDriveline::Advance(double DeltaSec, double Throttle01, const FSLDriveLoad& Load, double PowerFactor, const FSLDrivelineSpec& Spec)
 {
+	if (!bRunning)
+	{
+		bCoupled = false;
+		ShiftLeftSec = 0.0;
+		EngineRadS *= FMath::Exp(-DeltaSec / SpinDownSec);
+		return 0.0;
+	}
 	const double Ratio = Spec.GetRatio(Gear);
 	const double GearboxRadS = Load.WheelRadS * Ratio;
 

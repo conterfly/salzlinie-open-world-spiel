@@ -9,6 +9,7 @@
 #include "Misc/AutomationTest.h"
 #include "Misc/PackageName.h"
 #include "PhysicalMaterials/PhysicalMaterial.h"
+#include "SLCar.h"
 #include "SLServices.h"
 #include "SLSurfaceSubsystem.h"
 #include "SLTestSurface.h"
@@ -16,6 +17,7 @@
 #include "SLVehicleMovement.h"
 #include "SLVehiclePhys.h"
 #include "SLVehicleUnits.h"
+#include "UObject/SoftObjectPath.h"
 
 namespace
 {
@@ -103,16 +105,40 @@ ASLVehicle* FSLVehicleTestRig::SpawnVehicle(FAutomationTestBase& Test, const FVe
 		Test.AddError(TEXT("DA_VehiclePhys_Limousine fehlt. Editor schliessen und Tools/CreateAssets.ps1 ausfuehren"));
 		return nullptr;
 	}
-	Vehicle->DispatchBeginPlay();
-	Vehicle->PlaceAt(RoadCm, Rotation);
+	return Settle(Test, *Vehicle, RoadCm, Rotation) ? Vehicle : nullptr;
+}
+
+ASLCar* FSLVehicleTestRig::SpawnCar(FAutomationTestBase& Test, const FString& Name, const FVector& RoadM)
+{
+	const FString PackageName = TEXT("/Game/SL/Vehicle/042_Autos/BP_Car_") + Name;
+	const FSoftClassPath Path(PackageName + TEXT(".BP_Car_") + Name + TEXT("_C"));
+	UClass* const Class = FPackageName::DoesPackageExist(PackageName) ? Path.TryLoadClass<ASLCar>() : nullptr;
+	if (Class == nullptr)
+	{
+		Test.AddError(FString::Printf(TEXT("BP_Car_%s fehlt. Editor schliessen und Tools/CreateAssets.ps1 ausfuehren"), *Name));
+		return nullptr;
+	}
+	const FVector RoadCm = RoadM * SLVehicleUnits::CmPerM;
+	ASLCar* const Car = GetWorld().SpawnActor<ASLCar>(Class, RoadCm, FRotator::ZeroRotator);
+	if (!Test.TestNotNull(TEXT("Auto"), Car))
+	{
+		return nullptr;
+	}
+	return Settle(Test, *Car, RoadCm, FRotator::ZeroRotator) ? Car : nullptr;
+}
+
+bool FSLVehicleTestRig::Settle(FAutomationTestBase& Test, ASLVehicle& Vehicle, const FVector& RoadCm, const FRotator& Rotation)
+{
+	Vehicle.DispatchBeginPlay();
+	Vehicle.PlaceAt(RoadCm, Rotation);
 	Run(SettleSec);
 
 	int32 GroundedCount = 0;
-	for (const FSLWheelReadout& Wheel : Vehicle->GetWheeledMovement()->GetReadout().Wheels)
+	for (const FSLWheelReadout& Wheel : Vehicle.GetWheeledMovement()->GetReadout().Wheels)
 	{
 		GroundedCount += Wheel.Motion.bGrounded ? 1 : 0;
 	}
-	return Test.TestEqual(TEXT("Raeder am Boden"), GroundedCount, 4) ? Vehicle : nullptr;
+	return Test.TestEqual(TEXT("Raeder am Boden"), GroundedCount, 4);
 }
 
 void FSLVehicleTestRig::Tick()

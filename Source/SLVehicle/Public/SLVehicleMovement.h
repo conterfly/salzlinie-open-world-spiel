@@ -35,6 +35,16 @@ public:
 	void SetCondition(const FSLVehicleCondition& NewCondition) { Condition = NewCondition; }
 	const FSLVehicleCondition& GetCondition() const { return Condition; }
 
+	/** Eingaben, die gerade gelten. */
+	const FSLVehicleInput& GetInput() const { return Wish; }
+
+	/** Stellt den Motor ab oder an. Tank (042) und Schaden (048) benutzen das. */
+	void SetEngineOn(bool bOn);
+	bool IsEngineOn() const { return bEngineOn; }
+
+	/** Füllstand für GetState. Ohne Tank bleibt er voll. */
+	void SetFuel01(float NewFuel01) { Fuel01 = NewFuel01; }
+
 	void SetAbs(bool bOn) { bAbs = bOn; }
 	void SetTractionControl(bool bOn) { bTractionControl = bOn; }
 	bool HasAbs() const { return bAbs; }
@@ -126,6 +136,8 @@ private:
 	/** So lange steht das Auto schon still. */
 	float StillSec = 0.0f;
 
+	float Fuel01 = 1.0f;
+	bool bEngineOn = true;
 	bool bAbs = true;
 	bool bTractionControl = true;
 	bool bFar = false;

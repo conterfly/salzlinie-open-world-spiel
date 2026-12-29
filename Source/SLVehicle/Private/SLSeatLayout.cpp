@@ -6,6 +6,12 @@
 #include "Misc/DataValidation.h"
 #endif
 
+namespace
+{
+	/** Sitze, die weiter auseinander stehen, gehören zu verschiedenen Reihen. */
+	constexpr double SameRowCm = 40.0;
+}
+
 FVector FSLDoorSpec::Turn(const FVector& ClosedCm, double DoorDeg) const
 {
 	// Beide Vordertüren schwingen mit der Hinterkante nach außen.
@@ -50,7 +56,10 @@ TArray<int32> USLSeatLayout::GetDoorsFor(int32 Seat) const
 	{
 		for (int32 Index = 0; Index < Doors.Num(); ++Index)
 		{
-			if ((Doors[Index].SeatIndex == Seat) == bOwn && Seats.IsValidIndex(Doors[Index].SeatIndex))
+			const int32 Other = Doors[Index].SeatIndex;
+			// Hinüberrutschen geht nur in derselben Reihe.
+			if ((Other == Seat) == bOwn && Seats.IsValidIndex(Other) && Seats.IsValidIndex(Seat)
+				&& FMath::Abs(Seats[Other].HipsCm.X - Seats[Seat].HipsCm.X) < SameRowCm)
 			{
 				Result.Add(Index);
 			}

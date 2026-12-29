@@ -66,6 +66,9 @@ public:
 	/** Moment auf alle Antriebsräder zusammen nach DeltaSec, positiv vorwärts. PowerFactor senkt oder hebt die Kraft des Motors. */
 	double Advance(double DeltaSec, double Throttle01, const FSLDriveLoad& Load, double PowerFactor, const FSLDrivelineSpec& Spec);
 
+	/** Motor an oder aus. Aus heißt: keine Kraft, das Auto rollt frei. */
+	void SetRunning(bool bOn) { bRunning = bOn; }
+
 	int32 GetGear() const { return Gear; }
 	bool IsShifting() const { return ShiftLeftSec > 0.0; }
 	double GetEngineRadS() const { return EngineRadS; }
@@ -80,6 +83,7 @@ private:
 	double EngineRadS = 0.0;
 	double ShiftLeftSec = 0.0;
 	bool bCoupled = false;
+	bool bRunning = true;
 
 	/** Zeit seit dem letzten Schalten, gegen dauerndes Hin und Her. */
 	double GearSec = 0.0;

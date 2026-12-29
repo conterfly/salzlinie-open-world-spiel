@@ -153,6 +153,7 @@ void FSLVehicleSimulation::Publish() const
 	Readout.Gear = Dynamics.GetDriveline().GetGear();
 	Readout.Steer = Dynamics.GetSteer();
 	Readout.Throttle01 = Dynamics.GetThrottle01();
+	Readout.Brake01 = Dynamics.GetBrake01();
 	Exchange->SetReadout(Readout);
 }
 

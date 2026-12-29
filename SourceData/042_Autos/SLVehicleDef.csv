@@ -1,0 +1,11 @@
+﻿Id;DisplayName;MassKg;ZeroTo100Sec;BrakingDryM;BrakingWetM;ActorClass
+Vehicle.Halden_Kiesel;Halden Kiesel;1020;13;39;57;/Game/SL/Vehicle/042_Autos/BP_Car_Halden_Kiesel.BP_Car_Halden_Kiesel_C
+Vehicle.Salto_Mino;Salto Mino;1130;13;39;57;/Game/SL/Vehicle/042_Autos/BP_Car_Salto_Mino.BP_Car_Salto_Mino_C
+Vehicle.Brasa_Corrente;Brasa Corrente;1500;7,5;38,7;53;/Game/SL/Vehicle/042_Autos/BP_Car_Brasa_Corrente.BP_Car_Brasa_Corrente_C
+Vehicle.Halden_Kontor;Halden Kontor;1810;7,5;37;53;/Game/SL/Vehicle/042_Autos/BP_Car_Halden_Kontor.BP_Car_Halden_Kontor_C
+Vehicle.Nordkai_Lotse;Nordkai Lotse;2080;9,5;39;57;/Game/SL/Vehicle/042_Autos/BP_Car_Nordkai_Lotse.BP_Car_Nordkai_Lotse_C
+Vehicle.Brasa_Cumbre;Brasa Cumbre;2310;9,5;40,5;58;/Game/SL/Vehicle/042_Autos/BP_Car_Brasa_Cumbre.BP_Car_Brasa_Cumbre_C
+Vehicle.Nordkai_Frachter;Nordkai Frachter;2260;14;41,6;60,5;/Game/SL/Vehicle/042_Autos/BP_Car_Nordkai_Frachter.BP_Car_Nordkai_Frachter_C
+Vehicle.Halden_Packer;Halden Packer;1690;14;41;60;/Game/SL/Vehicle/042_Autos/BP_Car_Halden_Packer.BP_Car_Halden_Packer_C
+Vehicle.Salto_GT;Salto GT;1420;3,9;31,3;45;/Game/SL/Vehicle/042_Autos/BP_Car_Salto_GT.BP_Car_Salto_GT_C
+Vehicle.Brasa_Fulgor;Brasa Fulgor;1680;3,9;32,2;46;/Game/SL/Vehicle/042_Autos/BP_Car_Brasa_Fulgor.BP_Car_Brasa_Fulgor_C

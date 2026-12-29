@@ -4,12 +4,17 @@
 #include "SLCsvValue.h"
 #include "UObject/UnrealType.h"
 
-void FSLCsvColumns::Map(const UStruct& Type, const FSLCsvTable& Table, TArray<FSLCsvError>& OutErrors)
+void FSLCsvColumns::Map(const UStruct& Type, const FSLCsvTable& Table, TArray<FSLCsvError>& OutErrors, int32 FirstColumn)
 {
 	bDecimalComma = Table.UsesDecimalComma();
 	Fields.Reset();
 	for (const FString& FieldName : Table.GetHeader())
 	{
+		if (Fields.Num() < FirstColumn)
+		{
+			Fields.Emplace();
+			continue;
+		}
 		FPath Field = FindPath(Type, FieldName);
 		if (Field.IsEmpty())
 		{

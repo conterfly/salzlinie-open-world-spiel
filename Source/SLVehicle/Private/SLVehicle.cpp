@@ -103,14 +103,23 @@ void ASLVehicle::PreRegisterAllComponents()
 	Super::PreRegisterAllComponents();
 }
 
+const USLVehiclePhys* ASLVehicle::FindPhys()
+{
+	// Synchron ist hier richtig: winziges Asset, ohne Kennwerte gibt es kein Fahrzeug.
+	const bool bExists = !PhysAsset.IsNull() && FPackageName::DoesPackageExist(PhysAsset.GetLongPackageName());
+	return bExists ? PhysAsset.LoadSynchronous() : nullptr;
+}
+
+const USLSeatLayout* ASLVehicle::FindSeatLayout()
+{
+	// Synchron wie die Fahrwerte: winziges Asset, die Türen gehören von Anfang an zum Auto.
+	const bool bExists = !SeatLayoutAsset.IsNull() && FPackageName::DoesPackageExist(SeatLayoutAsset.GetLongPackageName());
+	return bExists ? SeatLayoutAsset.LoadSynchronous() : nullptr;
+}
+
 void ASLVehicle::LoadPhys()
 {
-	const USLVehiclePhys* Loaded = nullptr;
-	if (!PhysAsset.IsNull() && FPackageName::DoesPackageExist(PhysAsset.GetLongPackageName()))
-	{
-		// Synchron ist hier richtig: winziges Asset, ohne Kennwerte gibt es kein Fahrzeug.
-		Loaded = PhysAsset.LoadSynchronous();
-	}
+	const USLVehiclePhys* Loaded = FindPhys();
 	if (Loaded == nullptr)
 	{
 		UE_LOG(LogSLVehicle, Warning, TEXT("DA_VehiclePhys fehlt (%s), das Fahrzeug faehrt mit Standardwerten. Tools/CreateAssets.ps1 legt es an"), *PhysAsset.ToString());
@@ -121,12 +130,7 @@ void ASLVehicle::LoadPhys()
 
 void ASLVehicle::LoadSeats()
 {
-	const USLSeatLayout* Loaded = nullptr;
-	if (!SeatLayoutAsset.IsNull() && FPackageName::DoesPackageExist(SeatLayoutAsset.GetLongPackageName()))
-	{
-		// Synchron wie die Fahrwerte: winziges Asset, die Türen gehören von Anfang an zum Auto.
-		Loaded = SeatLayoutAsset.LoadSynchronous();
-	}
+	const USLSeatLayout* Loaded = FindSeatLayout();
 	if (Loaded == nullptr || Loaded->GetDoorsFor(USLSeatLayout::DriverSeat).IsEmpty())
 	{
 		UE_LOG(LogSLVehicle, Warning, TEXT("DA_SeatLayout fehlt oder hat keine Tuer (%s), es gelten Standardwerte. Tools/CreateAssets.ps1 legt es an"), *SeatLayoutAsset.ToString());

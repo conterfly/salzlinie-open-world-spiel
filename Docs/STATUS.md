@@ -32,7 +32,7 @@ Nr | Status | Tests bestanden | GPU ms | CPU ms | VRAM MB | RAM MB | Datum
 028 | ungeprüft | 0/6 | – | – | – | – | –
 030 | ungeprüft | 0/6 | – | – | – | – | –
 034 | ungeprüft | 0/6 | – | – | – | – | –
-042 | offen | 0/6 | – | – | – | – | –
+042 | in Arbeit | 0/6 | – | – | – | – | –
 051 | offen | 0/6 | – | – | – | – | –
 055 | offen | 0/6 | – | – | – | – | –
 056 | offen | 0/6 | – | – | – | – | –
@@ -360,6 +360,14 @@ Datum | Modul | Änderung | betroffene Module
 2026-12-29 | 034 | Assets in /Game/SL/Character/034_Motion-Matching: DA_MotionClips, PSS_Locomotion, PSD_Walk, PSD_Jog, PSD_Sprint, PSD_Stop, PSD_Turn, PSD_Idle, CHT_Locomotion und sieben DA_MotionStyle_*. Quelle ist SourceData/034_Motion-Matching, neue Gangarten kommen nur dort hinein | 036, 051, 069
 2026-12-29 | 034 | Neue Befehle `sl.Character.Style <Name>` und `sl.Character.Motion 0` | 008
 2026-12-29 | 034 | FSLCharacterTestRig (SLTests) ist der gemeinsame Messstand für Figurentests, bisher lag er in SLCharacterTests.cpp | 032, 033, 035, 036
+2026-12-29 | 042 | Neue Klasse ASLCar (Kind von ASLVehicle) mit USLCarPartsComponent (Klappen, Scheiben), USLCarLightsComponent, USLFuelComponent, USLCarDashboard und USLCarLookComponent (Lack, Schmutz). Welches Auto es ist, steht in USLCarModel (DA_Car_*) | 044, 046, 048, 055, 087
+2026-12-29 | 042 | Das Aussehen kommt fertig aus dem Fab-Paket. FSLCarNames erkennt Räder, Türen, Scheiben, Klappen, Lampen und Anzeigen an ihren Namen, FSLCarFit passt Radstand, Spur, Radgröße und Türen an das Modell an | 048, 055
+2026-12-29 | 042 | USLFuelComponent: `Refuel(Liter)` tankt, `GetLiters`, `GetTankL`. Der Motor läuft nur, wenn jemand fahren will und der Tank reicht. ISLVehicleSim::GetState liefert jetzt den echten Tankinhalt | 055, 087
+2026-12-29 | 042 | ISLNightLights: neu `GetDaylightLx(Ort, Ignorierter Actor)`, in Tunneln dunkel | 055, 056
+2026-12-29 | 042 | ASLVehicle: `FindPhys`, `FindSeatLayout` und `GetDefinitionId` sind virtuell. USLVehicleMovement: `SetEngineOn`, `IsEngineOn`, `SetFuel01`, `GetInput` | 044, 048
+2026-12-29 | 042 | USLCarSubsystem rechnet alle Autos in einem Tick und speichert Tank, Schmutz, Lack und Scheiben | 055
+2026-12-29 | 042 | FSLCsvObjects (SLEditor) füllt mehrere Data Assets ohne ID aus einer CSV-Datei, erste Spalte ist der Name | 044
+2026-12-29 | 042 | Neue Befehle `sl.Car.Spawn`, `All`, `Check`, `Open`, `Fuel`, `Blink`, `Dirt` | 008
 
 ## Handarbeit offen
 Modul | Schritt | Stand
@@ -903,8 +911,16 @@ Nr | [PRÜFEN] oder Fehler | Modul | Entscheidung
 346 | Alle Engine-Header, die der Code einbindet, gibt es im öffentlichen Stand 5.8 | alle | Erledigt in 034. 5.9 selbst zeigt erst der Build
 347 | Logik von Modul 034 lief nur mit nachgebauten Unreal-Typen, nicht mit der Engine | 034 | zählt nicht als bestandener Test
 348 | Der Blindvergleich mit zehn Testern steht aus | 034 | Handarbeit, siehe oben
+349 | 042 ist noch nicht abgeschlossen. Es fehlen: die Klickliste für Fab-Autos und MetaHuman in Docs/PC_ANLEITUNG.md und ein voller Testlauf aller anderen Module | 042 | Zuerst erledigen
+350 | Logik von Modul 042 lief nur mit nachgebauten Unreal-Typen, nicht mit der Engine. Dort stimmten Beschleunigung und Verbrauch aller zehn Autos, Tacho, Licht, Türen und Spielstand | 042 | Zählt nicht als bestandener Test
+351 | Alle DA_Car_* haben noch kein Mesh. Bis dahin fährt der Platzhalter. City Sample Vehicles muss der Auftraggeber in Fab selbst hinzufügen, danach je DA_Car_* das Feld Mesh füllen und `sl.Car.Check` ausführen | 042 | Handarbeit
+352 | [PRÜFEN] Ob City Sample Vehicles bewegliche Türen, Klappen, Nadeln und schaltbare Lampen hat, steht nicht auf der Fab-Seite. Fehlt ein Teil, lässt der Code es weg | 042 | Zeigt `sl.Car.Check` im Editor
+353 | [PRÜFEN] In 5.9: SetAnimInstanceClass, SetLeaderPoseComponent, FCSPose, Set*ParameterValueOnMaterials, GetAll*ParameterInfo | 042 | Abgeglichen mit öffentlichem Code bis 5.8
+354 | Tropfen, Staub und Fingerabdrücke auf Scheiben fehlen. Schmutz und Lack wirken nur, wenn das Modell Parameter dafür hat | 042, 062 | Ergänzt die Punkte 273 und 296
+355 | Das Licht nach vorn sitzt an den Sockets aus Modul 027, sonst an der üblichen Stelle eines PKW. Rückleuchten, Bremslicht und Blinker leuchten im Modell, werfen aber kein Licht | 027, 042 | Ergänzt Punkt 310
+356 | Der Verbrauch weicht je Klasse vom Plan ab: 7 l gelten für die Limousine Brasa Corrente, die anderen haben eigene Werte und Tankgrößen in SLCarModel.csv | 042 | Bewusst so
 
 ## Nächster Schritt
-Module laufen ohne „weiter“ durch (Punkt 185). Geschrieben sind aus M2 004, 005, 007, 008, 010, 011, 015, 022, 023, 026, 027, 028, 030 und 034, weiter mit 042.
+Module laufen ohne „weiter“ durch (Punkt 185). Geschrieben sind aus M2 004, 005, 007, 008, 010, 011, 015, 022, 023, 026, 027, 028, 030 und 034. 042 ist in Arbeit, siehe Punkt 349. Wer neu einsteigt, liest zuerst AGENTS.md.
 
 Auf dem Rechner mit Unreal `Pruefen.bat` starten (baut, legt Assets und Karten an, testet) und das ZIP aus Saved/Protokolle schicken. Fehler daraus kommen zuerst.

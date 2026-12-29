@@ -40,6 +40,7 @@ public:
 	virtual bool IsTickableWhenPaused() const override { return false; }
 
 	virtual bool IsDark() const override { return World.bDark; }
+	virtual double GetDaylightLx(const FVector& Place, const AActor* Ignored) const override;
 	virtual FName GetPowerGroup(const FVector& Place) const override;
 	virtual bool HasPower(const FVector& Place) const override;
 	virtual bool SetPower(FName Group, bool bOn) override;
@@ -105,6 +106,9 @@ private:
 	void ShowFarLights();
 
 	double ReadDaylightLx();
+
+	/** Teil des Himmels, den man von hier sieht: 1 im Freien, 0 tief im Tunnel. */
+	double GetOpenSky01(const FVector& Place, const AActor* Ignored) const;
 
 	/** Aus DefaultGame.ini. */
 	UPROPERTY(Config)

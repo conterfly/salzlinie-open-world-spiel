@@ -14,6 +14,7 @@ Widerspricht er dieser Datei, gilt diese Datei. Stand: 29.12.2026
   Das ist ein Vorschlag, dem noch niemand widersprochen hat.
 - Menschen kommen von MetaHuman, Autos aus fertigen Paketen von Epic und Fab. Dafür entstehen keine eigenen Modelle im Code. Die Menschen entstehen am PC im MetaHuman Creator, sobald das Projekt dort läuft.
   Der Code liefert alles, was sie zum Leben bringt, und nimmt ein Modell über eine Zuordnungstabelle auf.
+  Auch Türen, Lampen, Anzeigen, Lack, Schmutz und Innenraum stecken in den Auto-Modellen. Der Code baut sie nicht nach, er bewegt und schaltet sie nur.
 - Straßen sollen besonders echt aussehen: Asphalt mit Rissen, Flicken und Spuren, dazu Sonne, Nässe und Hitze.
 
 ## Regionen (Vorschlag)

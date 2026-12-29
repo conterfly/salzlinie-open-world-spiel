@@ -60,6 +60,7 @@ struct FSLVehicleReadout
 	/** So weit ist das Lenkrad wirklich gedreht, -1 bis 1. */
 	double Steer = 0.0;
 	double Throttle01 = 0.0;
+	double Brake01 = 0.0;
 };
 
 class SLVEHICLE_API FSLVehicleExchange

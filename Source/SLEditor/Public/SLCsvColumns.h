@@ -13,8 +13,8 @@ class UStruct;
 class SLEDITOR_API FSLCsvColumns
 {
 public:
-	/** Unbekannte und doppelte Spalten werden gemeldet und danach ignoriert. */
-	void Map(const UStruct& Type, const FSLCsvTable& Table, TArray<FSLCsvError>& OutErrors);
+	/** Unbekannte und doppelte Spalten werden gemeldet und danach ignoriert. Spalten vor FirstColumn gehören zu keinem Feld, z. B. ein Schlüssel. */
+	void Map(const UStruct& Type, const FSLCsvTable& Table, TArray<FSLCsvError>& OutErrors, int32 FirstColumn = 0);
 
 	int32 Num() const { return Fields.Num(); }
 

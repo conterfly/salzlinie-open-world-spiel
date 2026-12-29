@@ -8,6 +8,7 @@ namespace SLVehicleUnits
 {
 	/** Erdbeschleunigung für die Auslegung von Federn und Reifen. In der Welt gilt die Schwerkraft der Engine. */
 	inline constexpr double GravityMs2 = 9.81;
+	inline constexpr double AirDensityKgM3 = 1.225;
 
 	inline constexpr double CmPerM = 100.0;
 	inline constexpr double KmhPerMs = 3.6;

@@ -7,6 +7,7 @@
 #include "SLTypes.h"
 #include "UObject/StrongObjectPtr.h"
 
+class ASLCar;
 class ASLVehicle;
 class FAutomationTestBase;
 class USLTestSurface;
@@ -49,6 +50,9 @@ public:
 	/** Stellt ein Auto aus dem Code auf die Straße und lässt es sich setzen. nullptr mit Testfehler, wenn etwas fehlt. */
 	ASLVehicle* SpawnVehicle(FAutomationTestBase& Test, const FVector& RoadM = FVector::ZeroVector, const FRotator& Rotation = FRotator::ZeroRotator);
 
+	/** Ebenso ein fertiges Auto aus Modul 042, z. B. Salto_GT. */
+	ASLCar* SpawnCar(FAutomationTestBase& Test, const FString& Name, const FVector& RoadM = FVector::ZeroVector);
+
 	/** Ein Bild. */
 	void Tick();
 	void Run(double Seconds);
@@ -76,6 +80,9 @@ public:
 	static void Drive(const ASLVehicle& Vehicle, double Throttle, double Brake01 = 0.0, double Steer = 0.0, double Handbrake01 = 0.0);
 
 private:
+	/** Startet das Auto und lässt es ausfedern. false mit Testfehler, wenn ein Rad in der Luft hängt. */
+	bool Settle(FAutomationTestBase& Test, ASLVehicle& Vehicle, const FVector& RoadCm, const FRotator& Rotation);
+
 	FSLTestGame Game;
 	TStrongObjectPtr<USLTestSurface> TestSurface;
 	double FrameSec = 0.0;

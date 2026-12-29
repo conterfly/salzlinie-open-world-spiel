@@ -197,6 +197,21 @@ void USLVehicleMovement::SetInput(FSLVehicleInput Input)
 	Wish.Handbrake = CleanInput(Input.Handbrake, 0.0f);
 }
 
+void USLVehicleMovement::SetEngineOn(bool bOn)
+{
+	if (bEngineOn == bOn)
+	{
+		return;
+	}
+	bEngineOn = bOn;
+	// Ein schlafendes Auto liest keine Aufträge, seine Drehzahl bliebe sonst stehen.
+	StillSec = 0.0f;
+	if (FBodyInstance* const Body = GetBodyInstance(); Body != nullptr && !Body->IsInstanceAwake())
+	{
+		Body->WakeInstance();
+	}
+}
+
 FSLVehicleState USLVehicleMovement::GetState() const
 {
 	const FBodyInstance* const Body = GetBodyInstance();
@@ -206,8 +221,8 @@ FSLVehicleState USLVehicleMovement::GetState() const
 	State.EngineRpm = static_cast<float>(Readout.EngineRpm);
 	State.Gear = Readout.Gear;
 
-	// Voller Tank und kein Schaden, bis Modul 042 den Verbrauch und Modul 048 den Schaden rechnet.
-	State.Fuel01 = 1.0f;
+	State.Fuel01 = Fuel01;
+	// Kein Schaden, bis Modul 048 ihn rechnet.
 	State.Damage01 = 0.0f;
 	return State;
 }
@@ -422,6 +437,7 @@ void USLVehicleMovement::SendOrders(const FSLVehicleReadout& Readout)
 	Orders.Controls.Handbrake01 = Wish.Handbrake;
 	Orders.Controls.bAbs = bAbs;
 	Orders.Controls.bTractionControl = bTractionControl;
+	Orders.Controls.bEngineOn = bEngineOn;
 	Orders.Controls.WindMs = WindMs;
 	Orders.Condition = Condition;
 	for (int32 Index = 0; Index < Surfaces.Num(); ++Index)

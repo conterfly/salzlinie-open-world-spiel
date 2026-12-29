@@ -1,0 +1,5 @@
+﻿Name;PeakSlipPct;PeakSlipDeg;SlideLossPct;DriveGripFactor;SideGripFactor;NominalLoadKg;DriveResponseCm;SideResponseCm
+Compact;10;8,5;25;1,05;0,9;275;11;33
+Sport;9;6,5;22;1,33;1,19;400;9;24
+Terrain;13;10;16;1,05;0,84;520;16;48
+Van;11;9;24;1;0,8;560;14;42

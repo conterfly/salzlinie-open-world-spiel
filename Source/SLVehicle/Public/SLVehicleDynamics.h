@@ -40,6 +40,7 @@ struct FSLVehicleControls
 	double Handbrake01 = 0.0;
 	bool bAbs = true;
 	bool bTractionControl = true;
+	bool bEngineOn = true;
 	FVector WindMs = FVector::ZeroVector;
 };
 
@@ -118,6 +119,9 @@ public:
 
 	/** Gas, das der Motor bekommt. Beim Bremsen mit negativem Gas 0. */
 	double GetThrottle01() const { return Throttle01; }
+
+	/** Fußbremse, auch wenn sie das stehende Auto von selbst hält. */
+	double GetBrake01() const { return Brake01; }
 
 private:
 	/** Alles, was in einem Teilschritt gleich bleibt oder sich mit ihm weiterbewegt. */

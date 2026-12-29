@@ -16,6 +16,7 @@ class USLNullNightLights final : public UObject, public ISLNightLights
 
 public:
 	virtual bool IsDark() const override { return false; }
+	virtual double GetDaylightLx(const FVector& Place, const AActor* Ignored) const override { return 100000.0; }
 	virtual FName GetPowerGroup(const FVector& Place) const override { return NAME_None; }
 	virtual bool HasPower(const FVector& Place) const override { return true; }
 	virtual bool SetPower(FName Group, bool bOn) override { return false; }

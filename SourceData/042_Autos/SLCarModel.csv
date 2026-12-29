@@ -1,0 +1,11 @@
+﻿Name;CarClass;TankL;LitersPer100Km;SeatXCm;SeatYCm;SeatZCm;RearSeatCm;DoorHingeXCm;DoorLengthCm;RearDoorLengthCm;DoorHeightCm;SillZCm;MaxDoorDeg;SteeringTiltDeg;HoodDeg;TrunkDeg
+Halden_Kiesel;Compact;38;5,4;-4;34;56;70;70;102;80;66;27;68;28;55;80
+Salto_Mino;Compact;42;5,9;-8;35;52;0;74;122;60;64;24;66;26;56;80
+Brasa_Corrente;Sedan;50;7;-5;38;50;86;75;110;92;65;25;65;25;58;75
+Halden_Kontor;Sedan;70;8,6;-4;40;51;94;80;114;98;66;25;66;25;58;72
+Nordkai_Lotse;OffRoad;75;10,8;2;40;82;88;84;108;90;84;44;68;30;52;85
+Brasa_Cumbre;OffRoad;95;13,5;28;43;86;92;112;112;92;86;46;68;30;50;-90
+Nordkai_Frachter;Van;80;10,4;108;46;98;0;184;106;60;112;48;70;44;45;88
+Halden_Packer;Van;60;7,8;62;42;76;0;142;108;60;96;38;70;38;48;86
+Salto_GT;Sports;72;12,2;-16;36;30;0;70;128;60;58;20;68;18;50;42
+Brasa_Fulgor;Sports;75;13,8;-14;38;42;0;76;134;60;64;23;64;22;58;70

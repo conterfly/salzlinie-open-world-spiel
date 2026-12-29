@@ -70,7 +70,7 @@ Nimm GitHub Desktop, **nicht** den Knopf „Download ZIP“ auf der Webseite. In
    (oder `C:\Dev\Salzlinie`, wenn du nur eine Festplatte hast).
    Nicht den Desktop, nicht „Dokumente“ und nicht OneDrive.
 6. **Clone**. Fragt es nach „Git LFS“, auf **Initialize** klicken.
-7. Oben in der Mitte auf **Current branch**. In der Liste **`modul/015-gewachsene-pflanzen`** wählen.
+7. Oben in der Mitte auf **Current branch**. In der Liste **`modul/042-autos`** wählen.
    Nenne ich dir im Chat einen neueren Zweig, nimm den.
 
 ## Schritt 6: Alles bauen lassen (1 bis 2 Stunden, ohne dich)

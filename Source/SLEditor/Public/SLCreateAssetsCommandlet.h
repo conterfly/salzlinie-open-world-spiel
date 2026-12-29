@@ -91,6 +91,9 @@ private:
 	/** Modul 050: DA_SeatLayout_Sedan. */
 	bool CreateSeats();
 
+	/** Zehn Autos mit Fahrwerten, Lacken und Blueprints (Modul 042). */
+	bool CreateCars();
+
 	/** Modul 010: DA_StreamingSettings, drei Stufen Fernmodelle und die Data Layer. */
 	bool CreatePartition();
 
