@@ -13,3 +13,5 @@ Wetter aus Modul 023 (SM_Precipitation, M_Precipitation, SM_Lightning_1 bis _3, 
 T_RainRipple aus Modul 026;eigene Erstellung, per Code erzeugt (FSLRippleTexture);Projekteigentum;–;2026-12-29
 Lichtprofile SourceData/027_Nachtlicht/IES (StreetLED, Sodium, Shop, Headlight, HeadlightHigh);eigene Erstellung, gerechnet, keine Messdaten eines Herstellers;Projekteigentum;–;2026-12-29
 Leuchten aus Modul 027 (SM_StreetLamp, SM_StreetLamp_Glass, je auch _Sodium, SM_ShopLamp, SM_NeonFrame, SM_FarLight, M_FarLight);eigene Erstellung, per Code erzeugt (FSLLampShapes, FSLFarLightMaterial);Projekteigentum;–;2026-12-29
+Rauch und Feuer aus Modul 028 (T_FxSmoke, T_FxFire);eigene Erstellung, mit eigener Strömungsrechnung erzeugt (FSLSmokeSolver, FSLSmokeBook);Projekteigentum;–;2026-12-29
+Partikel aus Modul 028 (SM_Fx_8, SM_Fx_32, SM_Fx_128, SM_RainSplash, M_Fx*, M_RainSplash);eigene Erstellung, per Code erzeugt (FSLFxAssets, FSLFxMaterials);Projekteigentum;–;2026-12-29

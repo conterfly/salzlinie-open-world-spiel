@@ -8,6 +8,7 @@
 #include "Interfaces/SLDamageable.h"
 #include "Interfaces/SLDialogue.h"
 #include "Interfaces/SLDispatch.h"
+#include "Interfaces/SLEffects.h"
 #include "Interfaces/SLGroundTracks.h"
 #include "Interfaces/SLInteractable.h"
 #include "Interfaces/SLInventory.h"
@@ -69,6 +70,7 @@ bool FSLServiceNeverNullTest::RunTest(const FString& Parameters)
 	TestNullService<ISLSurfaceQuery>(*this, *Services, TEXT("ISLSurfaceQuery"));
 	TestNullService<ISLGroundTracks>(*this, *Services, TEXT("ISLGroundTracks"));
 	TestNullService<ISLPlantTouch>(*this, *Services, TEXT("ISLPlantTouch"));
+	TestNullService<ISLEffects>(*this, *Services, TEXT("ISLEffects"));
 	TestNullService<ISLNightLights>(*this, *Services, TEXT("ISLNightLights"));
 	TestNullService<ISLWaterQuery>(*this, *Services, TEXT("ISLWaterQuery"));
 	TestNullService<ISLStreaming>(*this, *Services, TEXT("ISLStreaming"));

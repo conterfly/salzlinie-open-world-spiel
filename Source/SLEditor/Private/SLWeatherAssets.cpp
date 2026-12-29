@@ -1,9 +1,11 @@
 #include "SLWeatherAssets.h"
 
 #include "Engine/StaticMesh.h"
+#include "Engine/TextureRenderTarget2D.h"
 #include "Materials/Material.h"
 #include "Materials/MaterialInstanceConstant.h"
 #include "Math/RandomStream.h"
+#include "Materials/MaterialParameterCollection.h"
 #include "Misc/Paths.h"
 #include "SLAssetWriter.h"
 #include "SLClimateDef.h"
@@ -91,13 +93,19 @@ namespace
 		Drops.Reserve(USLFallComponent::DropCount);
 		for (int32 Index = 0; Index < USLFallComponent::DropCount; ++Index)
 		{
-			const FVector3f Center(static_cast<float>(USLFallComponent::BoxSizeCm) * (Random.GetFraction() - 0.5f),
-				static_cast<float>(USLFallComponent::BoxSizeCm) * (Random.GetFraction() - 0.5f), static_cast<float>(USLFallComponent::BoxHeightCm) * (Random.GetFraction() - 0.5f));
+			const bool bNear = Index % 2 == 0;
+			const double Share = bNear ? USLFallComponent::NearShare : 1.0;
+			const float Side = static_cast<float>(USLFallComponent::BoxSizeCm * Share);
+			const float Height = static_cast<float>(USLFallComponent::BoxHeightCm * Share);
+			const FVector3f Center(Side * (Random.GetFraction() - 0.5f), Side * (Random.GetFraction() - 0.5f), Height * (Random.GetFraction() - 0.5f));
 			constexpr int32 MaxByte = 255;
 			const int32 SpeedStep = Random.RandHelper(USLFallComponent::SpeedStepCount);
-			// Gleichmäßig verteilt statt gewürfelt: Halbe Regenmenge zeigt dann genau die Hälfte der Tropfen.
-			const FColor Look(static_cast<uint8>(SpeedStep * MaxByte / (USLFallComponent::SpeedStepCount - 1)), static_cast<uint8>(Index % MaxByte), 0, 0);
-			Drops.Add({ { Center + FVector3f(-1.0f, 0.0f, 1.0f), Center + FVector3f(-1.0f, 0.0f, -1.0f), Center + FVector3f(1.0f, 0.0f, -1.0f), Center + FVector3f(1.0f, 0.0f, 1.0f) }, Look });
+			// Gleichmäßig verteilt statt gewürfelt: Halbe Regenmenge zeigt dann genau die Hälfte der Tropfen. Blau heißt: gehört zum kleinen Volumen.
+			const uint8 SpeedByte = static_cast<uint8>(SpeedStep * MaxByte / (USLFallComponent::SpeedStepCount - 1));
+			const FColor Look(SpeedByte, static_cast<uint8>(Index / 2 % MaxByte), static_cast<uint8>(bNear ? MaxByte : 0), 0);
+			const FVector3f Right(1.0f, 0.0f, 0.0f);
+			const FVector3f Up(0.0f, 0.0f, 1.0f);
+			Drops.Add({ { Center - Right + Up, Center - Right - Up, Center + Right - Up, Center + Right + Up }, Look });
 		}
 		return Drops;
 	}
@@ -233,7 +241,9 @@ bool FSLWeatherAssets::Build(FObjectSource Source)
 
 	bool bIsNew = false;
 	UMaterial* const FallMaterial = FindOrCreateWeather<UMaterial>(Source, FallMaterialName, bIsNew);
-	if (FallMaterial == nullptr || (bIsNew && !FSLWeatherMaterials::BuildFall(*FallMaterial)))
+	auto* const World = Cast<UMaterialParameterCollection>(FSLAssetWriter::Load(FSLMaterialAssets::GetFolder() / TEXT("MPC_World"), UMaterialParameterCollection::StaticClass()));
+	auto* const Roofs = Cast<UTexture>(FSLAssetWriter::Load(FSLMaterialAssets::GetFolder() / FSLMaterialAssets::RoofTextureName, UTextureRenderTarget2D::StaticClass()));
+	if (FallMaterial == nullptr || World == nullptr || Roofs == nullptr || (bIsNew && !FSLWeatherMaterials::BuildFall(*FallMaterial, *World, *Roofs)))
 	{
 		return false;
 	}

@@ -1,4 +1,4 @@
-// Regen und Sand rund um die Kamera: 6.000 echte Striche in der Welt, die mit Wind und Tempo schräg stehen.
+// Regen und Sand rund um die Kamera: 12.000 echte Striche in der Welt, die mit Wind und Tempo schräg stehen.
 
 #pragma once
 
@@ -13,7 +13,7 @@ struct FSLWeatherValues;
 
 /**
  * Das Volumen wandert mit der Kamera. Ein Tropfen, der auf einer Seite hinausfällt, kommt gegenüber wieder herein.
- * Alle Bewegung rechnet die Grafikkarte, die CPU schreibt nur fünf Werte je Bild. Tickt nicht selbst, ASLSkyRig ruft Advance auf.
+ * Alle Bewegung rechnet die Grafikkarte, die CPU schreibt nur sieben Werte je Bild. Tickt nicht selbst, ASLSkyRig ruft Advance auf.
  */
 UCLASS()
 class SLRENDER_API USLFallComponent : public UStaticMeshComponent
@@ -22,9 +22,12 @@ class SLRENDER_API USLFallComponent : public UStaticMeshComponent
 
 public:
 	/** Größe des Volumens. SM_Precipitation wird mit diesen Zahlen gebaut. */
-	static constexpr double BoxSizeCm = 2400.0;
-	static constexpr double BoxHeightCm = 1200.0;
-	static constexpr int32 DropCount = 6000;
+	static constexpr double BoxSizeCm = 4000.0;
+	static constexpr double BoxHeightCm = 2000.0;
+	static constexpr int32 DropCount = 12000;
+
+	/** Jeder zweite Tropfen bleibt in einem halb so großen Volumen. Nah an der Kamera regnet es dadurch achtmal so dicht wie am Rand. */
+	static constexpr double NearShare = 0.5;
 
 	/** Die Tropfen fallen in fünf Stufen mit 80, 90, 100, 110 und 120 % des mittleren Tempos. */
 	static constexpr int32 SpeedStepCount = 5;
@@ -38,8 +41,8 @@ public:
 
 	void SetUp(const USLWeatherSettings& Settings);
 
-	/** LightShare01: so viel vom Himmelslicht kommt durch die Wolken. FlashCdPerM2: Licht eines Blitzes. Ort der Kamera in cm. */
-	void Advance(const FSLWeatherValues& Weather, const FVector& WindMs, double LightShare01, double FlashCdPerM2, double Seconds, const FVector& Camera);
+	/** FlashCdPerM2: Licht eines Blitzes. Ort der Kamera in cm. */
+	void Advance(const FSLWeatherValues& Weather, const FVector& WindMs, double FlashCdPerM2, double Seconds, const FVector& Camera);
 
 	/** Anteil der Tropfen, die gerade zu sehen sind. */
 	double GetVisible01() const { return Visible01; }

@@ -10,6 +10,7 @@
 #include "EngineUtils.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
+#include "Interfaces/SLEffects.h"
 #include "Interfaces/SLSurfaceQuery.h"
 #include "Interfaces/SLWeather.h"
 #include "Interfaces/SLWorldClock.h"
@@ -335,6 +336,7 @@ void USLWetnessSubsystem::AddFootprint(const FSLFootprint& Print, const FSLSurfa
 	}
 	Prints.StampFoot(Print.Place, Print.Forward, Print.LengthCm, Print.bLeft,
 		Touch(FSoleKey(FObjectKey(Print.Owner), Print.bLeft ? 0 : 1), Ground, Print.SinkCm, GetLossShare01(1.0 / Settings->MudStepCount)));
+	USLServices::Find<ISLEffects>(this)->AddStep(Print, Ground);
 }
 
 FSLPrintLook USLWetnessSubsystem::Touch(const FSoleKey& Sole, const FSLSurfaceState& Ground, double SinkCm, double LossShare01)

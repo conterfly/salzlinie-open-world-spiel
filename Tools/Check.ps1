@@ -61,7 +61,7 @@ try {
         foreach ($Filter in @('SL.World.013', 'SL.Render.025')) {
             $Steps += @{ Name = "Grafik $Filter"; Script = 'Test.ps1'; Arguments = @('-Filter', $Filter, '-Graphics'); Required = $false }
         }
-        foreach ($Filter in @('SL.World.015.GpuCost', 'SL.Render.021.GpuCost', 'SL.Render.022.GpuCost', 'SL.Render.023.GpuCost', 'SL.Render.025.TexturePool', 'SL.Render.026.GpuCost', 'SL.Render.027.GpuCost', 'SL.Render.029.ExposureTime', 'SL.Render.029.GpuCost')) {
+        foreach ($Filter in @('SL.World.015.GpuCost', 'SL.Render.021.GpuCost', 'SL.Render.022.GpuCost', 'SL.Render.023.GpuCost', 'SL.Render.025.TexturePool', 'SL.Render.026.GpuCost', 'SL.Render.027.GpuCost', 'SL.Render.028.GpuCost', 'SL.Render.029.ExposureTime', 'SL.Render.029.GpuCost')) {
             $Steps += @{ Name = "Messung $Filter"; Script = 'Test.ps1'; Arguments = @('-Filter', $Filter, '-Game'); Required = $false }
         }
         foreach ($Filter in @('SL.World.010.Drive250', 'SL.World.010.Preload', 'SL.World.010.UnloadAll', 'SL.World.010.HlodSwap')) {

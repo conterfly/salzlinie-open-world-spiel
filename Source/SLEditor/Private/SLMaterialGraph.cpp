@@ -6,6 +6,7 @@
 #include "Materials/MaterialExpressionCollectionParameter.h"
 #include "Materials/MaterialExpressionComponentMask.h"
 #include "Materials/MaterialExpressionConstant.h"
+#include "Materials/MaterialExpressionDepthFade.h"
 #include "Materials/MaterialExpressionDivide.h"
 #include "Materials/MaterialExpressionFunctionOutput.h"
 #include "Materials/MaterialExpressionLinearInterpolate.h"
@@ -177,6 +178,17 @@ FSLPin FSLMaterialGraph::AddObjectScalar(const TCHAR* Name, int32 DataIndex)
 	return Pin;
 }
 
+FSLPin FSLMaterialGraph::AddObjectVector(const TCHAR* Name, int32 DataIndex)
+{
+	const FSLPin Pin = AddVector(Name, FLinearColor(0.0f, 0.0f, 0.0f, 0.0f));
+	if (auto* const Node = Cast<UMaterialExpressionVectorParameter>(Pin.Node))
+	{
+		Node->bUseCustomPrimitiveData = true;
+		Node->PrimitiveDataIndex = static_cast<uint8>(DataIndex);
+	}
+	return Pin;
+}
+
 FSLPin FSLMaterialGraph::AddInstanceValue(int32 DataIndex)
 {
 	// Die Engine exportiert StaticClass() dieses Knotens nicht, deshalb der Weg über den Namen.
@@ -266,6 +278,19 @@ FSLPin FSLMaterialGraph::AddCode(const TCHAR* Description, const TCHAR* Code, EC
 			Input.InputName = Named.Name;
 			Link(Input.Input, Named.Pin);
 		}
+	}
+	return Node;
+}
+
+FSLPin FSLMaterialGraph::AddSoftEdge(FSLPin Opacity, FSLPin DistanceCm)
+{
+	// Die Engine exportiert StaticClass() dieses Knotens nicht, deshalb der Weg über den Namen.
+	UClass* const Class = FindObject<UClass>(nullptr, TEXT("/Script/Engine.MaterialExpressionDepthFade"));
+	auto* const Node = static_cast<UMaterialExpressionDepthFade*>(Add(Class));
+	if (Node != nullptr)
+	{
+		Link(Node->InOpacity, Opacity);
+		Link(Node->FadeDistance, DistanceCm);
 	}
 	return Node;
 }

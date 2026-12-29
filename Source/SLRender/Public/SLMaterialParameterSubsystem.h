@@ -47,6 +47,9 @@ public:
 	/** So weit neigt sich die Spitze eines Baums gerade, ohne MPC_World 0. */
 	double GetWindTipCm() const;
 
+	/** Uhr der Partikel in Sekunden, siehe FSLFxFlight. */
+	void SetFxClock(double Seconds);
+
 	/** Gilt nur für dieses Objekt, 0 bis 1. Bei Instanced Static Meshes für alle Instanzen zusammen. */
 	static void SetObjectState(UPrimitiveComponent& Component, ESLSurfaceState State, float Value01);
 

@@ -73,6 +73,14 @@ void USLMaterialParameterSubsystem::SetTimeOfDay(double Hour)
 	}
 }
 
+void USLMaterialParameterSubsystem::SetFxClock(double Seconds)
+{
+	if (UMaterialParameterCollectionInstance* const Instance = GetInstance())
+	{
+		Instance->SetScalarParameterValue(SLWorldParams::FxClockSec, static_cast<float>(Seconds));
+	}
+}
+
 void USLMaterialParameterSubsystem::SetWind(const FVector& WindMs)
 {
 	if (UMaterialParameterCollectionInstance* const Instance = GetInstance())

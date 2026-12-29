@@ -80,6 +80,7 @@ void FSLMaterialFunctions::FillWorldParams(UMaterialParameterCollection& Collect
 	Wind.DefaultValue = FLinearColor(DefaultWindMs);
 	AddScalar(SLWorldParams::WindTipCm, static_cast<float>(FSLWind::GetTipCm(DefaultWindMs.Size2D())));
 	AddScalar(SLWorldParams::RainRings, 0.0f);
+	AddScalar(SLWorldParams::FxClockSec, 0.0f);
 	AddScalar(SLWorldParams::TireClear, 0.6f);
 	// Ohne Spiel liegen die Karten weit weg: Im Editor steht alles Gras, und nichts steht unter Dach.
 	for (const TCHAR* const Name : { SLWorldParams::GrassTracks, SLWorldParams::RoofMap, SLWorldParams::PuddleMap, SLWorldParams::TireMap, SLWorldParams::PrintMap })

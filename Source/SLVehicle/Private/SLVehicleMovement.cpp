@@ -6,6 +6,7 @@
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
+#include "Interfaces/SLEffects.h"
 #include "Interfaces/SLGroundTracks.h"
 #include "Interfaces/SLSurfaceQuery.h"
 #include "Interfaces/SLWeather.h"
@@ -259,6 +260,7 @@ void USLVehicleMovement::UpdateState(float DeltaTime)
 	{
 		UpdateSurfaces(Readout);
 		LeaveTracks(Readout);
+		StirGround(Readout);
 		SendOrders(Readout);
 	}
 	DrawWheels(Readout);
@@ -327,6 +329,37 @@ void USLVehicleMovement::LeaveTracks(const FSLVehicleReadout& Readout)
 		}
 		RolledCm[Index] += WayCm;
 		End = Wheel.ContactCm;
+	}
+}
+
+void USLVehicleMovement::StirGround(const FSLVehicleReadout& Readout)
+{
+	if (bFar)
+	{
+		return;
+	}
+	ISLEffects* const Effects = USLServices::Find<ISLEffects>(this);
+	const FVector MoveMs = GetOwner()->GetVelocity() / SLVehicleUnits::CmPerM;
+	for (int32 Index = 0; Index < Surfaces.Num(); ++Index)
+	{
+		const FSLWheelReadout& Wheel = Readout.Wheels[Index];
+		if (!Wheel.Motion.bGrounded)
+		{
+			continue;
+		}
+		const double RollMs = Wheel.Motion.SpinRadS * Phys->WheelRadiusCm / SLVehicleUnits::CmPerM;
+		const double RubMs = FVector2D(Wheel.Motion.GroundMs.X - RollMs, Wheel.Motion.GroundMs.Y).Size();
+		// Bezogen auf das Schnellere von Rad und Straße. So ist ein blockiertes Rad ebenso 100 % wie eins, das im Stand durchdreht.
+		const double FastMs = FMath::Max3(Wheel.Motion.GroundMs.Size(), FMath::Abs(RollMs), RubMs);
+		FSLTireMotion Motion;
+		Motion.Place = Wheel.ContactCm;
+		Motion.Normal = Wheel.Normal;
+		Motion.MoveMs = MoveMs;
+		Motion.RubMs = static_cast<float>(RubMs);
+		Motion.SlipPct = static_cast<float>(100.0 * RubMs / FMath::Max(FastMs, UE_DOUBLE_SMALL_NUMBER));
+		Motion.Owner = GetOwner();
+		Motion.Wheel = Index;
+		Effects->AddTireMotion(Motion, Surfaces[Index]);
 	}
 }
 

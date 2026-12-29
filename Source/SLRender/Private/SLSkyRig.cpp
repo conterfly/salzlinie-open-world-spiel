@@ -211,7 +211,7 @@ void ASLSkyRig::ApplyWeather(double Seconds, const FVector& Camera)
 		ApplyFog(*Weather);
 	}
 	Clouds->SetFlash(Weather->GetFlashPlace(), Weather->GetFlashCdPerM2());
-	Fall->Advance(Look.Values, Weather->GetGustWindMs(), Clouds->GetField().GetMeanSunShare01(FVector::UpVector), Weather->GetFlashCdPerM2(), Seconds, Camera);
+	Fall->Advance(Look.Values, Weather->GetGustWindMs(), Weather->GetFlashCdPerM2(), Seconds, Camera);
 }
 
 void ASLSkyRig::ApplyFog(const USLWeatherSubsystem& Weather)

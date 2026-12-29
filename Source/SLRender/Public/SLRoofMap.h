@@ -47,6 +47,12 @@ public:
 	/** 1 = ganz unter Dach, 0 = im Regen, am Rand auf 50 cm weich. Außerhalb des Quadrats 0. */
 	double GetShelter01(const FVector& Place, const FVector& Normal) const;
 
+	/**
+	 * true, wenn ein Tropfen hier nicht hinkommt. Flight ist seine Flugrichtung: Bei Wind regnet es schräg unter die Dachkante.
+	 * M_Precipitation und M_RainSplash rechnen genauso, siehe SLFxCode::Roof.
+	 */
+	bool IsRainBlocked(const FVector& Drop, const FVector& Flight) const;
+
 	TSLWanderMap<FLinearColor>& GetMap() { return Map; }
 	const TSLWanderMap<FLinearColor>& GetMap() const { return Map; }
 

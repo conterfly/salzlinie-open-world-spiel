@@ -155,3 +155,31 @@ double FSLRoofMap::GetShelter01(const FVector& Place, const FVector& Normal) con
 	}
 	return Blend(FVector2D(Probe), [&Probe](const FLinearColor& Pixel) { return Pixel.R > Probe.Z + SlackCm ? 1.0 : 0.0; });
 }
+
+bool FSLRoofMap::IsRainBlocked(const FVector& Drop, const FVector& Flight) const
+{
+	const auto GetTop = [this](const FVector& Place)
+	{
+		const FVector2D Flat(Place);
+		return IsInside(Flat) ? static_cast<double>(Map.At(Map.GetCell(Flat)).R) : static_cast<double>(OpenSky);
+	};
+	constexpr double RoofSkinCm = 5.0;
+	const double Top = GetTop(Drop);
+	if (Top <= Drop.Z + RoofSkinCm)
+	{
+		return false;
+	}
+	// Den Weg zurück bis auf Dachhöhe: Lag irgendwo etwas darüber, kam der Tropfen dort nicht vorbei.
+	constexpr double LeastFall = 0.1;
+	const FVector Back = -Flight / FMath::Max(-Flight.Z, LeastFall * Flight.Size());
+	constexpr int32 StepCount = 4;
+	for (int32 Step = 1; Step <= StepCount; ++Step)
+	{
+		const FVector Earlier = Drop + Back * ((Top - Drop.Z) * Step / StepCount);
+		if (GetTop(Earlier) > Earlier.Z - SlackCm)
+		{
+			return true;
+		}
+	}
+	return false;
+}

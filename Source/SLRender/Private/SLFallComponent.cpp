@@ -44,7 +44,7 @@ void USLFallComponent::SetUp(const USLWeatherSettings& InSettings)
 	Look = InSettings.FallMesh != nullptr && InSettings.FallMaterial != nullptr ? CreateDynamicMaterialInstance(0, InSettings.FallMaterial) : nullptr;
 }
 
-void USLFallComponent::Advance(const FSLWeatherValues& Weather, const FVector& WindMs, double LightShare01, double FlashCdPerM2, double Seconds, const FVector& Camera)
+void USLFallComponent::Advance(const FSLWeatherValues& Weather, const FVector& WindMs, double FlashCdPerM2, double Seconds, const FVector& Camera)
 {
 	if (Settings == nullptr || Look == nullptr)
 	{
@@ -87,10 +87,12 @@ void USLFallComponent::Advance(const FSLWeatherValues& Weather, const FVector& W
 
 	SetWorldLocation(Camera);
 	const FLinearColor Color = FMath::Lerp(Settings->Rain.Color, Settings->Dust.Color, static_cast<float>(DustShare01));
-	const float Brightness = static_cast<float>(Mix(&FSLFallLook::BrightnessFactor) * LightShare01);
+	const float Brightness = static_cast<float>(Mix(&FSLFallLook::BrightnessFactor));
 	Look->SetVectorParameterValue(SLFallParams::Travel, ToFallParam(ToFraction(WindTravel - Camera / BoxCm), FallTravel));
 	Look->SetVectorParameterValue(SLFallParams::Velocity, ToFallParam(WindCmS - Flown, SpeedCmS));
+	Look->SetVectorParameterValue(SLFallParams::Wind, FLinearColor(WindCmS));
 	Look->SetVectorParameterValue(SLFallParams::Drop, ToFallParam(FVector(Mix(&FSLFallLook::StreakSec), Mix(&FSLFallLook::WidthCm), Visible01), 0.0));
 	Look->SetVectorParameterValue(SLFallParams::Tint, Color * Brightness);
+	Look->SetVectorParameterValue(SLFallParams::Eye, FLinearColor(Camera));
 	Look->SetScalarParameterValue(SLFallParams::FlashCdPerM2, static_cast<float>(FlashCdPerM2));
 }

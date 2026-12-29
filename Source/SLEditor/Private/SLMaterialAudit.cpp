@@ -10,6 +10,7 @@
 #include "Materials/Material.h"
 #include "Materials/MaterialInstance.h"
 #include "SLFarLightMaterial.h"
+#include "SLFxMaterials.h"
 #include "SLLog.h"
 #include "SLMasterMaterials.h"
 #include "SLMaterialParams.h"
@@ -179,7 +180,8 @@ TArray<UMaterialInterface*> USLMaterialAudit::LoadMaterials()
 
 bool USLMaterialAudit::IsMaster(const UMaterial& Material)
 {
-	const bool bEffect = Material.GetFName() == FName(FSLWeatherAssets::FallMaterialName) || Material.GetFName() == FName(FSLFarLightMaterial::MaterialName);
+	const bool bEffect = Material.GetFName() == FName(FSLWeatherAssets::FallMaterialName) || Material.GetFName() == FName(FSLFarLightMaterial::MaterialName)
+		|| FSLFxMaterials::IsFxMaterial(Material.GetFName());
 	return !Material.bIsSky && !bEffect && (Material.MaterialDomain == MD_Surface || Material.MaterialDomain == MD_DeferredDecal);
 }
 

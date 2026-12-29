@@ -27,6 +27,8 @@
 #include "SLCharacterAssets.h"
 #include "SLClockSettings.h"
 #include "SLCsvImporter.h"
+#include "SLFxAssets.h"
+#include "SLFxDef.h"
 #include "SLLightAssets.h"
 #include "SLLightDef.h"
 #include "SLLog.h"
@@ -67,7 +69,7 @@ int32 USLCreateAssetsCommandlet::Main(const FString& Params)
 
 	const bool bBuilt = CreateClockSettings() && CreateSaveSettings() && CreateEventPolicy() && CreateTeleports() && CreatePerfAssets() && CreateInput() && CreateDefinitions()
 		&& CreateTerrain() && CreateMaterials() && CreateBuildings() && CreateRoads() && CreateVegetation() && CreateSky() && CreateWeather() && CreateLight() && CreateWetness()
-		&& CreateNightLight()
+		&& CreateNightLight() && CreateFx()
 		&& CreateCamera() && CreateCharacter() && CreateVehicle() && CreateSeats() && CreatePartition();
 	if (!bBuilt || !SaveCreated())
 	{
@@ -260,6 +262,16 @@ bool USLCreateAssetsCommandlet::CreateNightLight()
 		&& FSLNightLightAssets::Build(
 			[this, &Folder](UClass* Class, const FString& Name, bool& bOutFill) { return FindOrCreate(Folder, Class, Name, bOutFill); },
 			[this, &Folder](UClass* ParentClass, const FString& Name) { return FindOrCreateBlueprint(Folder, ParentClass, Name); });
+}
+
+bool USLCreateAssetsCommandlet::CreateFx()
+{
+	const FString Folder = FSLFxAssets::GetFolder();
+	return ImportDefinitions(TEXT("SourceData/028_Partikel"), *USLFxDef::StaticClass(), Folder)
+		&& FSLFxAssets::Build([this, &Folder](UClass* Class, const FString& Name, bool& bOutFill)
+		{
+			return FindOrCreate(Folder, Class, Name, bOutFill);
+		});
 }
 
 bool USLCreateAssetsCommandlet::CreateCamera()

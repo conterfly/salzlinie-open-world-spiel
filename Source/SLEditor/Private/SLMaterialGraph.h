@@ -64,6 +64,8 @@ public:
 	FSLPin AddObjectState(ESLSurfaceState State);
 	/** Zahl aus Custom Primitive Data an diesem Platz, z. B. aus SLGlowData. Ohne eigenen Wert 0. */
 	FSLPin AddObjectScalar(const TCHAR* Name, int32 DataIndex);
+	/** Vier Zahlen aus Custom Primitive Data ab diesem Platz. */
+	FSLPin AddObjectVector(const TCHAR* Name, int32 DataIndex);
 	/** Zahl der einzelnen Instanz eines Instanced Static Mesh. */
 	FSLPin AddInstanceValue(int32 DataIndex);
 
@@ -78,6 +80,9 @@ public:
 	/** Channels z. B. „RGB“ oder „A“. */
 	FSLPin Mask(FSLPin Input, const TCHAR* Channels);
 	FSLPin AddCode(const TCHAR* Description, const TCHAR* Code, ECustomMaterialOutputType Type, TConstArrayView<FSLNamedPin> Inputs);
+
+	/** Deckkraft, die auslaufen lässt, was dem Hintergrund näher kommt als DistanceCm. Sonst schnitte Rauch hart durch den Boden. */
+	FSLPin AddSoftEdge(FSLPin Opacity, FSLPin DistanceCm);
 
 	// Material Functions
 	FSLPin AddInput(const TCHAR* Name, EFunctionInputType Type);

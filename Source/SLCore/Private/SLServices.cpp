@@ -6,6 +6,7 @@
 #include "Null/SLNullDamageable.h"
 #include "Null/SLNullDialogue.h"
 #include "Null/SLNullDispatch.h"
+#include "Null/SLNullEffects.h"
 #include "Null/SLNullGroundTracks.h"
 #include "Null/SLNullInteractable.h"
 #include "Null/SLNullInventory.h"
@@ -44,6 +45,7 @@ namespace
 		AddNull<ISLSaveable, USLNullSaveable>(Nulls);
 		AddNull<ISLSurfaceQuery, USLNullSurfaceQuery>(Nulls);
 		AddNull<ISLGroundTracks, USLNullGroundTracks>(Nulls);
+		AddNull<ISLEffects, USLNullEffects>(Nulls);
 		AddNull<ISLPlantTouch, USLNullPlantTouch>(Nulls);
 		AddNull<ISLNightLights, USLNullNightLights>(Nulls);
 		AddNull<ISLWaterQuery, USLNullWaterQuery>(Nulls);

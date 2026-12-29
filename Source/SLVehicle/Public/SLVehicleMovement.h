@@ -83,6 +83,9 @@ private:
 
 	/** Meldet die Spur der Räder an ISLGroundTracks. */
 	void LeaveTracks(const FSLVehicleReadout& Readout);
+
+	/** Meldet jedes Rad mit Bodenkontakt an ISLEffects: Rauch, Staub und Gischt. */
+	void StirGround(const FSLVehicleReadout& Readout);
 	void UpdateSleep(const FSLVehicleReadout& Readout, float DeltaTime);
 	void SendOrders(const FSLVehicleReadout& Readout);
 

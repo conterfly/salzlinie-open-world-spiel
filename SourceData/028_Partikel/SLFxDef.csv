@@ -1,0 +1,61 @@
+﻿Id;DisplayName;Effect;Priority;RangeM;MaxCount;Parts;ParticleCount;SizeFactor;SpeedFactor;LifeFactor;Colors;GroundColor01;LightCd;LightRangeM;LightKelvin;LightSec
+Fx.TireSmoke;Reifenrauch;SL.Fx.Tire.Smoke;High;120;140;TireSmoke;1;1;1;1;#FFFFFF;0;0;10;1900;0,3
+Fx.TireDust;Staub vom Reifen;SL.Fx.Tire.Dust;High;120;140;DustPuff|Grit;1|2;1|0,6;1|1;1|1;#FFFFFF|#FFFFFF;1;0;10;1900;0,3
+Fx.TireSand;Sandfahne;SL.Fx.Tire.Sand;High;120;140;DustPuff|Grit;1|5;1,1|0,3;1,1|1,2;1|1;#FFFFFF|#FFFFFF;1;0;10;1900;0,3
+Fx.TireGravel;Kies vom Reifen;SL.Fx.Tire.Gravel;High;100;120;Grit|DustPuff;5|1;1,3|0,7;1,5|0,9;1|0,9;#FFFFFF|#FFFFFF;1;0;10;1900;0,3
+Fx.TireGrass;Gras vom Reifen;SL.Fx.Tire.Grass;High;80;120;Grass|Clods|DustPuff;4|3|1;1|0,8|0,45;1,4|1,3|0,8;1|1|0,7;#FFFFFF|#5A4632|#7A6A50;0;0;10;1900;0,3
+Fx.TireMud;Matsch vom Reifen;SL.Fx.Tire.Mud;High;80;120;Clods|Drops;6|4;0,9|1;1,6|1,4;1|1;#FFFFFF|#FFFFFF;1;0;10;1900;0,3
+Fx.TireSpray;Gischt vom Reifen;SL.Fx.Tire.Spray;High;120;140;Steam|Drops;1|6;1,3|0,8;1,4|1,4;0,55|0,7;#DDE3E6|#FFFFFF;0;0;10;1900;0,3
+Fx.TireSnow;Schnee vom Reifen;SL.Fx.Tire.Snow;High;120;140;DustPuff|Clods;1|3;1|0,6;1,2|1,3;1|1;#F0F2F5|#F0F2F5;0;0;10;1900;0,3
+Fx.StepDust;Staub vom Schritt;SL.Fx.Step.Dust;Low;30;40;DustPuff;2;0,22;0,35;0,6;#FFFFFF;1;0;10;1900;0,3
+Fx.StepSand;Sand vom Schritt;SL.Fx.Step.Sand;Low;30;40;Grit|DustPuff;8|1;0,25|0,2;0,35|0,3;0,6|0,5;#FFFFFF|#FFFFFF;1;0;10;1900;0,3
+Fx.StepLeaves;Laub vom Schritt;SL.Fx.Step.Leaves;Low;30;30;Leaves;4;0,9;0,7;0,4;#FFFFFF;0;0;10;1900;0,3
+Fx.StepSplash;Tritt in die Pfütze;SL.Fx.Step.Splash;Normal;40;40;Drops|Steam;16|1;0,8|0,2;0,55|0,4;0,7|0,25;#FFFFFF|#E6EBEE;0;0;10;1900;0,3
+Fx.StepMud;Tritt in den Matsch;SL.Fx.Step.Mud;Low;30;40;Clods|Drops;4|4;0,35|0,6;0,35|0,35;0,6|0,6;#FFFFFF|#FFFFFF;1;0;10;1900;0,3
+Fx.ImpactAsphalt;Einschlag Asphalt;SL.Fx.Impact.Asphalt;High;60;40;DustPuff|Grit|Sparks;2|10|4;0,3|0,7|0,7;0,9|1|0,8;0,5|1|0,4;#FFFFFF|#FFFFFF|#FFFFFF;1;0;10;1900;0,3
+Fx.ImpactConcrete;Einschlag Beton;SL.Fx.Impact.Concrete;High;60;40;DustPuff|Grit;3|12;0,42|0,8;1|1;0,7|1;#FFFFFF|#FFFFFF;1;0;10;1900;0,3
+Fx.ImpactCobble;Einschlag Pflaster;SL.Fx.Impact.Cobble;High;60;40;DustPuff|Grit|Sparks;2|9|5;0,32|0,9|0,7;0,9|1|0,8;0,5|1|0,4;#FFFFFF|#FFFFFF|#FFFFFF;1;0;10;1900;0,3
+Fx.ImpactGravel;Einschlag Kies;SL.Fx.Impact.Gravel;High;60;40;DustPuff|Grit;2|18;0,35|1,2;0,9|1;0,6|1;#FFFFFF|#FFFFFF;1;0;10;1900;0,3
+Fx.ImpactGrass;Einschlag Wiese;SL.Fx.Impact.Grass;High;60;40;Grass|Clods|DustPuff;8|6|1;0,8|0,6|0,3;1|0,9|0,7;1|1|0,5;#FFFFFF|#5A4632|#7A6A50;0;0;10;1900;0,3
+Fx.ImpactDirt;Einschlag Erde;SL.Fx.Impact.Dirt;High;60;40;Clods|DustPuff;9|3;0,7|0,4;1|0,9;1|0,7;#FFFFFF|#FFFFFF;1;0;10;1900;0,3
+Fx.ImpactSand;Einschlag Sand;SL.Fx.Impact.Sand;High;60;40;Grit|DustPuff;30|3;0,3|0,45;0,9|1,1;0,8|0,7;#FFFFFF|#FFFFFF;1;0;10;1900;0,3
+Fx.ImpactMud;Einschlag Matsch;SL.Fx.Impact.Mud;High;60;40;Clods|Drops;10|8;0,7|1;0,8|0,8;1|0,8;#FFFFFF|#FFFFFF;1;0;10;1900;0,3
+Fx.ImpactMetal;Einschlag Metall;SL.Fx.Impact.Metal;High;60;40;Sparks|Steam;16|1;1|0,12;1,1|0,4;0,5|0,3;#FFFFFF|#C8C8C8;0;0;10;1900;0,3
+Fx.ImpactWood;Einschlag Holz;SL.Fx.Impact.Wood;High;60;40;Splinters|DustPuff;10|2;1|0,28;0,9|0,7;1|0,6;#FFFFFF|#B99C74;0;0;10;1900;0,3
+Fx.ImpactGlass;Einschlag Glas;SL.Fx.Impact.Glass;High;60;40;Glass|DustPuff;22|1;1|0,15;0,9|0,5;1|0,3;#FFFFFF|#DCE4E2;0;0;10;1900;0,3
+Fx.ImpactWater;Einschlag Wasser;SL.Fx.Impact.Water;High;60;40;Drops|Steam;26|1;1,1|0,3;1,1|0,7;1|0,3;#FFFFFF|#E6EBEE;0;0;10;1900;0,3
+Fx.ImpactPlaster;Einschlag Putz;SL.Fx.Impact.Plaster;High;60;40;DustPuff|Grit;4|9;0,45|0,9;0,9|0,7;0,9|1;#E6E1D8|#DED8CC;0;0;10;1900;0,3
+Fx.ImpactFoliage;Einschlag Laub;SL.Fx.Impact.Foliage;High;60;40;Leaves|Grass;7|4;0,8|0,5;1,1|0,9;0,4|0,7;#5F7A34|#FFFFFF;0;0;10;1900;0,3
+Fx.SparksMetal;Funken;SL.Fx.Sparks.Metal;High;60;40;Sparks;24;1;1;1;#FFFFFF;0;120;5;2400;0,12
+Fx.SparksScrape;Funken beim Schleifen;SL.Fx.Sparks.Scrape;High;80;60;Sparks;12;0,9;0,9;0,8;#FFFFFF;0;60;4;2400;0,12
+Fx.SparksElectric;Kurzschluss;SL.Fx.Sparks.Electric;High;80;20;Sparks|Steam;30|1;0,9|0,2;1,1|0,4;0,8|0,6;#C8DCFF|#C8C8C8;0;2500;12;9000;0,1
+Fx.SparksWeld;Schweißfunken;SL.Fx.Sparks.Weld;Normal;60;10;Sparks|Steam;40|1;0,7|0,25;0,6|0,5;0,8|0,8;#FFD9A8|#D0D0D4;0;3000;12;8000;0,2
+Fx.SparksFire;Funkenflug;SL.Fx.Sparks.Fire;Normal;60;20;Embers;20;1;1;1;#FFFFFF;0;0;10;1900;0,3
+Fx.FireSmall;Kleines Feuer;SL.Fx.Fire.Small;High;80;20;Flame|BlackSmoke;6|2;0,45|0,18;0,7|0,5;0,8|0,4;#FFFFFF|#6A6866;0;60;7;1900;0,4
+Fx.FireBarrel;Feuertonne;SL.Fx.Fire.Barrel;High;120;16;Flame|Embers|BlackSmoke;10|8|4;0,95|1|0,35;1|1|0,7;1|0,8|0,6;#FFFFFF|#FFFFFF|#55524F;0;900;16;1900;0,4
+Fx.FireCar;Brennendes Auto;SL.Fx.Fire.Car;Vital;400;12;Flame|BlackSmoke|Embers;26|16|16;2,1|1,5|1,2;1,7|1,6|1,6;1,15|1,4|1;#FFFFFF|#FFFFFF|#FFFFFF;0;14000;40;1950;0,6
+Fx.FireCamp;Lagerfeuer;SL.Fx.Fire.Camp;High;120;16;Flame|Embers|Steam;9|8|3;0,85|0,9|0,9;0,9|0,8|0,7;1|0,8|1,2;#FFFFFF|#FFFFFF|#B8B6B2;0;450;14;1850;0,4
+Fx.FireTorch;Fackel;SL.Fx.Fire.Torch;High;60;40;Flame;5;0,32;0,6;0,65;#FFFFFF;0;40;8;1900;0,4
+Fx.ExplosionSmall;Kleine Explosion;SL.Fx.Explosion.Small;Vital;400;8;Fireball|BlackSmoke|Sparks|Grit;14|8|40|24;0,7|0,7|1,4|1,4;1|1,4|1,9|2;0,8|0,6|1|1,2;#FFFFFF|#FFFFFF|#FFFFFF|#FFFFFF;0;60000;35;2400;0,25
+Fx.ExplosionCar;Auto explodiert;SL.Fx.Explosion.Car;Vital;1500;6;Fireball|BlackSmoke|Embers|Glass;30|20|60|60;1,5|1,6|1,6|1,6;1,7|2,2|3,5|2,6;1,35|1,3|1,2|1,4;#FFFFFF|#FFFFFF|#FFFFFF|#FFFFFF;0;400000;90;2300;0,45
+Fx.ExplosionDust;Druckwelle im Staub;SL.Fx.Explosion.Dust;High;300;8;DustPuff;28;1,6;5;1,1;#FFFFFF;1;0;10;1900;0,3
+Fx.SmokeWhite;Weißer Rauch;SL.Fx.Smoke.White;Normal;200;16;TireSmoke;14;0,9;1,1;1,5;#FFFFFF;0;0;10;1900;0,3
+Fx.SmokeBlack;Schwarzer Rauch;SL.Fx.Smoke.Black;High;600;16;BlackSmoke;14;1;1;1,3;#FFFFFF;0;0;10;1900;0,3
+Fx.SmokeChimney;Rauch aus dem Schornstein;SL.Fx.Smoke.Chimney;Low;400;40;Steam;10;1,4;1;2,4;#C9C9CA;0;0;10;1900;0,3
+Fx.SmokeExhaust;Auspuff;SL.Fx.Smoke.Exhaust;Low;30;40;Steam;4;0,28;0,8;0,4;#A9ABAF;0;0;10;1900;0,3
+Fx.SmokeExhaustCold;Auspuff im Kalten;SL.Fx.Smoke.ExhaustCold;Low;50;40;Steam;8;0,55;0,8;0,9;#F2F4F6;0;0;10;1900;0,3
+Fx.SmokeEngine;Qualmender Motor;SL.Fx.Smoke.Engine;High;200;20;TireSmoke;10;0,75;0,9;1,1;#A8A7A6;0;0;10;1900;0,3
+Fx.SmokeGrill;Grillrauch;SL.Fx.Smoke.Grill;Low;50;20;Steam;6;0,6;0,7;1,2;#D2D2D2;0;0;10;1900;0,3
+Fx.SmokeCigarette;Zigarettenrauch;SL.Fx.Smoke.Cigarette;Low;12;20;Steam;4;0,09;0,25;0,8;#D9DBE0;0;0;10;1900;0,3
+Fx.SmokeMuzzle;Mündungsfeuer;SL.Fx.Smoke.Muzzle;High;80;40;Fireball|Steam;2|2;0,12|0,22;0,6|1,3;0,09|0,35;#FFFFFF|#CFCFCF;0;1800;12;2600;0,03
+Fx.SteamManhole;Dampf aus dem Gully;SL.Fx.Steam.Manhole;Normal;120;30;Steam;10;1,2;1;1,5;#FFFFFF;0;0;10;1900;0,3
+Fx.SteamCup;Dampf aus der Tasse;SL.Fx.Steam.Cup;Low;8;20;Steam;4;0,07;0,15;0,55;#FFFFFF;0;0;10;1900;0,3
+Fx.SteamBreath;Atem in der Kälte;SL.Fx.Steam.Breath;Low;12;40;Steam;3;0,16;0,7;0,4;#FFFFFF;0;0;10;1900;0,3
+Fx.SteamRadiator;Kühler kocht;SL.Fx.Steam.Radiator;High;120;16;Steam;12;0,75;1,9;0,9;#FFFFFF;0;0;10;1900;0,3
+Fx.LeavesFall;Fallende Blätter;SL.Fx.Leaves.Fall;Low;40;40;Leaves;6;1;0,3;1,6;#FFFFFF;0;0;10;1900;0,3
+Fx.LeavesGust;Laub im Wind;SL.Fx.Leaves.Gust;Low;50;30;Leaves;7;0,9;1,1;0,9;#FFFFFF;0;0;10;1900;0,3
+Fx.LeavesBush;Blätter vom Busch;SL.Fx.Leaves.Bush;Low;40;30;Leaves;5;0,7;0,8;0,5;#5F7A34;0;0;10;1900;0,3
+Fx.WaterSplash;Platscher;SL.Fx.Water.Splash;High;100;20;Drops|Steam;60|3;1,6|0,8;1,3|1;1,2|0,5;#FFFFFF|#E6EBEE;0;0;10;1900;0,3
+Fx.WaterFountain;Springbrunnen;SL.Fx.Water.Fountain;Normal;120;12;Drops|Steam;110|2;1,4|0,7;1,4|0,7;1,5|0,6;#FFFFFF|#E6EBEE;0;0;10;1900;0,3
+Fx.WaterDrip;Tropfen;SL.Fx.Water.Drip;Low;15;40;Drops;2;0,7;0,05;1;#FFFFFF;0;0;10;1900;0,3
+Fx.WaterHydrant;Umgefahrener Hydrant;SL.Fx.Water.Hydrant;Vital;250;8;Drops|Steam;128|10;2,4|1,8;3,2|4;2|1;#FFFFFF|#E6EBEE;0;0;10;1900;0,3

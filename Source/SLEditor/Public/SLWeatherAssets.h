@@ -15,6 +15,6 @@ struct SLEDITOR_API FSLWeatherAssets
 	/** Kein Mastermaterial: Es gibt davon genau eins, für genau ein Mesh. */
 	static constexpr const TCHAR* FallMaterialName = TEXT("M_Precipitation");
 
-	/** Braucht DA_Weather_* aus SLWeatherDef.csv und M_Emissive aus Modul 025. false mit Log-Fehler, wenn etwas fehlt. */
+	/** Braucht DA_Weather_* aus SLWeatherDef.csv und M_Emissive, MPC_World und RT_RoofMap aus Modul 025. false mit Log-Fehler, wenn etwas fehlt. */
 	static bool Build(FObjectSource Source);
 };

@@ -10,5 +10,8 @@ public class SLRender : ModuleRules
 
 		// Kennt nur SLCore und die Engine (Master 2.3).
 		PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "SLCore" });
+
+		// Fertige Niagara-Systeme, z. B. von Fab, laufen im selben Katalog wie die eigenen Effekte (Modul 028).
+		PrivateDependencyModuleNames.Add("Niagara");
 	}
 }

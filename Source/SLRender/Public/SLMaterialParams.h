@@ -72,6 +72,9 @@ namespace SLWorldParams
 	/** Sechs Körper, denen Zweige ausweichen: Ort und Halbmesser. Dazu ein Stamm, der gerade wackelt: Fuß und Ausschlag, je XY. */
 	inline constexpr const TCHAR* Pushes[] = { TEXT("Push0"), TEXT("Push1"), TEXT("Push2"), TEXT("Push3"), TEXT("Push4"), TEXT("Push5") };
 	inline constexpr const TCHAR* Shake = TEXT("Shake");
+
+	/** Uhr der Partikel in Sekunden. Steht in der Pause. Schreibt USLFxSubsystem. */
+	inline constexpr const TCHAR* FxClockSec = TEXT("FxClockSec");
 }
 
 /** Parameter der Mastermaterialien, je Instanz einstellbar. */

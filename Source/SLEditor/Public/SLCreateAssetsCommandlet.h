@@ -71,6 +71,7 @@ private:
 
 	/** Modul 027: Lichtdefinitionen mit IES-Profilen, Leuchten und DA_NightLightSettings. */
 	bool CreateNightLight();
+	bool CreateFx();
 
 	/** Modul 029: DA_CameraSettings und je Modus ein DA_CameraMode_<Name>. */
 	bool CreateCamera();

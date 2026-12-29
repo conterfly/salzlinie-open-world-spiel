@@ -29,7 +29,7 @@ Nr | Status | Tests bestanden | GPU ms | CPU ms | VRAM MB | RAM MB | Datum
 023 | ungeprüft | 0/6 | – | – | – | – | –
 026 | ungeprüft | 0/6 | – | – | – | – | –
 027 | ungeprüft | 0/6 | – | – | – | – | –
-028 | offen | 0/6 | – | – | – | – | –
+028 | ungeprüft | 0/6 | – | – | – | – | –
 030 | offen | 0/6 | – | – | – | – | –
 034 | offen | 0/6 | – | – | – | – | –
 042 | offen | 0/6 | – | – | – | – | –
@@ -335,6 +335,14 @@ Datum | Modul | Änderung | betroffene Module
 2026-12-29 | 027 | FSLMeshShape: neu `SmoothDeg`, Kanten flacher als dieser Winkel wirken rund. SLEditor hängt privat von IESFile ab | 011, 013
 2026-12-29 | 027 | `Tools/Check.ps1` verlangt zusätzlich SL.Render.027.GpuCost | 001, 009
 2026-12-29 | 027 | FSLPlantSite: neu `PostTag` („SLStreetPost“) und `RemoveNearPosts`. Straßenbäume halten 2,5 m Abstand zu Actors mit diesem Tag. FSLPlantRules: neu `GetStreetGapCount` und `GetFirstStreetTreeCm`, damit rückt FSLLampPlan die Laternen in die Mitte zwischen zwei Bäume | 011, 015
+2026-12-29 | 028 | Neue Schnittstelle ISLEffects (Anbieter USLFxSubsystem): `Play`, `PlayImpact`, `Start`, `Stop`, `AddTireMotion`, `AddStep`. 60 Effekte als Tags in SLFxTags.h, z. B. SL.Fx.Fire.Car, SL.Fx.Sparks.Metal, SL.Fx.Impact.Sand | alle mit Effekten, zuerst 035, 041, 042, 062, 070
+2026-12-29 | 028 | Neue Definition USLFxDef (Bereich Fx) mit Tag, Reichweite, Priorität und Bausteinen. 60 Einträge und 15 Bausteine in SourceData/028_Partikel. Ein Eintrag kann stattdessen ein fertiges Niagara-System tragen (Feld System) | alle mit Effekten
+2026-12-29 | 028 | DA_FxSettings, SM_Fx_*, M_Fx*, T_FxSmoke und T_FxFire in /Game/SL/Render/028_Partikel legt der Asset-Erzeuger an. MPC_World: neu FxClockSec, eine Uhr in Spielzeit, die bei Pause steht | 025, 030
+2026-12-29 | 028 | USLFallComponent: 12.000 Tropfen in 40 x 40 x 20 m statt 6.000, `Advance` ohne LightShare01, das Material liest RoofMap und die Lampen der Szene. FSLWeatherMaterials::BuildFall braucht MPC_World und RT_RoofMap | 021, 023, 026
+2026-12-29 | 028 | FSLRoofMap: neu `IsRainBlocked(Ort, Flugrichtung)`, dieselbe Rechnung wie im Regen-Material. Schräger Regen kommt unter die Dachkante | 026, 036, 092
+2026-12-29 | 028 | USLVehicleMovement meldet jedes Rad mit Bodenkontakt an ISLEffects::AddTireMotion, auch im Stand mit durchdrehenden Rädern. USLWetnessSubsystem reicht Fußabdrücke an AddStep weiter | 026, 041, 042, 055
+2026-12-29 | 028 | Neue Befehle `sl.Fx.Play <Name> <Stärke>`, `sl.Fx.Fill <Zahl>` (Messung), `sl.Fx.List` und `sl.Fx.Status` | 008
+2026-12-29 | 028 | SLRender hängt privat von Niagara ab. `Tools/Check.ps1` verlangt zusätzlich SL.Render.028.GpuCost | 001, 009
 
 ## Handarbeit offen
 Modul | Schritt | Stand
@@ -508,6 +516,13 @@ M1 | Wenn dieser Lauf grün ist: `Pruefen.bat -Measure` in einem Terminal starte
 027 | Nachts ins Auto steigen und eine Runde fahren: Abblendlicht mit scharfer Kante, Fernlicht reicht weit. Keine Lichtsprünge, kein Rauschen unter den Laternen, Gesichter sind zu erkennen | offen
 027 | Von einem Berg oder aus 10 km auf die Stadt sehen: Die Laternen stehen als Lichterkette da und flimmern nicht | offen
 027 | Tools/Test.ps1 -Filter SL.Render.027 ausführen (macht auch `Pruefen.bat`), danach Tools/Test.ps1 -Filter SL.Render.027.GpuCost -Game. Protokolle und Saved/Messwerte/027_Nachtlicht mitschicken | offen
+028 | `Pruefen.bat` rechnet Rauch und Feuer aus und legt alle Effekte an, das dauert einmalig rund 2 min länger. Lief es schon vor diesem Stand, vorher SL/Render/023_Wetter/M_Precipitation und SM_Precipitation sowie MPC_World in SL/Render/025_Materialien löschen | offen
+028 | T_FxSmoke und T_FxFire öffnen: 64 Bilder, der Ballen quillt auf und zerfasert, ohne Raster und ohne harten Rand | offen
+028 | Play drücken, `sl.Fx.Play Sparks.Metal`, `sl.Fx.Play Fire.Barrel`, `sl.Fx.Play Impact.Sand` und nach und nach die übrigen Namen aus `sl.Fx.List` ansehen. Je ein Bild von Feuer, Rauch und Funken schicken | offen
+028 | Ins Auto steigen und driften: Reifenrauch steht über der Straße und wird vom Wind weggetragen. Im Stand durchdrehen: Die Räder verschwinden im Qualm. Über Sand fahren: Ab 20 km/h zieht das Auto eine Staubfahne | offen
+028 | `sl.Weather.Set Thunderstorm`, unter ein Dach und unter eine Brücke stellen: Dort fällt kein Tropfen, draußen springen kleine Kronen vom Asphalt. Nachts leuchtet der Regen unter den Laternen | offen
+028 | `sl.Fx.Fill 200` und `sl.Fx.Status`: Die geschätzten Kosten bleiben unter 0,40 ms, nah bleibt alles, fern verschwindet zuerst | offen
+028 | Tools/Test.ps1 -Filter SL.Render.028 ausführen (macht auch `Pruefen.bat`), danach Tools/Test.ps1 -Filter SL.Render.028.GpuCost -Game. Protokolle und Saved/Messwerte/028_Partikel mitschicken | offen
 
 ## Offene Punkte
 Nr | [PRÜFEN] oder Fehler | Modul | Entscheidung
@@ -781,13 +796,13 @@ Nr | [PRÜFEN] oder Fehler | Modul | Entscheidung
 269 | Jede Lage bleibt 11 bis 19 min samt Übergang, davon mindestens 6 min unverändert. Verlängert wird höchstens einmal, also nie mehr als 38 min Nebel oder Regen am Stück | 023 | MaxRepeatCount in DA_WeatherSettings. Gilt nicht für Wetter ab 30 % Anteil, etwa klaren Himmel in der Wüste
 270 | Für die Vorgabe „18 % Regen“ zählen Rain und Thunderstorm zusammen | 023 | Küste 14,3 % und 3,5 %, Sümpfe 20,3 % und 9,8 %, Berge 22 % (nicht vorgegeben), Wüste 1,8 %
 271 | Das Klima wechselt noch nicht von selbst. Die Wüste, Sümpfe und Berge melden sich mit `SetRegion`, sobald ihre Gebiete stehen | 013, 016, 023 | Bis dahin gilt überall Port Halden, `sl.Weather.Region` schaltet von Hand um
-272 | Regen fällt bis 028 auch unter Dächer und Brücken | 023, 028 | So steht es in der Vorgabe, 028 prüft die Überdachung
-273 | Nasse Straßen und Pfützen kommen mit 026, Tropfen auf Scheiben mit 028 | 023, 026, 028 | RainMmH und das Ereignis sind dafür da. Straßen und Pfützen erledigt mit 026
-274 | Regen sind bis 028 6.000 Tropfen in einem Volumen von 24 x 24 x 12 m um die Kamera, nur die Grafikkarte bewegt sie. Weiter weg ersetzt sie der Nebel | 023 | Ein einziger Zeichenaufruf. 028 entscheidet, ob Niagara mit 12.000 Tropfen ihn ersetzt oder nur die Spritzer ergänzt
+272 | Regen fällt bis 028 auch unter Dächer und Brücken | 023, 028 | So steht es in der Vorgabe, 028 prüft die Überdachung. Erledigt mit 028
+273 | Nasse Straßen und Pfützen kommen mit 026, Tropfen auf Scheiben mit 042 | 023, 026, 042 | RainMmH und das Ereignis sind dafür da. Straßen und Pfützen erledigt mit 026
+274 | Regen sind bis 028 6.000 Tropfen in einem Volumen von 24 x 24 x 12 m um die Kamera, nur die Grafikkarte bewegt sie. Weiter weg ersetzt sie der Nebel | 023 | Ein einziger Zeichenaufruf. Seit 028 sind es 12.000 Tropfen in 40 x 40 x 20 m und dazu 4.096 Spritzer am Boden
 275 | Der Blitz ist ein Punktlicht mit rund 14 km Reichweite und ohne Schatten. [PRÜFEN] Was es mit MegaLights kostet | 023, 027 | FlashCd in DA_WeatherSettings senken verkleinert auch die Reichweite
 276 | Der Schalter für lichtempfindliche Spieler steht bis zum Menü nur in der Konfiguration (bReduceFlashes) | 023, 093 | Dann glüht die Wolke 2,4 s weich auf, ohne Impulse und ohne Blitzkanal
 277 | Donner ist bis 092 stumm | 023, 092 | Das Ereignis kommt zur richtigen Zeit
-278 | Der Sandsturm färbt Nebel und Himmel. Autos und Figuren werden dadurch noch nicht staubig | 023, 028 | MPC_World hat den Wert Dirt schon
+278 | Der Sandsturm färbt Nebel und Himmel. Autos und Figuren werden dadurch noch nicht staubig | 023, 042 | MPC_World hat den Wert Dirt schon
 279 | Der GPU-Test misst die Rubrik Fog. Regen steckt in Translucency zusammen mit Glas und wird nur protokolliert | 023 | Zum Vergleich einmal mit Clear messen
 280 | [PRÜFEN] In 5.9: Local Position mit Excluding Offsets und Vertex Interpolator in einem durchsichtigen Substrate-Material, Responsive AA, SkyAtmosphereDistantLightScatteredLuminance, EmissiveColor am Volumetric Fog Cloud BSDF | 023 | Namen stammen aus öffentlichem Code bis 5.8
 281 | [PRÜFEN] Faktor 1,386 zwischen Höhennebel und räumlichem Nebel, damit an der Grenze (1.500 m) keine Kante entsteht | 023 | Hergeleitet aus zwei Formeln der Engine (Zweierpotenz gegen e), VolumeMatchFactor in FSLFogMath
@@ -807,7 +822,7 @@ Nr | [PRÜFEN] oder Fehler | Modul | Entscheidung
 293 | Regen wäscht auch Spuren unter einem Dach langsam aus, weil alle Spuren dieselbe Uhr haben | 026, 062 | klein, erst ändern, wenn es auffällt
 294 | Bis zum echten Skelett meldet die Gliederpuppe die Schritte (USLPlaceholderBody) | 034 | 034 übernimmt das mit dem Aufsetzen der echten Füße
 295 | Schuhe tragen Matsch auf jeden Boden mit PrintShare01 = 1. Böden in Wohnungen bekommen den Wert mit 014, dort bleibt der Schmutz bis zum Putzen | 014, 062, 080 | Wunsch vom 28.12.
-296 | Staub auf Scheiben, Fingerabdrücke und Putzen fehlen noch | 028, 062 | Wunsch vom 28.12.
+296 | Staub und Tropfen auf Scheiben, Fingerabdrücke und Putzen fehlen noch | 042, 062 | Wunsch vom 28.12.
 297 | Kakteen und Agaven bremsen wie Büsche und bleiben steif, stechen aber noch nicht | 026, 035 | Schaden kommt mit der Gesundheit
 298 | Höchstens sechs Körper schieben Zweige gleichzeitig, die nächsten an der Kamera. Es wackelt immer nur der zuletzt stärkste gestoßene Baum | 026, 051 | Annahme, reicht für das, was man aus der Nähe sieht
 299 | Nässe, Pfützen und Spuren stecken in den Materialien. Ihr Anteil (Ziel 0,30 ms) lässt sich nur im Vergleich mit einem Lauf bei Sonne messen | 026 | [PRÜFEN] SL.Render.026.GpuCost gegen SL.Render.025.TexturePool
@@ -824,8 +839,18 @@ Nr | [PRÜFEN] oder Fehler | Modul | Entscheidung
 310 | Rückleuchten, Bremslicht und Blinker fehlen | 042, 055 | Kommen mit den Autos in 042
 311 | Kaputte Lampen: 5 % der Leuchtreklamen, 0,5 % der LED- und 2 % der Natriumlaternen flackern. Einschlagen oder umfahren geht noch nicht | 027, 062 | Zerstörung kommt mit den Stadtmöbeln
 312 | Tests, die über die Vorgabe hinausgehen: SL.Render.027.Profiles und SL.Render.027.LampPlaces | 027 | Prüfen Lichtprofile, Modelle und den Platz der Laternen: neben der Spur, zwischen den Bäumen, Kreuzungen hell
+313 | Eigene Partikel statt Niagara-Systemen: Die Grafikkarte rechnet jede Flugbahn aus 36 Zahlen je Effekt, derselbe Rechenweg steht in FSLFxFlight in C++ | 028 | Abweichung von der Vorgabe. Niagara-Systeme lassen sich nicht zuverlässig per Code bauen und nicht ohne Editor prüfen. Fertige Niagara-Systeme, z. B. von Fab, passen in das Feld System
+314 | Statt NS_Rain, NS_Splash, NS_TireSmoke, NS_Dust, NS_Sparks, NS_Fire, NS_Steam, NS_Leaves und NET_World gibt es 15 Bausteine und DA_FxSettings. Statt des Niagara Data Channel teilen sich alle Effekte drei Meshes und fünf Materialien | 028 | Folgt aus 313
+315 | Rauch und Feuer sind Bildfolgen aus einer eigenen Strömungsrechnung (128 Zellen je Kante, 64 Bilder, 2K) | 028 | Annahme, keine gekaufte Textur nötig
+316 | [PRÜFEN] Bewegung nur im Vertex Shader: TSR kennt das Tempo der Teilchen womöglich nicht, schnelle Funken könnten schmieren. Die Materialien nutzen dagegen Responsive AA | 028 | Falls sichtbar: Uhr des letzten Bilds mitgeben (PreviousFrameSwitch)
+317 | [PRÜFEN] Das Budget ist geschätzt: Teilchen mal Preis plus bedeckte Bildpunkte mal Preis. Die Preise in DA_FxSettings sind Annahmen. Bei Überlast verzichtet erst das Ferne, dann das Unwichtige, gleich Wichtige teilen sich den Rest, ein Effekt allein bekommt höchstens die Hälfte | 028 | Mit SL.Render.028.GpuCost eichen
+318 | Reifenrauch: höchstens alle 0,12 s eine Wolke je Rad, direkt vor der Kamera wird sie durchsichtig | 028, 041 | Annahme, hält zwei qualmende Räder im Budget
+319 | Regen und Spritzer enden 32 m um die Kamera am Rand der Dachkarte, weiter weg übernimmt der Nebel | 023, 026, 028 | Wie in Punkt 291
+320 | Rauch und Feuer sind flache Bilder, die zur Kamera schauen. Im Rauch zu stehen sieht nur nach dünnem Dunst aus | 028 | Große Wolken als Volumen kommen bei Bedarf mit den Explosionen in 070
+321 | Feuer breitet sich nicht aus und tut nicht weh | 028, 035, 062 | 028 liefert nur das Bild. Austrocknen des Grases rund ums Feuer weiter in Punkt 285
+322 | Tests, die über die Vorgabe hinausgehen: SL.Render.028.Catalog, Tires, Flight, Clock und SmokeFlow | 028 | Prüfen Katalog, Reifen, Flugbahnen, den Umlauf der Uhr und die Strömung
 
 ## Nächster Schritt
-Module laufen ohne „weiter“ durch (Punkt 185). Geschrieben sind aus M2 004, 005, 007, 008, 010, 011, 015, 022, 023, 026 und 027, weiter mit 028.
+Module laufen ohne „weiter“ durch (Punkt 185). Geschrieben sind aus M2 004, 005, 007, 008, 010, 011, 015, 022, 023, 026, 027 und 028, weiter mit 030.
 
 Auf dem Rechner mit Unreal `Pruefen.bat` starten (baut, legt Assets und Karten an, testet) und das ZIP aus Saved/Protokolle schicken. Fehler daraus kommen zuerst.
