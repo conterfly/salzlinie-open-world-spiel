@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Interfaces/SLLitHouse.h"
 #include "SLPartActor.h"
 
 #include "SLBuilding.generated.h"
@@ -13,7 +14,7 @@ class UTextRenderComponent;
 
 /** Pivot ist die linke vordere Ecke am Boden. Die Schauseite zeigt nach +Y, das Haus liegt dahinter. */
 UCLASS()
-class SLWORLD_API ASLBuilding : public ASLPartActor
+class SLWORLD_API ASLBuilding : public ASLPartActor, public ISLLitHouse
 {
 	GENERATED_BODY()
 
@@ -21,6 +22,10 @@ public:
 	ASLBuilding();
 
 	virtual void OnConstruction(const FTransform& Transform) override;
+	virtual void BeginPlay() override;
+
+	virtual TArray<FSLHouseWindows> GetWindows() const override;
+	virtual TOptional<FTransform> GetSignPlace() const override;
 
 	/** Vor FinishSpawning aufrufen, sonst danach RerunConstructionScripts. */
 	void SetBuildingDef(const USLBuildingDef* NewDef) { BuildingDef = NewDef; }

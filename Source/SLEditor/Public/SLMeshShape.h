@@ -30,6 +30,9 @@ struct SLEDITOR_API FSLMeshShape
 	/** Färbt die Ecken aller folgenden Flächen, z. B. mit Anteilen für den Wind. */
 	TFunction<FColor(const FVector& Point)> Painter;
 
+	/** Kanten, die flacher sind als dieser Winkel, wirken rund. 0 = alle Kanten hart. */
+	double SmoothDeg = 0.0;
+
 	/** Ebene Fläche. Die Reihenfolge der Ecken ist frei, Outward zeigt grob nach außen. */
 	void AddFace(TConstArrayView<FVector> Corners, const FVector& Outward, FName Slot);
 
@@ -51,6 +54,9 @@ struct SLEDITOR_API FSLMeshShape
 
 	/** Zerlegt eine Fläche. Leer, wenn sie nicht von einer Ecke aus überschaubar ist. */
 	TArray<FTriangle> Triangulate(const FFace& Face) const;
+
+	/** Senkrechte je Ecke einer Fläche, über weiche Kanten gemittelt. Erst alle Ecken der ersten Fläche, dann die der zweiten und so weiter. */
+	TArray<FVector> GetCornerNormals() const;
 
 	/** Alle Materialplätze in der Reihenfolge ihres Auftretens. */
 	TArray<FName> GetSlots() const;

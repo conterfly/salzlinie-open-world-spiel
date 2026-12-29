@@ -55,7 +55,7 @@ public:
 	/** Alle Materialien und Instanzen unter /Game/SL. */
 	static TArray<UMaterialInterface*> LoadMaterials();
 
-	/** true für Oberflächen und Decals. Wolken, Himmel, Regen und Nachbearbeitung gibt es je einmal, sie zählen nicht zu den 12 Mastermaterialien. */
+	/** true für Oberflächen und Decals. Wolken, Himmel, Regen, Lichtpunkte in der Ferne und Nachbearbeitung gibt es je einmal, sie zählen nicht zu den 12 Mastermaterialien. */
 	static bool IsMaster(const UMaterial& Material);
 
 	/** Alle Static Meshes unter /Game/SL. */

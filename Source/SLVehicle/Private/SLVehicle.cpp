@@ -7,6 +7,7 @@
 #include "Input/SLInputTags.h"
 #include "InputActionValue.h"
 #include "Interfaces/SLCameraDirector.h"
+#include "Interfaces/SLNightLights.h"
 #include "Interfaces/SLVehicleSim.h"
 #include "Misc/PackageName.h"
 #include "SLEventBus.h"
@@ -257,6 +258,13 @@ void ASLVehicle::PawnClientRestart()
 	Player->OnInputInterrupted.AddUObject(this, &ASLVehicle::ReleaseControls);
 	Player->PushInputContext(ESLInputContext::Vehicle);
 	USLServices::Find<ISLCameraDirector>(this)->PushMode(SLTags::Camera_Vehicle, CameraBlendSec);
+
+	// Lichtautomatik wie im echten Auto: Im Dunkeln geht das Abblendlicht an.
+	ISLNightLights* const Lights = USLServices::Find<ISLNightLights>(this);
+	if (Lights->IsDark() && Lights->GetHeadlights(*this) == ESLHeadlights::Off)
+	{
+		Lights->SetHeadlights(*this, ESLHeadlights::Low);
+	}
 }
 
 void ASLVehicle::UnPossessed()
@@ -267,6 +275,7 @@ void ASLVehicle::UnPossessed()
 		Player->OnInputInterrupted.RemoveAll(this);
 		Player->PopInputContext(ESLInputContext::Vehicle);
 		USLServices::Find<ISLCameraDirector>(this)->PopMode(SLTags::Camera_Vehicle);
+		USLServices::Find<ISLNightLights>(this)->SetHeadlights(*this, ESLHeadlights::Off);
 	}
 	bPlayerSettled = false;
 	ReleaseControls();
@@ -291,6 +300,7 @@ void ASLVehicle::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent
 		Input->BindByTag(SLInputTags::Handbrake, Event, this, &ASLVehicle::HandleHandbrake);
 	}
 	Input->BindByTag(SLInputTags::Interact, ETriggerEvent::Started, this, &ASLVehicle::HandleInteract);
+	Input->BindByTag(SLInputTags::Headlights, ETriggerEvent::Started, this, &ASLVehicle::HandleHeadlights);
 }
 
 void ASLVehicle::HandleThrottle(const FInputActionValue& Value)
@@ -327,6 +337,23 @@ void ASLVehicle::HandleInteract()
 	if (USLVehicleEntryComponent* const Entry = Occupant != nullptr ? Occupant->FindComponentByClass<USLVehicleEntryComponent>() : nullptr)
 	{
 		Entry->Exit();
+	}
+}
+
+void ASLVehicle::HandleHeadlights()
+{
+	ISLNightLights* const Lights = USLServices::Find<ISLNightLights>(this);
+	switch (Lights->GetHeadlights(*this))
+	{
+	case ESLHeadlights::Off:
+		Lights->SetHeadlights(*this, ESLHeadlights::Low);
+		break;
+	case ESLHeadlights::Low:
+		Lights->SetHeadlights(*this, ESLHeadlights::High);
+		break;
+	default:
+		Lights->SetHeadlights(*this, ESLHeadlights::Off);
+		break;
 	}
 }
 

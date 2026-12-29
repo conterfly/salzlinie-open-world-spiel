@@ -28,7 +28,7 @@ Nr | Status | Tests bestanden | GPU ms | CPU ms | VRAM MB | RAM MB | Datum
 022 | ungeprüft | 0/6 | – | – | – | – | –
 023 | ungeprüft | 0/6 | – | – | – | – | –
 026 | ungeprüft | 0/6 | – | – | – | – | –
-027 | offen | 0/6 | – | – | – | – | –
+027 | ungeprüft | 0/6 | – | – | – | – | –
 028 | offen | 0/6 | – | – | – | – | –
 030 | offen | 0/6 | – | – | – | – | –
 034 | offen | 0/6 | – | – | – | – | –
@@ -325,6 +325,16 @@ Datum | Modul | Änderung | betroffene Module
 2026-12-29 | 026 | Neue Klasse USLTreeComponent für Bäume. Neues Kollisionsprofil SLThinTree: Figuren prallen ab, Autos fahren hindurch. SLBush überlappt jetzt auch mit Figuren | 001, 010, 012, 015, 020
 2026-12-29 | 026 | Neue Befehle `sl.Wetness.Set <Naesse> <Pfuetzen>`, `sl.Wetness.Status`, `sl.Wetness.Debug <0 oder 1>`. Neuer Menüpunkt „Build Puddle Masks“, `Pruefen.bat` ruft ihn selbst auf | 008, 011
 2026-12-29 | 026 | `Tools/Check.ps1` verlangt zusätzlich SL.Render.026.GpuCost | 001, 009
+2026-12-29 | 027 | Neue Schnittstelle ISLNightLights (Anbieter USLNightLightSubsystem): `IsDark`, `GetPowerGroup`, `HasPower`, `SetPower`, `GetLampLx`, `AddHouse`, `SetHeadlights`, `GetHeadlights`. `GetLampLx` rechnet echte Lux ohne Schatten, z. B. für die Sicht der Polizei | 041, 042, 051, 055, 062, 065, 087
+2026-12-29 | 027 | Neue Schnittstelle ISLLitHouse: Fenster und Platz des Ladenschilds eines Hauses. ASLBuilding füllt sie | 013, 014, 079
+2026-12-29 | 027 | Neue Definition USLLightDef (Bereich Light) mit Lichtstrom, Farbtemperatur, Reichweite, Lichtprofil, Schaltart und Flackern. Werte in SourceData/027_Nachtlicht/SLLightDef.csv. USLLampComponent macht daraus ein Licht mit MegaLights | alle mit Lampen
+2026-12-29 | 027 | Neue Befehle `sl.Light.Build` (Editor, stellt Laternen an alle Straßen und teilt das Stromnetz), `sl.Power.Off <Viertel>`, `sl.Power.On <Viertel>`, `sl.Power.Status`, `sl.Light.Fill <Zahl>` (Messung). Neuer Menüpunkt „Build Street Lamps“ | 008, 011
+2026-12-29 | 027 | Viertel heißen im Code weiter `PortHalden_01` und so fort, von Nord nach Süd nummeriert. Sichtbar steht das nirgends | 062, 085
+2026-12-29 | 027 | M_Emissive mit UseRoom: LitBrightness gilt immer, das Licht im Zimmer kommt jetzt je Haus aus Custom Primitive Data (SLGlowData, Plätze 3 bis 5). LitShare01 gilt nur ohne eigenen Wert, also im Editor und bei Häusern in der Ferne. Ein Teil der Zimmer hat statt Lampe einen flimmernden Fernseher | 013, 014, 025
+2026-12-29 | 027 | ASLVehicle hat Scheinwerfer: Eingabe Headlights schaltet aus, Abblendlicht, Fernlicht. Beim Einsteigen im Dunkeln geht das Abblendlicht von selbst an. Sockets `Headlight_L` und `Headlight_R` am Mesh bestimmen den Platz | 042, 055
+2026-12-29 | 027 | FSLMeshShape: neu `SmoothDeg`, Kanten flacher als dieser Winkel wirken rund. SLEditor hängt privat von IESFile ab | 011, 013
+2026-12-29 | 027 | `Tools/Check.ps1` verlangt zusätzlich SL.Render.027.GpuCost | 001, 009
+2026-12-29 | 027 | FSLPlantSite: neu `PostTag` („SLStreetPost“) und `RemoveNearPosts`. Straßenbäume halten 2,5 m Abstand zu Actors mit diesem Tag. FSLPlantRules: neu `GetStreetGapCount` und `GetFirstStreetTreeCm`, damit rückt FSLLampPlan die Laternen in die Mitte zwischen zwei Bäume | 011, 015
 
 ## Handarbeit offen
 Modul | Schritt | Stand
@@ -490,6 +500,14 @@ M1 | Wenn dieser Lauf grün ist: `Pruefen.bat -Measure` in einem Terminal starte
 026 | In einen Busch laufen: Die Zweige weichen aus, die Figur wird langsam und kommt mit Mühe durch. Gegen einen dünnen Baum rennen: Die Figur prallt ab, die Krone wackelt | offen
 026 | Aus 100 km/h bremsen, trocken und nass: 38 m und 55 m. Mit über 80 km/h durch eine tiefe Pfütze fahren: Das Auto schwimmt kurz auf | offen
 026 | Tools/Test.ps1 -Filter SL.Render.026 ausführen (macht auch `Pruefen.bat`), danach Tools/Test.ps1 -Filter SL.Render.026.GpuCost -Game. Protokolle und Saved/Messwerte/026_Nasse-Oberflaechen mitschicken | offen
+027 | `Pruefen.bat` legt Lichtprofile, Laternen, Leuchtreklamen und Einstellungen von selbst an und stellt die Laternen auf. Lief es schon vor diesem Stand, vorher die Ordner SL/Render/025_Materialien und MI_Glass in SL/World/013_Gebaeude löschen | offen
+027 | Ohne Skript: L_Veyara öffnen, Tools > Salzlinie > Build Street Lamps, dann File > Save All. Im Protokoll stehen die Viertel mit Zahl der Lichter | offen
+027 | Project Settings > Rendering > Direct Lighting: MegaLights ist schon an, nur nachsehen | offen
+027 | Play drücken, `sl.Time.Set 18`, dann `sl.Time.Scale 10`: Die Laternen gehen in der Dämmerung nacheinander an, Fenster folgen dem Abend. Je ein Bild um 18:30, 21 und 3 Uhr schicken | offen
+027 | `sl.Power.Status` zeigt die Viertel, `sl.Power.Off PortHalden_03` macht eines dunkel, `sl.Power.On PortHalden_03` wieder hell | offen
+027 | Nachts ins Auto steigen und eine Runde fahren: Abblendlicht mit scharfer Kante, Fernlicht reicht weit. Keine Lichtsprünge, kein Rauschen unter den Laternen, Gesichter sind zu erkennen | offen
+027 | Von einem Berg oder aus 10 km auf die Stadt sehen: Die Laternen stehen als Lichterkette da und flimmern nicht | offen
+027 | Tools/Test.ps1 -Filter SL.Render.027 ausführen (macht auch `Pruefen.bat`), danach Tools/Test.ps1 -Filter SL.Render.027.GpuCost -Game. Protokolle und Saved/Messwerte/027_Nachtlicht mitschicken | offen
 
 ## Offene Punkte
 Nr | [PRÜFEN] oder Fehler | Modul | Entscheidung
@@ -720,7 +738,7 @@ Nr | [PRÜFEN] oder Fehler | Modul | Entscheidung
 224 | DefaultEngine.ini gibt dem Nachladen zusammen 0,9 ms je Bild: 0,3 ms Actors einblenden, 0,4 ms asynchrones Laden, 0,2 ms Entladen | 010 | Reicht das bei 250 km/h nicht, fehlen Zellen und Drive250 wird rot. Dann zuerst die Zellen leichter machen
 225 | Die Vorhersage folgt dem Actor im Bild (Figur, Auto), nicht der Kamera, erst ab 30 km/h und höchstens 4 s voraus | 010 | Beim Umsehen soll nichts nachladen
 226 | Tests, die über die Vorgabe hinausgehen: SL.World.010.Predict, SL.World.010.Rules und SL.Core.004.WaitWorld | 004, 010 | Sie prüfen Vorhersage, Audit und das Warten nach dem Laden ohne Grafikkarte
-227 | DL_Mission_* legt Modul 085 an, sobald es Missionen gibt. DL_Night ist beim Start entladen und bekommt seinen ersten Inhalt mit den Laternen aus 027, dort wird auch umgeschaltet | 010, 027, 085 | Leere Layer ohne Nutzer nützen nichts
+227 | DL_Mission_* legt Modul 085 an, sobald es Missionen gibt. DL_Night ist beim Start entladen und bekommt seinen ersten Inhalt mit den Laternen aus 027, dort wird auch umgeschaltet | 010, 027, 085 | Leere Layer ohne Nutzer nützen nichts. Die Laternen aus 027 stehen auch am Tag da und schalten selbst, DL_Night bleibt deshalb leer
 228 | Die Orte in DA_DebugTeleports gelten jetzt in jeder Karte, nicht nur in L_M1 | 007, 010 | L_Veyara steht an derselben Stelle. Ein vorhandenes Asset bleibt unverändert: löschen und Tools/CreateAssets.ps1 neu starten
 229 | Das Audit bemängelt nur zu große Actors in einem Raster. Kleine Dinge dürfen in ein größeres Raster | 010 | So lassen sich Wahrzeichen absichtlich von weit her sehen
 230 | Der Nachtlauf wird knapp: geschätzt 235 von erlaubten 240 min, weil Fernmodelle und Dauerfahrt dazukommen | 008, 010 | Dauert er länger, bekommt die Dauerfahrt eine eigene Nacht
@@ -737,7 +755,7 @@ Nr | [PRÜFEN] oder Fehler | Modul | Entscheidung
 241 | Brücken: Das Netz unterscheidet Ebenen nach Höhe, Pfeiler und Geländer baut 011 nicht. L_Veyara hat noch keine Brücke | 011, 012 | SL.World.011.Bridge prüft zwei Straßen übereinander
 242 | Tests, die über die Vorgabe hinausgehen: SL.World.011.Types, .Plan, .Yield, .Bridge und .Terrain | 011 | Sie prüfen Lane Profiles, Bauplan, Vorfahrt, Höhenebenen und Gelände
 243 | L_M1 behält die Fahrbahn aus 013 | 011, 013 | An ihr hängen die Messwerte aus M1. In L_Veyara ersetzt 011 sie wie vorgesehen
-244 | Zäune und Laternen neben der Straße fehlen noch | 011, 027 | Bäume pflanzt 015, Laternen und Zäune stellt 027 auf
+244 | Zäune und Laternen neben der Straße fehlen noch | 011, 027 | Bäume pflanzt 015, Laternen stellt 027 auf (erledigt). Zäune kommen mit den Stadtmöbeln
 245 | [PRÜFEN] In 5.9: UZoneShapeComponent::SetCommonLaneProfile, FZoneGraphTagMask im ini, ZoneGraphDelegates::OnZoneGraphRequestRebuild, FHeightmapAccessor mit Edit Layers, UStaticMesh als Unterobjekt eines Actors mit Nanite, UWorld::CreateWorld für Editor-Testwelten | 011 | Namen stammen aus öffentlichem Code bis 5.8
 246 | Pflanzen verteilt ein eigener Knoten statt Surface Sampler, Density Filter und Self Pruning aus der Vorgabe | 015 | Nur so lässt sich die Verteilung ohne Karte testen, und Nachbarzellen passen immer zusammen
 247 | 600 Bäume/ha gelten im dichten Wald. Wald bedeckt 35 % der freien Fläche, die Lage kommt aus einem festen Muster von rund 260 m Größe | 015, 012 | Annahme. ForestShare01 und ForestPatchM stehen in DA_VegetationSettings
@@ -796,8 +814,18 @@ Nr | [PRÜFEN] oder Fehler | Modul | Entscheidung
 300 | Frost, Schnee und Eis fehlen. Die Felder dafür sind da | 016 | 016 füllt FSLSurfaceState
 301 | Tests, die über die Vorgabe hinausgehen: SL.Render.026.Soil, Ground, PrintShape, PrintFade, MudCarry, PlantTouch und SL.Core.002.ServiceWrapper | 002, 026 | Prüfen Boden, Spuren, Matsch und Büsche
 302 | [PRÜFEN] Ein Busch steht als Instanz in USLBushComponent. Dass die Figur beim Hineinlaufen wirklich langsamer wird, zeigt erst Unreal, im Test ist nur die Rechnung geprüft | 026, 031 | Handarbeit 026
+303 | Masten 8 m hoch, höchstens 28 m Abstand, an jeder Einmündung einer: Hauptstraße beide Seiten versetzt, Nebenstraße eine Seite, Gasse und Autobahn mit gelbem Natriumlicht, Feldweg ohne | 027 | Annahme, so gerechnet, dass 10 bis 30 lx auf der Fahrbahn ankommen. Werte in DA_NightLightSettings
+304 | Die Lichtprofile sind selbst gerechnet (SourceData/027_Nachtlicht/IES) und keine Herstellerdaten | 027 | Annahme, spart Lizenzfragen. Echte IES-Dateien lassen sich einfach austauschen
+305 | Fensterhelligkeit 150 cd/m2 in allen Häusern. Um 21 Uhr sind 35 %, um 3 Uhr 8 % hell, jede Nacht andere Zimmer | 013, 027 | Tagesgang in SLWindowHours.csv. Echte Bewohner schalten mit 054
+306 | Fenster von Häusern in der Ferne (HLOD) haben keinen eigenen Tagesablauf. Dort brennt immer so viel Licht wie um 21 Uhr, auch bei Stromausfall | 010, 027 | [PRÜFEN] ob HLOD Custom Primitive Data behält. Laternen in der Ferne folgen Uhr und Strom schon
+307 | Natriumlampen brauchen 4 min bis zur vollen Helligkeit und nach einem Stromausfall 1 min Pause | 027 | wie in echt. Werte in SLLightDef.csv
+308 | Schläft die Figur bis in die Nacht, brennen alle Laternen sofort | 027 | Annahme, Zeitsprung ab 0,2 h
+309 | [PRÜFEN] PerInstanceCustomData in M_FarLight und die Knoten in M_Emissive mit Unreal 5.9, dazu die Umrechnung der IES-Helligkeit in cd | 025, 027 | Nach dem Quelltext von 5.8 geschrieben
+310 | Rückleuchten, Bremslicht und Blinker fehlen | 042, 055 | Kommen mit den Autos in 042
+311 | Kaputte Lampen: 5 % der Leuchtreklamen, 0,5 % der LED- und 2 % der Natriumlaternen flackern. Einschlagen oder umfahren geht noch nicht | 027, 062 | Zerstörung kommt mit den Stadtmöbeln
+312 | Tests, die über die Vorgabe hinausgehen: SL.Render.027.Profiles und SL.Render.027.LampPlaces | 027 | Prüfen Lichtprofile, Modelle und den Platz der Laternen: neben der Spur, zwischen den Bäumen, Kreuzungen hell
 
 ## Nächster Schritt
-Module laufen ohne „weiter“ durch (Punkt 185). Geschrieben sind aus M2 004, 005, 007, 008, 010, 011, 015, 022, 023 und 026, weiter mit 027.
+Module laufen ohne „weiter“ durch (Punkt 185). Geschrieben sind aus M2 004, 005, 007, 008, 010, 011, 015, 022, 023, 026 und 027, weiter mit 028.
 
 Auf dem Rechner mit Unreal `Pruefen.bat` starten (baut, legt Assets und Karten an, testet) und das ZIP aus Saved/Protokolle schicken. Fehler daraus kommen zuerst.

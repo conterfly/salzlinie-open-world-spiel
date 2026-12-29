@@ -41,6 +41,9 @@ public class SLEditor : ModuleRules
 		// Menüpunkte unter Tools > Salzlinie
 		PrivateDependencyModuleNames.AddRange(new string[] { "Slate", "SlateCore", "ToolMenus" });
 
+		// Nachtlicht: Lichtprofile aus IES-Dateien
+		PrivateDependencyModuleNames.Add("IESFile");
+
 		// Vegetation: PCG-Graphen anlegen und in die Karte setzen
 		PrivateDependencyModuleNames.Add("PCG");
 	}

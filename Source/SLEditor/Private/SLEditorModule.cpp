@@ -1,6 +1,7 @@
 #include "SLEditorModule.h"
 
 #include "Modules/ModuleManager.h"
+#include "SLLampTool.h"
 #include "SLLog.h"
 #include "SLPuddleTool.h"
 #include "ToolMenus.h"
@@ -32,6 +33,11 @@ void FSLEditorModule::RegisterMenus()
 		NSLOCTEXT("SLEditor", "BuildPuddleMasksTip", "Sucht alle Senken an Stra\u00DFen und H\u00E4usern und legt fest, wo bei Regen Pf\u00FCtzen stehen. Danach speichern."),
 		FSlateIcon(),
 		FUIAction(FExecuteAction::CreateStatic(&USLPuddleTool::RunFromMenu)));
+	Section.AddMenuEntry("SLBuildStreetLamps",
+		NSLOCTEXT("SLEditor", "BuildStreetLamps", "Build Street Lamps"),
+		NSLOCTEXT("SLEditor", "BuildStreetLampsTip", "Stellt Laternen an alle Stra\u00DFen und teilt das Stromnetz in Viertel. Danach speichern."),
+		FSlateIcon(),
+		FUIAction(FExecuteAction::CreateStatic(&USLLampTool::RunFromMenu)));
 }
 
 IMPLEMENT_MODULE(FSLEditorModule, SLEditor)

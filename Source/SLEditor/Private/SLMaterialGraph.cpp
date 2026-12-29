@@ -12,6 +12,7 @@
 #include "Materials/MaterialExpressionMaterialFunctionCall.h"
 #include "Materials/MaterialExpressionMax.h"
 #include "Materials/MaterialExpressionMultiply.h"
+#include "Materials/MaterialExpressionPerInstanceCustomData.h"
 #include "Materials/MaterialExpressionScalarParameter.h"
 #include "Materials/MaterialExpressionStaticSwitchParameter.h"
 #include "Materials/MaterialExpressionTextureObjectParameter.h"
@@ -162,14 +163,32 @@ FSLPin FSLMaterialGraph::AddObjectState(ESLSurfaceState State)
 {
 	const TCHAR* const Names[] = { TEXT("ObjectWetness"), TEXT("ObjectDirt"), TEXT("ObjectAge") };
 	static_assert(UE_ARRAY_COUNT(Names) == static_cast<int32>(ESLSurfaceState::Count));
-	const int32 Index = static_cast<int32>(State);
-	const FSLPin Pin = AddScalar(Names[Index], 0.0f);
+	return AddObjectScalar(Names[static_cast<int32>(State)], static_cast<int32>(State));
+}
+
+FSLPin FSLMaterialGraph::AddObjectScalar(const TCHAR* Name, int32 DataIndex)
+{
+	const FSLPin Pin = AddScalar(Name, 0.0f);
 	if (auto* const Node = Cast<UMaterialExpressionScalarParameter>(Pin.Node))
 	{
 		Node->bUseCustomPrimitiveData = true;
-		Node->PrimitiveDataIndex = static_cast<uint8>(Index);
+		Node->PrimitiveDataIndex = static_cast<uint8>(DataIndex);
 	}
 	return Pin;
+}
+
+FSLPin FSLMaterialGraph::AddInstanceValue(int32 DataIndex)
+{
+	// Die Engine exportiert StaticClass() dieses Knotens nicht, deshalb der Weg über den Namen.
+	UClass* const Class = FindObject<UClass>(nullptr, TEXT("/Script/Engine.MaterialExpressionPerInstanceCustomData"));
+	auto* const Node = static_cast<UMaterialExpressionPerInstanceCustomData*>(Add(Class));
+	if (Node != nullptr)
+	{
+		// [PRÜFEN] Im Pixel-Shader nur bei Nanite erlaubt. Alle Bauteile sind Nanite.
+		Node->DataIndex = static_cast<uint32>(DataIndex);
+		Node->ConstDefaultValue = 0.0f;
+	}
+	return Node;
 }
 
 FSLPin FSLMaterialGraph::Constant(float Value)

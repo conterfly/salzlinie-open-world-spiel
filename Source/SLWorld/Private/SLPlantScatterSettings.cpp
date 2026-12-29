@@ -268,6 +268,7 @@ bool FSLPlantScatterElement::ExecuteInternal(FPCGContext* InContext) const
 	if (Context.Set == ESLPlantSet::Street)
 	{
 		Spots = Context.Scatter->ScatterStreets(Context.Area, Context.Site.Curbs);
+		Context.Site.RemoveNearPosts(Spots);
 	}
 	else if (Context.Surface != nullptr)
 	{

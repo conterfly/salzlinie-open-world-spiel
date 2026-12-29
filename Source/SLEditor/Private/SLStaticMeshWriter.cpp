@@ -38,15 +38,17 @@ namespace
 			Groups.Add(Slot, Group);
 		}
 
+		const TArray<FVector> CornerNormals = Shape.GetCornerNormals();
+		int32 NextNormal = 0;
 		for (const FSLMeshShape::FFace& Face : Shape.Faces)
 		{
-			// Eigene Eckpunkte je Fläche, damit die Kanten hart bleiben.
+			// Eigene Eckpunkte je Fläche, damit harte Kanten hart bleiben.
 			TArray<FVertexInstanceID> Corners;
 			for (int32 Index = 0; Index < Face.Corners.Num(); ++Index)
 			{
 				const int32 Point = Face.Corners[Index];
 				const FVertexInstanceID Corner = Description.CreateVertexInstance(Vertices[Point]);
-				Normals[Corner] = FVector3f(Face.Normal);
+				Normals[Corner] = FVector3f(CornerNormals[NextNormal++]);
 				Uvs.Set(Corner, 0, FVector2f(FSLMeshShape::GetUv(Shape.Points[Point], Face)));
 				if (Face.Colors.IsValidIndex(Index))
 				{

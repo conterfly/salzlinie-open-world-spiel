@@ -11,3 +11,5 @@ Himmel aus Modul 022 (T_WeatherMap, T_CloudShape, T_CloudDetail, T_MilkyWay, T_M
 SourceData/022_Himmel-und-Wolken/SLStarCatalog.csv (9.000 Sterne);Yale Bright Star Catalogue 5, aufbereitet von Bretton Wade;MIT;https://github.com/brettonw/YaleBrightStarCatalog;2026-12-28
 Wetter aus Modul 023 (SM_Precipitation, M_Precipitation, SM_Lightning_1 bis _3, MI_Lightning);eigene Erstellung, per Code erzeugt (FSLWeatherAssets, FSLWeatherMaterials);Projekteigentum;–;2026-12-28
 T_RainRipple aus Modul 026;eigene Erstellung, per Code erzeugt (FSLRippleTexture);Projekteigentum;–;2026-12-29
+Lichtprofile SourceData/027_Nachtlicht/IES (StreetLED, Sodium, Shop, Headlight, HeadlightHigh);eigene Erstellung, gerechnet, keine Messdaten eines Herstellers;Projekteigentum;–;2026-12-29
+Leuchten aus Modul 027 (SM_StreetLamp, SM_StreetLamp_Glass, je auch _Sodium, SM_ShopLamp, SM_NeonFrame, SM_FarLight, M_FarLight);eigene Erstellung, per Code erzeugt (FSLLampShapes, FSLFarLightMaterial);Projekteigentum;–;2026-12-29

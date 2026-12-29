@@ -122,6 +122,41 @@ void FSLMeshShape::AddHull(const FBox& Box)
 	}
 }
 
+TArray<FVector> FSLMeshShape::GetCornerNormals() const
+{
+	TArray<TArray<int32>> FacesByPoint;
+	FacesByPoint.SetNum(SmoothDeg > 0.0 ? Points.Num() : 0);
+	if (SmoothDeg > 0.0)
+	{
+		for (int32 Face = 0; Face < Faces.Num(); ++Face)
+		{
+			for (const int32 Point : Faces[Face].Corners)
+			{
+				FacesByPoint[Point].Add(Face);
+			}
+		}
+	}
+	const double MinDot = FMath::Cos(FMath::DegreesToRadians(SmoothDeg));
+	TArray<FVector> Normals;
+	for (const FFace& Face : Faces)
+	{
+		for (const int32 Point : Face.Corners)
+		{
+			FVector Sum = Face.Normal;
+			if (SmoothDeg > 0.0)
+			{
+				Sum = FVector::ZeroVector;
+				for (const int32 Other : FacesByPoint[Point])
+				{
+					Sum += FVector::DotProduct(Faces[Other].Normal, Face.Normal) >= MinDot ? Faces[Other].Normal : FVector::ZeroVector;
+				}
+			}
+			Normals.Add(Sum.GetSafeNormal());
+		}
+	}
+	return Normals;
+}
+
 FVector2D FSLMeshShape::GetUv(const FVector& Point, const FFace& Face)
 {
 	if (Face.Slot == GlassSlot)

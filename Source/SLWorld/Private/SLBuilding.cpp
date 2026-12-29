@@ -1,18 +1,25 @@
 #include "SLBuilding.h"
 
 #include "Components/BoxComponent.h"
+#include "Components/InstancedStaticMeshComponent.h"
 #include "Components/TextRenderComponent.h"
 #include "Engine/CollisionProfile.h"
+#include "Interfaces/SLNightLights.h"
 #include "PhysicalMaterials/PhysicalMaterial.h"
 #include "SLBuildingDef.h"
 #include "SLBuildingKit.h"
 #include "SLFacadeBuilder.h"
 #include "SLLog.h"
+#include "SLServices.h"
 
 namespace
 {
 	/** Schrifthöhe auf dem 40 cm hohen und 260 cm breiten Ladenschild. */
 	constexpr float SignTextSizeCm = 24.0f;
+
+	/** Materialplatz der Fenster und Bestandteil im Namen aller Schaufenster und Ladentüren. */
+	const FName GlassName(TEXT("Glass"));
+	const TCHAR* const ShopName = TEXT("_Shop");
 }
 
 ASLBuilding::ASLBuilding()
@@ -50,6 +57,31 @@ void ASLBuilding::OnConstruction(const FTransform& Transform)
 	BuildParts(Facade.Parts, Kit, Look);
 	UpdateBody(*Def, Kit != nullptr ? Kit->WallSurface.Get() : nullptr);
 	UpdateSign(*Def, Facade.Sign);
+}
+
+void ASLBuilding::BeginPlay()
+{
+	Super::BeginPlay();
+	USLServices::Find<ISLNightLights>(this)->AddHouse(*this);
+}
+
+TArray<FSLHouseWindows> ASLBuilding::GetWindows() const
+{
+	TArray<FSLHouseWindows> Windows;
+	for (UInstancedStaticMeshComponent* const Component : GetPartComponents())
+	{
+		if (Component != nullptr && Component->GetMaterialSlotNames().Contains(GlassName))
+		{
+			// Der Name der Komponente ist der des Bauteils, z. B. Window_Shop_0.
+			Windows.Add({ Component, Component->GetName().Contains(ShopName) });
+		}
+	}
+	return Windows;
+}
+
+TOptional<FTransform> ASLBuilding::GetSignPlace() const
+{
+	return SignText->GetVisibleFlag() ? SignText->GetComponentTransform() : TOptional<FTransform>();
 }
 
 void ASLBuilding::UpdateBody(const USLBuildingDef& Def, UPhysicalMaterial* Surface)

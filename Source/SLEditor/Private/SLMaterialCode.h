@@ -8,7 +8,7 @@ namespace SLMaterialCode
 {
 	/**
 	 * Strahl vom Auge durch das Glas in einen gedachten Raum. Er trifft genau eine der fünf Flächen.
-	 * Room: ganze Zahl = Variante, Rest = Reihenfolge, in der abends Lichter angehen.
+	 * Room: ganze Zahl = Variante. Der Rest ist die Reihenfolge, in der abends Lichter angehen, siehe RoomLight.
 	 */
 	inline const TCHAR* const Room = TEXT(R"(
 static const float3 WallColors[8] =
@@ -57,7 +57,29 @@ if (Variant % 2 == 1)
 	float Fold = 0.8 + 0.2 * sin(Curtain * 60.0);
 	Color = FromSide < 0.85 ? lerp(Wall, float3(0.8, 0.78, 0.72), 0.6) * Fold : Color;
 }
-return float4(Color, frac(Room) < LitShare01 ? 1.0 : 0.0);
+return Color;
+)");
+
+	/**
+	 * Lampe in einem Zimmer. OwnShare01: ab 1 eigener Anteil heller Zimmer (SLGlowData::LitShare01), darunter gilt LitShare01.
+	 * Die Reihenfolge muss zu FSLLampSwitch::IsRoomLit passen. In einem Teil der Zimmer laeuft nur der Fernseher.
+	 */
+	inline const TCHAR* const RoomLight = TEXT(R"(
+float Share01 = OwnShare01 >= 1.0 ? OwnShare01 - 1.0 : LitShare01;
+if (frac(Room + Shift01) >= Share01)
+{
+	return float3(0.0, 0.0, 0.0);
+}
+float Mood = frac(Room * 7.137 + Shift01 * 3.71);
+if (Mood > 0.93)
+{
+	// Bildschnitte im Film: springt etwa dreimal je Sekunde
+	float Step = floor(TimeSec * 3.1 + Room * 10.0);
+	float Beat = frac(sin(fmod(Step, 997.0) * 12.9898 + Room * 78.233) * 43758.5453);
+	return float3(0.35, 0.52, 1.0) * lerp(0.12, 0.45, Beat);
+}
+float3 Tint = Mood < 0.6 ? float3(1.0, 0.68, 0.36) : Mood < 0.85 ? float3(1.0, 0.83, 0.62) : float3(0.9, 0.96, 1.0);
+return Tint * lerp(0.45, 1.0, frac(Room * 13.71));
 )");
 
 	/**

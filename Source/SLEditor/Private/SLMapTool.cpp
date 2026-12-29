@@ -21,6 +21,7 @@
 #include "SLBuilding.h"
 #include "SLBuildingTypes.h"
 #include "SLHeightmapTool.h"
+#include "SLLampTool.h"
 #include "SLLaneBuilder.h"
 #include "SLLightAssets.h"
 #include "SLLightTool.h"
@@ -157,8 +158,9 @@ bool USLMapTool::Fill(UWorld& World, FString& OutProblem)
 		return false;
 	}
 	int32 PuddleTileCount = 0;
+	int32 LampCount = 0;
 	return USLBlockTool::Build(World, USLBlockTool::GetPrototypeCenter(), Buildings, OutProblem) != nullptr && AddLightAndStart(World, OutProblem)
-		&& USLPuddleTool::Build(World, PuddleTileCount, OutProblem);
+		&& USLPuddleTool::Build(World, PuddleTileCount, OutProblem) && USLLampTool::BuildFromAssets(World, LampCount, OutProblem);
 }
 
 bool USLMapTool::FillWorld(UWorld& World, const USLStreamingSettings& Streaming, FString& OutProblem)
@@ -194,8 +196,9 @@ bool USLMapTool::FillWorld(UWorld& World, const USLStreamingSettings& Streaming,
 
 	// Pflanzen zuletzt: Sie sparen Straßen und Gebäude aus. Die Pfützen brauchen beides fertig.
 	int32 PuddleTileCount = 0;
+	int32 LampCount = 0;
 	if (!USLRoadTool::PlaceBlocks(World, *Plan, OutProblem) || !AddLightAndStart(World, OutProblem) || !USLPuddleTool::Build(World, PuddleTileCount, OutProblem)
-		|| !USLVegetationTool::Place(World, OutProblem))
+		|| !USLLampTool::BuildFromAssets(World, LampCount, OutProblem) || !USLVegetationTool::Place(World, OutProblem))
 	{
 		return false;
 	}

@@ -43,8 +43,11 @@ namespace
 	void FillGlass(UMaterialInstanceConstant& Instance, UMaterialInterface& Master)
 	{
 		constexpr float GlassRoughness = 0.08f;
+		/** Leuchtdichte einer weißen Wand in einem hellen Zimmer, in cd/m². */
+		constexpr float RoomCdPerM2 = 150.0f;
 		Instance.SetParentEditorOnly(&Master);
 		Instance.SetScalarParameterValueEditorOnly(FMaterialParameterInfo(SLMaterialParams::RoughnessFactor), GlassRoughness);
+		Instance.SetScalarParameterValueEditorOnly(FMaterialParameterInfo(SLMaterialParams::LitBrightness), RoomCdPerM2);
 		Instance.SetStaticSwitchParameterValueEditorOnly(FMaterialParameterInfo(SLMaterialParams::UseRoom), true);
 		// Übersetzt das Material mit dem umgelegten Schalter neu.
 		UMaterialEditingLibrary::UpdateMaterialInstance(&Instance);

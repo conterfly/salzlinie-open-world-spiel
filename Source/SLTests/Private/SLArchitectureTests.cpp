@@ -13,6 +13,7 @@
 #include "Interfaces/SLInventory.h"
 #include "Interfaces/SLMission.h"
 #include "Interfaces/SLNpcMemory.h"
+#include "Interfaces/SLNightLights.h"
 #include "Interfaces/SLPlantTouch.h"
 #include "Interfaces/SLPricing.h"
 #include "Interfaces/SLRoadGraph.h"
@@ -68,6 +69,7 @@ bool FSLServiceNeverNullTest::RunTest(const FString& Parameters)
 	TestNullService<ISLSurfaceQuery>(*this, *Services, TEXT("ISLSurfaceQuery"));
 	TestNullService<ISLGroundTracks>(*this, *Services, TEXT("ISLGroundTracks"));
 	TestNullService<ISLPlantTouch>(*this, *Services, TEXT("ISLPlantTouch"));
+	TestNullService<ISLNightLights>(*this, *Services, TEXT("ISLNightLights"));
 	TestNullService<ISLWaterQuery>(*this, *Services, TEXT("ISLWaterQuery"));
 	TestNullService<ISLStreaming>(*this, *Services, TEXT("ISLStreaming"));
 	TestNullService<ISLRoadGraph>(*this, *Services, TEXT("ISLRoadGraph"));

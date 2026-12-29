@@ -6,6 +6,8 @@
 #include "SLRoadGraphSubsystem.h"
 #include "SLStreetBlock.h"
 
+const FName FSLPlantSite::PostTag(TEXT("SLStreetPost"));
+
 FSLPlantSite FSLPlantSite::Collect(const UWorld& World, const FBox2D& Area, double ReachCm)
 {
 	FSLPlantSite Site;
@@ -30,7 +32,25 @@ FSLPlantSite FSLPlantSite::Collect(const UWorld& World, const FBox2D& Area, doub
 			AddCurbs(Frame, Site.Curbs);
 		}
 	}
+	for (TActorIterator<AActor> It(&World); It; ++It)
+	{
+		const FVector2D Place(It->GetActorLocation());
+		if (It->ActorHasTag(PostTag) && Reach.IsInside(Place))
+		{
+			Site.Posts.Add(Place);
+		}
+	}
 	return Site;
+}
+
+void FSLPlantSite::RemoveNearPosts(TArray<FSLPlantSpot>& Spots) const
+{
+	/** Der Ausleger soll nicht im Stamm stecken und der Gehweg dazwischen frei bleiben. */
+	constexpr double GapCm = 250.0;
+	Spots.RemoveAll([this](const FSLPlantSpot& Spot)
+	{
+		return Posts.ContainsByPredicate([&Spot](const FVector2D& Post) { return FVector2D::Distance(Post, FVector2D(Spot.Location)) < GapCm; });
+	});
 }
 
 void FSLPlantSite::AddCurbs(const FTransform& Block, TArray<FSLPlantCurb>& OutCurbs)

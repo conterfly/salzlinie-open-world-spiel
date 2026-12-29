@@ -164,4 +164,14 @@ struct FSLPlantRules
 	double StreetCornerGapCm = 1000.0;
 	/** Breite des Pflanzstreifens am Bordstein. */
 	double PlantingStripCm = 100.0;
+
+	/** So viele Lücken liegen zwischen den Bäumen an einem Bordstein. INDEX_NONE, wenn dort keine stehen. */
+	int32 GetStreetGapCount(double CurbCm) const
+	{
+		const double UsableCm = CurbCm - 2.0 * StreetCornerGapCm;
+		return StreetSpacingCm > 0.0 && UsableCm >= 0.0 ? FMath::FloorToInt32(UsableCm / StreetSpacingCm) : INDEX_NONE;
+	}
+
+	/** Abstand des ersten Baums vom Anfang des Bordsteins. Die Reihe steht mittig. */
+	double GetFirstStreetTreeCm(double CurbCm) const { return (CurbCm - GetStreetGapCount(CurbCm) * StreetSpacingCm) / 2.0; }
 };

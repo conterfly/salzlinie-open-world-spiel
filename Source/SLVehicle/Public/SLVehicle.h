@@ -111,6 +111,9 @@ private:
 	void HandleHandbrake(const FInputActionValue& Value);
 	void HandleInteract();
 
+	/** Aus, Abblendlicht, Fernlicht und wieder von vorn. */
+	void HandleHeadlights();
+
 	/** Fokus verloren oder ausgestiegen: Alle Pedale loslassen. */
 	void ReleaseControls();
 	void SendInput();

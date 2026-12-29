@@ -62,6 +62,10 @@ public:
 	FSLPin AddWorldParam(UMaterialParameterCollection& Collection, const TCHAR* Name);
 	/** Wert des einzelnen Objekts, siehe USLMaterialParameterSubsystem::SetObjectState. */
 	FSLPin AddObjectState(ESLSurfaceState State);
+	/** Zahl aus Custom Primitive Data an diesem Platz, z. B. aus SLGlowData. Ohne eigenen Wert 0. */
+	FSLPin AddObjectScalar(const TCHAR* Name, int32 DataIndex);
+	/** Zahl der einzelnen Instanz eines Instanced Static Mesh. */
+	FSLPin AddInstanceValue(int32 DataIndex);
 
 	// Rechnen
 	FSLPin Constant(float Value);

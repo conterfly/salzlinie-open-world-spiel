@@ -28,8 +28,10 @@
 #include "SLClockSettings.h"
 #include "SLCsvImporter.h"
 #include "SLLightAssets.h"
+#include "SLLightDef.h"
 #include "SLLog.h"
 #include "SLMaterialAssets.h"
+#include "SLNightLightAssets.h"
 #include "SLPartitionAssets.h"
 #include "SLPerfRouteTable.h"
 #include "SLRoadAssets.h"
@@ -65,6 +67,7 @@ int32 USLCreateAssetsCommandlet::Main(const FString& Params)
 
 	const bool bBuilt = CreateClockSettings() && CreateSaveSettings() && CreateEventPolicy() && CreateTeleports() && CreatePerfAssets() && CreateInput() && CreateDefinitions()
 		&& CreateTerrain() && CreateMaterials() && CreateBuildings() && CreateRoads() && CreateVegetation() && CreateSky() && CreateWeather() && CreateLight() && CreateWetness()
+		&& CreateNightLight()
 		&& CreateCamera() && CreateCharacter() && CreateVehicle() && CreateSeats() && CreatePartition();
 	if (!bBuilt || !SaveCreated())
 	{
@@ -248,6 +251,15 @@ bool USLCreateAssetsCommandlet::CreateWetness()
 	{
 		return FindOrCreate(FSLWetnessAssets::GetFolder(), Class, Name, bOutFill);
 	});
+}
+
+bool USLCreateAssetsCommandlet::CreateNightLight()
+{
+	const FString Folder = FSLNightLightAssets::GetFolder();
+	return ImportDefinitions(TEXT("SourceData/027_Nachtlicht"), *USLLightDef::StaticClass(), Folder)
+		&& FSLNightLightAssets::Build(
+			[this, &Folder](UClass* Class, const FString& Name, bool& bOutFill) { return FindOrCreate(Folder, Class, Name, bOutFill); },
+			[this, &Folder](UClass* ParentClass, const FString& Name) { return FindOrCreateBlueprint(Folder, ParentClass, Name); });
 }
 
 bool USLCreateAssetsCommandlet::CreateCamera()

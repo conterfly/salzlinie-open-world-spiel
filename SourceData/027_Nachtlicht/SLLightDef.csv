@@ -1,0 +1,7 @@
+﻿Id;DisplayName;FluxLm;ColorKelvin;RangeM;ConeDeg;InnerConeDeg;SourceRadiusCm;GlowCdM2;Switch;CloseHour;OpenHour;WarmUpSec;StartShare01;RestrikeSec;FlickerShare01
+Light.StreetLED;Straßenlaterne LED;8000;3000;25;80;78;14;17000;Night;23;6;0,5;0,2;0;0,005
+Light.Sodium;Straßenlaterne Natriumdampf;9500;2000;25;80;78;12;26000;Night;23;6;240;0,08;60;0,02
+Light.Shop;Ladenlampe;1200;3200;9;70;60;13;12000;Evening;23,5;5,5;0;1;0;0
+Light.Neon;Leuchtreklame;450;4000;7;80;40;30;520;Evening;2;17;0;1;0;0,05
+Light.Headlight;Abblendlicht;1000;4300;120;60;58;6;0;Manual;23;6;0;1;0;0
+Light.HeadlightHigh;Fernlicht;1700;4300;320;30;28;6;0;Manual;23;6;0;1;0;0

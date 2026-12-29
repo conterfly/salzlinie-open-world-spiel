@@ -7,7 +7,6 @@
 #include "Materials/MaterialExpressionLandscapeLayerBlend.h"
 #include "Materials/MaterialExpressionLandscapeLayerCoords.h"
 #include "Materials/MaterialExpressionMaterialFunctionCall.h"
-#include "Materials/MaterialExpressionPerInstanceCustomData.h"
 #include "Materials/MaterialExpressionPixelDepth.h"
 #include "Materials/MaterialExpressionSubstrate.h"
 #include "Materials/MaterialExpressionTextureCoordinate.h"
@@ -73,16 +72,7 @@ namespace
 
 	FSLPin AddPartData(FSLMaterialGraph& Graph, ESLPartData Data)
 	{
-		// Die Engine exportiert StaticClass() dieses Knotens nicht, deshalb der Weg über den Namen.
-		UClass* const Class = FindObject<UClass>(nullptr, TEXT("/Script/Engine.MaterialExpressionPerInstanceCustomData"));
-		auto* const Node = static_cast<UMaterialExpressionPerInstanceCustomData*>(Graph.Add(Class));
-		if (Node != nullptr)
-		{
-			// [PRÜFEN] Im Pixel-Shader nur bei Nanite erlaubt. Alle Bauteile sind Nanite.
-			Node->DataIndex = static_cast<uint32>(Data);
-			Node->ConstDefaultValue = 0.0f;
-		}
-		return Node;
+		return Graph.AddInstanceValue(static_cast<int32>(Data));
 	}
 
 	/** Prefix ist der Name einer Bodenebene oder leer. */
@@ -569,23 +559,29 @@ namespace
 			Graph.Link(ToCamera->Input, Graph.Add<UMaterialExpressionCameraVectorWS>());
 		}
 		// Breite einer Achse, übliche Zimmertiefe, Geschosshöhe ohne Decke, in m
-		const FSLPin Room = Graph.AddCode(TEXT("Zimmer hinter dem Glas"), SLMaterialCode::Room, CMOT_Float4,
+		const FSLPin Room = Graph.AddCode(TEXT("Zimmer hinter dem Glas"), SLMaterialCode::Room, CMOT_Float3,
 		{
 			{ TEXT("Uv"), Surface.UvM }, { TEXT("ToCamera"), ToCamera }, { TEXT("Room"), AddPartData(Graph, ESLPartData::RoomSeed) },
-			{ TEXT("RoomSize"), Graph.AddVector(SLMaterialParams::RoomSizeM, FLinearColor(3.0f, 4.0f, 2.9f)) },
-			{ TEXT("LitShare01"), Graph.AddScalar(SLMaterialParams::LitShare01, 0.4f) }
+			{ TEXT("RoomSize"), Graph.AddVector(SLMaterialParams::RoomSizeM, FLinearColor(3.0f, 4.0f, 2.9f)) }
 		});
-		const FSLPin RoomColor = Graph.Mask(Room, TEXT("RGB"));
-		const FSLPin Light = Graph.AddSwitch(SLMaterialParams::UseRoom, Graph.Product(RoomColor, Graph.Mask(Room, TEXT("A"))), Surface.Color);
-		Surface.Color = Graph.AddSwitch(SLMaterialParams::UseRoom, Graph.Product(RoomColor, Graph.AddScalar(SLMaterialParams::DayBrightness01, 0.35f)), Surface.Color);
+		// Ohne eigenen Wert, z. B. im Editor und in der Ferne, brennt so viel Licht wie um 21 Uhr.
+		const FSLPin RoomLight = Graph.AddCode(TEXT("Lampe im Zimmer"), SLMaterialCode::RoomLight, CMOT_Float3,
+		{
+			{ TEXT("Room"), AddPartData(Graph, ESLPartData::RoomSeed) }, { TEXT("LitShare01"), Graph.AddScalar(SLMaterialParams::LitShare01, 0.35f) },
+			{ TEXT("OwnShare01"), Graph.AddObjectScalar(TEXT("OwnLitShare01"), SLGlowData::LitShare01) },
+			{ TEXT("Shift01"), Graph.AddObjectScalar(TEXT("RoomShift01"), SLGlowData::RoomShift01) }, { TEXT("TimeSec"), Graph.Add<UMaterialExpressionTime>() }
+		});
+		const FSLPin Light = Graph.AddSwitch(SLMaterialParams::UseRoom, Graph.Product(Room, RoomLight), Surface.Color);
+		Surface.Color = Graph.AddSwitch(SLMaterialParams::UseRoom, Graph.Product(Room, Graph.AddScalar(SLMaterialParams::DayBrightness01, 0.35f)), Surface.Color);
 		AddWeathering(Graph, Parts, Surface);
 
 		Graph.SetGroup(SpecialGroup);
 		UMaterialExpressionSubstrateSlabBSDF* const Slab = AddSlab(Graph, Surface);
 		if (Slab != nullptr)
 		{
-			// Leuchtdichte in cd/m². 0 heißt aus.
-			Graph.Link(Slab->EmissiveColor, Graph.Product(Light, Graph.AddScalar(SLMaterialParams::LitBrightness, 0.0f)));
+			// Leuchtdichte in cd/m², 0 heißt aus. USLNightLightSubsystem dunkelt jedes Objekt einzeln ab.
+			const FSLPin On01 = Graph.Lerp(Graph.Constant(1.0f), Graph.Constant(0.0f), Graph.AddObjectScalar(TEXT("Off01"), SLGlowData::Off01));
+			Graph.Link(Slab->EmissiveColor, Graph.Product(Light, Graph.Product(Graph.AddScalar(SLMaterialParams::LitBrightness, 0.0f), On01)));
 		}
 		ConnectSurface(Graph, Slab, Surface);
 	}

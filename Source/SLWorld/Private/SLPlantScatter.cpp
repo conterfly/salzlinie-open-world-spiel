@@ -238,15 +238,15 @@ TArray<FSLPlantSpot> FSLPlantScatter::ScatterStreets(const FBox2D& Area, TConstA
 	{
 		ShareSum += GetShare(Index);
 	}
-	if (ShareSum <= 0.0 || Rules.StreetSpacingCm <= 0.0)
+	if (ShareSum <= 0.0)
 	{
 		return Spots;
 	}
 	for (const FSLPlantCurb& Curb : Curbs)
 	{
 		const double LengthCm = FVector::Dist2D(Curb.Start, Curb.End);
-		const double UsableCm = LengthCm - 2.0 * Rules.StreetCornerGapCm;
-		if (UsableCm < 0.0)
+		const int32 GapCount = Rules.GetStreetGapCount(LengthCm);
+		if (GapCount == INDEX_NONE)
 		{
 			continue;
 		}
@@ -261,8 +261,7 @@ TArray<FSLPlantSpot> FSLPlantScatter::ScatterStreets(const FBox2D& Area, TConstA
 			Choice -= GetShare(Index);
 		}
 
-		const int32 GapCount = FMath::FloorToInt32(UsableCm / Rules.StreetSpacingCm);
-		const double FirstCm = (LengthCm - GapCount * Rules.StreetSpacingCm) / 2.0;
+		const double FirstCm = Rules.GetFirstStreetTreeCm(LengthCm);
 		for (int32 Index = 0; Index <= GapCount; ++Index)
 		{
 			const double Along01 = (FirstCm + Index * Rules.StreetSpacingCm) / LengthCm;

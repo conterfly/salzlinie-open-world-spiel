@@ -13,6 +13,24 @@ enum class ESLSurfaceState : uint8
 	Count
 };
 
+/** Weitere Plätze in Custom Primitive Data, nur für Leuchtendes. Ohne eigenen Wert liest der Shader überall 0. */
+namespace SLGlowData
+{
+	/** 0 = volle Helligkeit, 1 = aus. */
+	inline constexpr int32 Off01 = 3;
+
+	/** Fenster: Anteil heller Zimmer plus OwnShareBase. Darunter gilt LitShare01 des Materials. */
+	inline constexpr int32 LitShare01 = 4;
+	inline constexpr float OwnShareBase = 1.0f;
+
+	/** Fenster: verschiebt die Reihenfolge der Zimmer, jede Nacht anders. */
+	inline constexpr int32 RoomShift01 = 5;
+
+	/** Lichter in der Ferne: Es brennen alle, deren Reihenfolge ab Gone01 und unter 1 - Waiting01 liegt. */
+	inline constexpr int32 Waiting01 = 4;
+	inline constexpr int32 Gone01 = 5;
+}
+
 /** Parameter in MPC_World, gelten für die ganze Karte. */
 namespace SLWorldParams
 {
@@ -92,6 +110,10 @@ namespace SLMaterialParams
 	inline constexpr const TCHAR* LitShare01 = TEXT("LitShare01");
 	inline constexpr const TCHAR* LitBrightness = TEXT("LitBrightness");
 	inline constexpr const TCHAR* DayBrightness01 = TEXT("DayBrightness01");
+
+	// Lichter in der Ferne (M_FarLight)
+	inline constexpr const TCHAR* FarStartM = TEXT("FarStartM");
+	inline constexpr const TCHAR* FarPixelCount = TEXT("FarPixelCount");
 
 	// Pflanzen (M_Foliage)
 	/** Bewegung im Vergleich zu einem Baum. 1 = Baum, Gras und Büsche weniger. */
