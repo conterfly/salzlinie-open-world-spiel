@@ -30,6 +30,17 @@ struct FSLFootPlacement
 	FVector Normal[FootCount] = { FVector::UpVector, FVector::UpVector };
 };
 
+/** Fuß in diesem Bild, für Abdrücke im Boden. */
+struct FSLFootContact
+{
+	/** Mitte der Sohle in der Welt */
+	FVector Location = FVector::ZeroVector;
+	double YawDeg = 0.0;
+
+	/** Trägt Gewicht */
+	bool bPlanted = false;
+};
+
 /** Knochen eines Beins. */
 USTRUCT()
 struct FSLLegBones
@@ -60,6 +71,9 @@ public:
 	const FSLFootPlacement& UpdateFeet(double DeltaTime, const FVector& Left, const FVector& Right);
 
 	const FSLFootPlacement& GetPlacement() const { return Placement; }
+
+	/** Meldet jeden Fuß, der seit dem letzten Aufruf aufgesetzt hat, an ISLGroundTracks. */
+	void LeavePrints(const FSLFootContact (&Contacts)[FSLFootPlacement::FootCount]);
 
 	/** Läuft nur mit Skelett und nimmt dann die Füße aus dem letzten Bild. Der Platzhalter ruft UpdateFeet selbst auf. */
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
@@ -114,4 +128,7 @@ private:
 
 	bool bStarted = false;
 	bool bWasOnGround = false;
+
+	/** Beim letzten LeavePrints. Wer schon steht, hinterlässt keinen neuen Abdruck. */
+	bool bWasPlanted[FSLFootPlacement::FootCount] = { true, true };
 };

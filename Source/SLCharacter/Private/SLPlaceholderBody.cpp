@@ -4,13 +4,11 @@
 #include "Engine/StaticMesh.h"
 #include "GameFramework/Character.h"
 #include "GameFramework/CharacterMovementComponent.h"
-#include "Interfaces/SLGroundTracks.h"
 #include "Perf/SLTimingScope.h"
 #include "SLCharacterCsv.h"
-#include "SLCharacterMovement.h"
 #include "SLFootIKComponent.h"
 #include "SLLegMath.h"
-#include "SLServices.h"
+#include "SLMotionComponent.h"
 #include "UObject/ConstructorHelpers.h"
 
 namespace
@@ -26,6 +24,13 @@ namespace
 
 	/** So viel tiefer läuft die Hüfte im Sprint. */
 	constexpr double SprintDropCm = 7.0;
+
+	/** Ballen vor dem Fußgelenk */
+	constexpr double BallForwardCm = 14.0;
+
+	/** Mitte des Kopfs über der Hüfte und über seinem Gelenk */
+	constexpr double HeadHeightCm = 76.0;
+	constexpr double HeadCenterCm = 9.0;
 
 	constexpr double ShoulderHeightCm = 55.0;
 	constexpr double ShoulderSideCm = 23.0;
@@ -60,9 +65,10 @@ USLPlaceholderBody::USLPlaceholderBody()
 	CylinderMesh = Cylinder.Object;
 }
 
-void USLPlaceholderBody::Show(USLFootIKComponent& InFootIK)
+void USLPlaceholderBody::Show(USLFootIKComponent& InFootIK, USLMotionComponent& InMotion)
 {
 	FootIK = &InFootIK;
+	Motion = &InMotion;
 	SetComponentTickEnabled(true);
 	if (!Parts.IsEmpty())
 	{
@@ -102,35 +108,45 @@ void USLPlaceholderBody::TickComponent(float DeltaTime, ELevelTick TickType, FAc
 	{
 		// Die ganze Haltung ist vorgegeben, z. B. am Steuer. Danach beginnen die Schritte neu.
 		bStarted = false;
+		Player.Reset();
 		return;
 	}
 	SL_TIMING_SCOPE(SLCharacter, PlaceholderBody, Animation);
-	UpdateSteps(*Character, DeltaTime);
-	FootIK->UpdateFeet(DeltaTime, Steps.GetFoot(0).Location, Steps.GetFoot(1).Location);
+	const bool bWasPlaying = bPlays;
+	bPlays = Motion->IsReady();
+	FSLFootContact Contacts[FSLStepCycle::FootCount];
+	if (bPlays)
+	{
+		if (!bWasPlaying)
+		{
+			Player.Reset();
+		}
+		FSLMotionInput Input;
+		Motion->MakeInput(DeltaTime, 1.0, Input);
+		const FSLMotionResult& Result = Player.Advance(Input);
+		FootIK->UpdateFeet(DeltaTime, Result.Feet[0].SoleCm, Result.Feet[1].SoleCm);
+		for (int32 Index = 0; Index < FSLStepCycle::FootCount; ++Index)
+		{
+			Contacts[Index] = Result.GetContact(Index, Input);
+		}
+		bStarted = false;
+	}
+	else
+	{
+		UpdateSteps(*Character, DeltaTime);
+		FootIK->UpdateFeet(DeltaTime, Steps.GetFoot(0).Location, Steps.GetFoot(1).Location);
+		for (int32 Index = 0; Index < FSLStepCycle::FootCount; ++Index)
+		{
+			const FSLFootStep& Step = Steps.GetFoot(Index);
+			Contacts[Index] = { Step.Location, Step.YawDeg, Step.bPlanted };
+		}
+	}
 	Draw();
-	LeavePrints(*Character);
-}
-
-void USLPlaceholderBody::LeavePrints(const ACharacter& Character)
-{
-	const auto* const Movement = Cast<USLCharacterMovement>(Character.GetCharacterMovement());
 	for (int32 Index = 0; Index < FSLStepCycle::FootCount; ++Index)
 	{
-		const bool bPlanted = Steps.GetFoot(Index).bPlanted;
-		if (bPlanted && !bWasPlanted[Index] && Movement != nullptr)
-		{
-			constexpr float SoleCm = 30.0f;
-			FSLFootprint Print;
-			Print.Place = Soles[Index];
-			Print.Forward = FRotator(0.0, Steps.GetFoot(Index).YawDeg, 0.0).Vector();
-			Print.LengthCm = SoleCm;
-			Print.SinkCm = Movement->GetSinkCm();
-			Print.bLeft = Index == 0;
-			Print.Owner = GetOwner();
-			USLServices::Find<ISLGroundTracks>(this)->AddFootprint(Print, Movement->GetSurface());
-		}
-		bWasPlanted[Index] = bPlanted;
+		Contacts[Index].Location.Z = Soles[Index].Z;
 	}
+	FootIK->LeavePrints(Contacts);
 }
 
 void USLPlaceholderBody::SetPose(const FSLBodyPose& NewPose)
@@ -174,11 +190,13 @@ void USLPlaceholderBody::Draw()
 	{
 		return;
 	}
-	FBody Body = GetWalkingBody(*Character);
+	FBody Body = bPlays ? GetPlayedBody(*Character) : GetWalkingBody(*Character);
 	if (bPosed)
 	{
 		ApplyPose(Body);
 		LeanToHands(Body);
+		// Der Kopf macht das Vorbeugen nicht mit. Beim Abrollen ist er dadurch eingezogen.
+		Body.HeadRotation = FQuat::Slerp(Body.HeadRotation, Body.Chest.Inverse() * Body.Pelvis, Pose.Hips01);
 	}
 	HipsLocation = Body.Hips;
 	DrawLegs(Body);
@@ -189,24 +207,99 @@ USLPlaceholderBody::FBody USLPlaceholderBody::GetWalkingBody(const ACharacter& C
 {
 	const FSLFootPlacement& Placement = FootIK->GetPlacement();
 	const FVector Base = Character.GetCharacterMovement()->GetActorFeetLocation();
+	// 0 im Stand, 1 im Sprint
+	const double Pace01 = FMath::Clamp(Character.GetVelocity().Size2D() / SprintCmPerSec, 0.0, 1.0);
 	FBody Body;
-	Body.Pace01 = FMath::Clamp(Character.GetVelocity().Size2D() / SprintCmPerSec, 0.0, 1.0);
 	Body.Pelvis = FQuat(FVector::UpVector, FMath::DegreesToRadians(Character.GetActorRotation().Yaw));
-	Body.Chest = Body.Pelvis * FRotator(-SprintLeanDeg * Body.Pace01, 0.0, 0.0).Quaternion();
-	Body.Hips = Base + FVector(0.0, 0.0, HipHeightCm - SprintDropCm * Body.Pace01 + Placement.PelvisCm);
+	Body.Chest = Body.Pelvis * FRotator(-SprintLeanDeg * Pace01, 0.0, 0.0).Quaternion();
+	Body.Hips = Base + FVector(0.0, 0.0, HipHeightCm - SprintDropCm * Pace01 + Placement.PelvisCm);
 	for (int32 Index = 0; Index < FSLStepCycle::FootCount; ++Index)
 	{
 		const FSLFootStep& Step = Steps.GetFoot(Index);
 		Body.Soles[Index] = FVector(Step.Location.X, Step.Location.Y, Base.Z + Placement.GroundCm[Index] + Step.LiftCm);
 		Body.SoleNormals[Index] = Placement.Normal[Index];
-		Body.Toes[Index] = FRotator(0.0, Step.YawDeg, 0.0).Vector();
+		Body.Toes[Index] = Body.Knees[Index] = FRotator(0.0, Step.YawDeg, 0.0).Vector();
+	}
+	LowerHips(Body);
 
-		// Die Hüfte sinkt, bis beide Beine reichen.
-		const FVector Hip = Body.Hips + Body.Pelvis.RotateVector(FVector(0.0, Index == 0 ? -HipSideCm : HipSideCm, 0.0));
-		const FVector Ankle = Body.Soles[Index] + Body.SoleNormals[Index] * AnkleHeightCm;
-		Body.Hips.Z = FMath::Min(Body.Hips.Z, FSLLegMath::GetMaxHipHeightCm(Hip, Ankle, ThighCm, ShinCm));
+	// Die Arme schwingen gegen die Beine. Je schneller, desto weiter und mit stärker gebeugtem Ellenbogen.
+	Body.Head = FVector(2.0, 0.0, HeadHeightCm);
+	Body.HeadRotation = Body.Chest.Inverse() * Body.Pelvis;
+	const double SwingDeg = FMath::Lerp(4.0, 50.0, Pace01);
+	const double ElbowDeg = FMath::Lerp(12.0, 85.0, Pace01);
+	for (int32 Index = 0; Index < FSLBodyPose::SideCount; ++Index)
+	{
+		const double Side = Index == 0 ? -1.0 : 1.0;
+		const double ArmDeg = Side * SwingDeg * FMath::Cos(UE_DOUBLE_TWO_PI * Steps.GetPhase01());
+		const auto GetDirection = [](double AngleDeg)
+		{
+			// 0 Grad hängt nach unten, positive Winkel zeigen nach vorn.
+			const double Angle = FMath::DegreesToRadians(AngleDeg);
+			return FVector(FMath::Sin(Angle), 0.0, -FMath::Cos(Angle));
+		};
+		Body.Shoulders[Index] = FVector(0.0, Side * ShoulderSideCm, ShoulderHeightCm);
+		Body.Elbows[Index] = Body.Shoulders[Index] + GetDirection(ArmDeg) * UpperArmCm;
+		Body.Palms[Index] = Body.Elbows[Index] + GetDirection(ArmDeg + ElbowDeg) * LowerArmCm;
 	}
 	return Body;
+}
+
+USLPlaceholderBody::FBody USLPlaceholderBody::GetPlayedBody(const ACharacter& Character) const
+{
+	using EJoint = ESLMotionJoint;
+	const FSLFootPlacement& Placement = FootIK->GetPlacement();
+	const FSLMotionResult& Result = Player.GetResult();
+	const FTransform ToWorld(FQuat(FVector::UpVector, FMath::DegreesToRadians(Character.GetActorRotation().Yaw)), Character.GetCharacterMovement()->GetActorFeetLocation());
+	const auto GetJoint = [&Result, &ToWorld](int32 Joint) { return ToWorld.TransformPosition(Result.Body.Location[Joint]); };
+	const auto GetRotation = [&Result, &ToWorld](EJoint Joint) { return ToWorld.GetRotation() * Result.Body.Rotation[static_cast<int32>(Joint)]; };
+
+	FBody Body;
+	const FVector OldHips = (GetJoint(static_cast<int32>(EJoint::ThighL)) + GetJoint(static_cast<int32>(EJoint::ThighR))) / 2.0;
+	Body.Hips = OldHips + FVector(0.0, 0.0, Placement.PelvisCm);
+	Body.Pelvis = GetRotation(EJoint::Pelvis);
+	Body.Chest = FRotationMatrix::MakeFromZX(GetJoint(static_cast<int32>(EJoint::Neck)) - OldHips, GetRotation(EJoint::Spine3).GetForwardVector()).ToQuat();
+	const auto ToChest = [&Body, &OldHips](const FVector& Location) { return Body.Chest.UnrotateVector(Location - OldHips); };
+
+	Body.HeadRotation = Body.Chest.Inverse() * GetRotation(EJoint::Head);
+	Body.Head = ToChest(GetJoint(static_cast<int32>(EJoint::Head))) + Body.HeadRotation.RotateVector(FVector(2.0, 0.0, HeadCenterCm));
+	for (int32 Index = 0; Index < FSLStepCycle::FootCount; ++Index)
+	{
+		const FSLMotionResult::FFoot& Foot = Result.Feet[Index];
+		const FVector& Normal = Placement.Normal[Index];
+		const FQuat Rotation = FQuat::FindBetweenNormals(FVector::UpVector, Normal) * ToWorld.GetRotation() * Foot.Rotation;
+		Body.SoleNormals[Index] = Rotation.GetUpVector();
+		Body.Toes[Index] = Rotation.GetForwardVector();
+
+		// Am Hang kippt der Fuß um den Ballen, nur der steht sicher auf dem Boden.
+		const FVector Contact = ToWorld.TransformPosition(Foot.BallCm) + FVector(0.0, 0.0, Placement.GroundCm[Index] - FSLMotionSkeleton::BallCm);
+		Body.Soles[Index] = Contact + Normal * FSLMotionSkeleton::BallCm - Body.Toes[Index] * BallForwardCm - Body.SoleNormals[Index] * FSLMotionSkeleton::BallCm;
+
+		// Bei gestrecktem Bein zeigt das Knie nach vorn.
+		const FVector Hip = GetJoint(FSLMotionSkeleton::GetSide(EJoint::ThighL, Index));
+		const FVector Knee = GetJoint(FSLMotionSkeleton::GetSide(EJoint::CalfL, Index));
+		const FVector Ankle = GetJoint(FSLMotionSkeleton::GetSide(EJoint::FootL, Index));
+		Body.Knees[Index] = Knee - (Hip + Ankle) / 2.0 + Body.Pelvis.GetForwardVector();
+	}
+	LowerHips(Body);
+	for (int32 Index = 0; Index < FSLBodyPose::SideCount; ++Index)
+	{
+		const FVector Wrist = GetJoint(FSLMotionSkeleton::GetSide(EJoint::HandL, Index));
+		const FVector Elbow = GetJoint(FSLMotionSkeleton::GetSide(EJoint::LowerArmL, Index));
+		Body.Shoulders[Index] = ToChest(GetJoint(FSLMotionSkeleton::GetSide(EJoint::UpperArmL, Index)));
+		Body.Elbows[Index] = ToChest(Elbow);
+		Body.Palms[Index] = ToChest(Elbow + (Wrist - Elbow).GetSafeNormal() * LowerArmCm);
+	}
+	return Body;
+}
+
+void USLPlaceholderBody::LowerHips(FBody& Body)
+{
+	for (int32 Index = 0; Index < FSLStepCycle::FootCount; ++Index)
+	{
+		const FVector Hip = Body.Hips + Body.Pelvis.RotateVector(FVector(0.0, Index == 0 ? -HipSideCm : HipSideCm, 0.0));
+		const FVector Ankle = Body.Soles[Index] + Body.SoleNormals[Index] * AnkleHeightCm;
+		Body.Hips.Z -= FMath::Max(0.0, Hip.Z - FSLLegMath::GetMaxHipHeightCm(Hip, Ankle, ThighCm, ShinCm));
+	}
 }
 
 void USLPlaceholderBody::ApplyPose(FBody& Body) const
@@ -214,6 +307,17 @@ void USLPlaceholderBody::ApplyPose(FBody& Body) const
 	Body.Hips = FMath::Lerp(Body.Hips, Pose.Hips, Pose.Hips01);
 	Body.Pelvis = FQuat::Slerp(Body.Pelvis, Pose.HipsRotation, Pose.Hips01);
 	Body.Chest = FQuat::Slerp(Body.Chest, Pose.HipsRotation * FRotator(-Pose.LeanDeg, 0.0, 0.0).Quaternion(), Pose.Hips01);
+
+	// Von der Laufhaltung zur Grundhaltung, sonst fehlen den Armen am Ziel ein paar Zentimeter.
+	Body.Head = FMath::Lerp(Body.Head, FVector(2.0, 0.0, HeadHeightCm), Pose.Hips01);
+	for (int32 Index = 0; Index < FSLBodyPose::SideCount; ++Index)
+	{
+		const FVector Shoulder(0.0, Index == 0 ? -ShoulderSideCm : ShoulderSideCm, ShoulderHeightCm);
+		Body.Shoulders[Index] = FMath::Lerp(Body.Shoulders[Index], Shoulder, Pose.Hips01);
+		Body.Elbows[Index] = FMath::Lerp(Body.Elbows[Index], Shoulder - FVector(0.0, 0.0, UpperArmCm), Pose.Hips01);
+		Body.Palms[Index] = FMath::Lerp(Body.Palms[Index], Shoulder - FVector(0.0, 0.0, UpperArmCm + LowerArmCm), Pose.Hips01);
+	}
+
 	const FVector Up = Pose.HipsRotation.GetUpVector();
 	const FVector Forward = Pose.HipsRotation.GetForwardVector();
 	for (int32 Index = 0; Index < FSLStepCycle::FootCount; ++Index)
@@ -221,6 +325,7 @@ void USLPlaceholderBody::ApplyPose(FBody& Body) const
 		Body.Soles[Index] = FMath::Lerp(Body.Soles[Index], Pose.Feet[Index], Pose.Feet01);
 		Body.SoleNormals[Index] = FMath::Lerp(Body.SoleNormals[Index], Up, Pose.Feet01).GetSafeNormal(UE_SMALL_NUMBER, Up);
 		Body.Toes[Index] = FMath::Lerp(Body.Toes[Index], Forward, Pose.Feet01).GetSafeNormal(UE_SMALL_NUMBER, Forward);
+		Body.Knees[Index] = FMath::Lerp(Body.Knees[Index], Forward, Pose.Feet01).GetSafeNormal(UE_SMALL_NUMBER, Forward);
 	}
 }
 
@@ -231,7 +336,7 @@ void USLPlaceholderBody::LeanToHands(FBody& Body) const
 	for (int32 Index = 0; Index < FSLBodyPose::SideCount; ++Index)
 	{
 		const FVector& Target = Pose.Hands[Index];
-		const FVector LocalShoulder(0.0, Index == 0 ? -ShoulderSideCm : ShoulderSideCm, ShoulderHeightCm);
+		const FVector& LocalShoulder = Body.Shoulders[Index];
 		const auto GetDistanceCm = [&Body, &Target, &LocalShoulder](const FQuat& Chest)
 		{
 			return FVector::Dist(Body.Hips + Chest.RotateVector(LocalShoulder), Target);
@@ -261,13 +366,16 @@ void USLPlaceholderBody::DrawLegs(const FBody& Body)
 		const FVector Hip = Body.Hips + Body.Pelvis.RotateVector(FVector(0.0, Index == 0 ? -HipSideCm : HipSideCm, 0.0));
 		const FVector& Normal = Body.SoleNormals[Index];
 		const FVector& Toes = Body.Toes[Index];
-		const FSLLegMath::FPose Leg = FSLLegMath::Solve(Hip, Body.Soles[Index] + Normal * AnkleHeightCm, Toes, ThighCm, ShinCm);
-		Soles[Index] = Leg.Ankle - Normal * AnkleHeightCm;
+		const FSLLegMath::FPose Leg = FSLLegMath::Solve(Hip, Body.Soles[Index] + Normal * AnkleHeightCm, Body.Knees[Index], ThighCm, ShinCm);
+		const FVector Sole = Leg.Ankle - Normal * AnkleHeightCm;
+		// Mit Aufnahmen steht der Fuß auf dem Ballen, auch wenn die Ferse abhebt.
+		const FVector Ball = Sole + Toes * BallForwardCm + Normal * FSLMotionSkeleton::BallCm;
+		Soles[Index] = bPlays ? Ball - FootIK->GetPlacement().Normal[Index] * FSLMotionSkeleton::BallCm : Sole;
 
 		SetLimb(Thigh + Index, Hip, Leg.Knee, 15.0);
 		SetLimb(Shin + Index, Leg.Knee, Leg.Ankle, 11.0);
 		const FQuat ShoeRotation = FRotationMatrix::MakeFromZX(Normal, Toes).ToQuat();
-		SetBlock(Shoe + Index, Soles[Index] + ShoeRotation.RotateVector(FVector(5.0, 0.0, 4.0)), ShoeRotation, FVector(27.0, 10.0, 8.0));
+		SetBlock(Shoe + Index, Sole + ShoeRotation.RotateVector(FVector(5.0, 0.0, 4.0)), ShoeRotation, FVector(27.0, 10.0, 8.0));
 	}
 }
 
@@ -279,24 +387,13 @@ void USLPlaceholderBody::DrawUpperBody(const FBody& Body)
 	};
 	SetBlock(Pelvis, FromHips(0.0, 0.0, 3.0), Body.Chest, FVector(21.0, 34.0, 18.0));
 	SetBlock(Torso, FromHips(0.0, 0.0, 36.0), Body.Chest, FVector(22.0, 40.0, 48.0));
-	SetBlock(Head, FromHips(2.0, 0.0, 76.0), Body.Pelvis, FVector(21.0, 18.0, 25.0));
-
-	// Die Arme schwingen gegen die Beine. Je schneller, desto weiter und mit stärker gebeugtem Ellenbogen.
-	const double SwingDeg = FMath::Lerp(4.0, 50.0, Body.Pace01);
-	const double ElbowDeg = FMath::Lerp(12.0, 85.0, Body.Pace01);
+	SetBlock(Head, Body.Hips + Body.Chest.RotateVector(Body.Head), Body.Chest * Body.HeadRotation, FVector(21.0, 18.0, 25.0));
 	for (int32 Index = 0; Index < FSLBodyPose::SideCount; ++Index)
 	{
 		const double Side = Index == 0 ? -1.0 : 1.0;
-		const double ArmDeg = Side * SwingDeg * FMath::Cos(UE_DOUBLE_TWO_PI * Steps.GetPhase01());
-		const auto GetDirection = [&Body](double AngleDeg)
-		{
-			// 0 Grad hängt nach unten, positive Winkel zeigen nach vorn.
-			const double Angle = FMath::DegreesToRadians(AngleDeg);
-			return Body.Chest.RotateVector(FVector(FMath::Sin(Angle), 0.0, -FMath::Cos(Angle)));
-		};
-		const FVector Shoulder = FromHips(0.0, Side * ShoulderSideCm, ShoulderHeightCm);
-		FVector Elbow = Shoulder + GetDirection(ArmDeg) * UpperArmCm;
-		Hands[Index] = Elbow + GetDirection(ArmDeg + ElbowDeg) * LowerArmCm;
+		const FVector Shoulder = Body.Hips + Body.Chest.RotateVector(Body.Shoulders[Index]);
+		FVector Elbow = Body.Hips + Body.Chest.RotateVector(Body.Elbows[Index]);
+		Hands[Index] = Body.Hips + Body.Chest.RotateVector(Body.Palms[Index]);
 		if (bPosed && Pose.Hands01[Index] > 0.0)
 		{
 			// Ein Arm ist gebaut wie ein Bein. Der Ellenbogen zeigt nach unten und etwas nach außen.

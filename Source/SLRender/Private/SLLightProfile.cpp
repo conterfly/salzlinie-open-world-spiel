@@ -1,6 +1,6 @@
 #include "SLLightProfile.h"
 
-#include "Algo/UpperBound.h"
+#include "Algo/BinarySearch.h"
 
 namespace
 {

@@ -7,6 +7,7 @@
 #include "Save/SLSaveSubsystem.h"
 #include "SLCharacterCsv.h"
 #include "SLLog.h"
+#include "SLMotionComponent.h"
 #include "SLMovementSettings.h"
 #include "SLServices.h"
 
@@ -56,7 +57,8 @@ float USLCharacterMovement::GetMaxSpeed() const
 {
 	if (IsMovingOnGround() || IsFalling())
 	{
-		return static_cast<float>(Settings->GetSpeedCmPerSec(Gait)) * SurfaceFactor * ThicketFactor;
+		const float StyleFactor = Motion != nullptr ? Motion->GetSpeedFactor(Gait) : 1.0f;
+		return static_cast<float>(Settings->GetSpeedCmPerSec(Gait)) * StyleFactor * SurfaceFactor * ThicketFactor;
 	}
 	return Super::GetMaxSpeed();
 }

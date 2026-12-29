@@ -33,8 +33,10 @@
 #include "SLGraphicsAssets.h"
 #include "SLLightAssets.h"
 #include "SLLightDef.h"
+#include "SLLocomotionStyleDef.h"
 #include "SLLog.h"
 #include "SLMaterialAssets.h"
+#include "SLMotionAssets.h"
 #include "SLNightLightAssets.h"
 #include "SLPartitionAssets.h"
 #include "SLPerfRouteTable.h"
@@ -72,7 +74,7 @@ int32 USLCreateAssetsCommandlet::Main(const FString& Params)
 	const bool bBuilt = CreateClockSettings() && CreateSaveSettings() && CreateEventPolicy() && CreateTeleports() && CreatePerfAssets() && CreateInput() && CreateDefinitions()
 		&& CreateTerrain() && CreateMaterials() && CreateBuildings() && CreateRoads() && CreateVegetation() && CreateSky() && CreateWeather() && CreateLight() && CreateWetness()
 		&& CreateNightLight() && CreateFx() && CreateGraphics()
-		&& CreateCamera() && CreateCharacter() && CreateVehicle() && CreateSeats() && CreatePartition();
+		&& CreateCamera() && CreateCharacter() && CreateMotion() && CreateVehicle() && CreateSeats() && CreatePartition();
 	if (!bBuilt || !SaveCreated())
 	{
 		UE_LOG(LogSLEditor, Error, TEXT("Assets nicht vollstaendig angelegt"));
@@ -314,6 +316,14 @@ bool USLCreateAssetsCommandlet::CreateCharacter()
 	return FSLCharacterAssets::Build(
 		[this, &Folder](UClass* Class, const FString& Name, bool& bOutFill) { return FindOrCreate(Folder, Class, Name, bOutFill); },
 		[this, &Folder](UClass* ParentClass, const FString& Name) { return FindOrCreateBlueprint(Folder, ParentClass, Name); });
+}
+
+bool USLCreateAssetsCommandlet::CreateMotion()
+{
+	// Erst die Gangarten aus der CSV-Datei, die Datenbanken fragen sie nach dem Spiegeln.
+	const FString Folder = FSLMotionAssets::GetFolder();
+	return ImportDefinitions(TEXT("SourceData/034_Motion-Matching"), *USLLocomotionStyleDef::StaticClass(), Folder)
+		&& FSLMotionAssets::Build([this, &Folder](UClass* Class, const FString& Name, bool& bOutFill) { return FindOrCreate(Folder, Class, Name, bOutFill); });
 }
 
 bool USLCreateAssetsCommandlet::CreateVehicle()

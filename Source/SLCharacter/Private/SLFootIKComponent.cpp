@@ -8,9 +8,12 @@
 #include "GameFramework/Character.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "HAL/IConsoleManager.h"
+#include "Interfaces/SLGroundTracks.h"
 #include "Perf/SLTimingScope.h"
 #include "SLCharacterCsv.h"
+#include "SLCharacterMovement.h"
 #include "SLMovementSettings.h"
+#include "SLServices.h"
 
 namespace
 {
@@ -128,6 +131,29 @@ const FSLFootPlacement& USLFootIKComponent::UpdateFeet(double DeltaTime, const F
 	Placement.PelvisCm = FMath::Clamp(SmoothCm - Base.Z, -static_cast<double>(Settings->PelvisDropCm), static_cast<double>(Settings->StepHeightCm));
 	bWasOnGround = bOnGround;
 	return Placement;
+}
+
+void USLFootIKComponent::LeavePrints(const FSLFootContact (&Contacts)[FSLFootPlacement::FootCount])
+{
+	const ACharacter* const Character = Cast<ACharacter>(GetOwner());
+	const USLCharacterMovement* const Movement = Character != nullptr ? Cast<USLCharacterMovement>(Character->GetCharacterMovement()) : nullptr;
+	for (int32 Index = 0; Index < FSLFootPlacement::FootCount; ++Index)
+	{
+		const FSLFootContact& Contact = Contacts[Index];
+		if (Contact.bPlanted && !bWasPlanted[Index] && Movement != nullptr)
+		{
+			constexpr float SoleCm = 30.0f;
+			FSLFootprint Print;
+			Print.Place = Contact.Location;
+			Print.Forward = FRotator(0.0, Contact.YawDeg, 0.0).Vector();
+			Print.LengthCm = SoleCm;
+			Print.SinkCm = Movement->GetSinkCm();
+			Print.bLeft = Index == 0;
+			Print.Owner = GetOwner();
+			USLServices::Find<ISLGroundTracks>(this)->AddFootprint(Print, Movement->GetSurface());
+		}
+		bWasPlanted[Index] = Contact.bPlanted;
+	}
 }
 
 double USLFootIKComponent::UpdateFoot(const ACharacter& Character, FFoot& Foot, const FVector& Location, const FVector& BodyStep, double DeltaTime)

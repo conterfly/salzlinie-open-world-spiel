@@ -1,0 +1,8 @@
+﻿Id;DisplayName;ClipStyle;bMirror;ArmsClip;WalkSpeedFactor;JogSpeedFactor;SprintSpeedFactor
+MotionStyle.Neutral;Neutral;Neutral;true;;1;1;1
+MotionStyle.Hurried;Eilig;Hurried;true;;1,15;0,95;1
+MotionStyle.Tired;Müde;Tired;true;;0,8;0,75;0,77
+MotionStyle.Injured;Verletzt;Injured;false;;0,7;0,4;0,28
+MotionStyle.Drunk;Betrunken;Drunk;true;;0,8;0,5;0,34
+MotionStyle.Armed;Bewaffnet;Armed;false;CMU_77_10;0,95;0,9;0,85
+MotionStyle.Careful;Vorsichtig;Careful;true;;0,6;0,45;0,3

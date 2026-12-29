@@ -122,6 +122,7 @@ bool FSLLocomotionAnimProxy::Evaluate_WithRoot(FPoseContext& Output, FAnimNode_B
 	// Verknüpfte Ebenen rufen das ebenfalls auf. Die Füße zählen nur einmal, am Ende des Ganzen.
 	if (bHasFeet && InRootNode == GetRootNode())
 	{
+		WritePose(Output.Pose);
 		// Im Auto gibt es unter den Füßen keinen Boden, den man suchen könnte.
 		if (!bPosed || BodyPose.Feet01 < 1.0)
 		{

@@ -12,6 +12,8 @@ Widerspricht er dieser Datei, gilt diese Datei. Stand: 29.12.2026
 - Fertige Modelle kommen nur in bester Qualität ins Spiel. Low Poly, Comic-Stil und Ähnliches sind ausgeschlossen, siehe `Docs/FAB_LISTE.md`.
 - Gebaut wird zuerst das Strandviertel von Los Angeles mit voller Tiefe, danach der Rest der Stadt. San Francisco und Las Vegas folgen erst, wenn das steht.
   Das ist ein Vorschlag, dem noch niemand widersprochen hat.
+- Menschen kommen von MetaHuman, Autos aus fertigen Paketen von Epic und Fab. Dafür entstehen keine eigenen Modelle im Code. Die Menschen entstehen am PC im MetaHuman Creator, sobald das Projekt dort läuft.
+  Der Code liefert alles, was sie zum Leben bringt, und nimmt ein Modell über eine Zuordnungstabelle auf.
 - Straßen sollen besonders echt aussehen: Asphalt mit Rissen, Flicken und Spuren, dazu Sonne, Nässe und Hitze.
 
 ## Regionen (Vorschlag)

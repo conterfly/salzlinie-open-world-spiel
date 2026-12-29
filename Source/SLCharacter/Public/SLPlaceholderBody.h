@@ -1,16 +1,19 @@
-// Gliederpuppe aus einfachen Formen, solange die Figur kein Skelett hat. Sie läuft und sitzt ohne Animationsdaten.
+// Gliederpuppe aus einfachen Formen, solange die Figur kein Skelett hat. Sie läuft nach den Aufnahmen aus Modul 034,
+// bis die geladen sind mit gerechneten Schritten aus FSLStepCycle.
 
 #pragma once
 
 #include "Components/SceneComponent.h"
 #include "CoreMinimal.h"
 #include "SLBodyPose.h"
+#include "SLMotionPlayer.h"
 #include "SLStepCycle.h"
 
 #include "SLPlaceholderBody.generated.h"
 
 class ACharacter;
 class USLFootIKComponent;
+class USLMotionComponent;
 class UStaticMesh;
 class UStaticMeshComponent;
 
@@ -23,19 +26,22 @@ public:
 	USLPlaceholderBody();
 
 	/** Legt die Körperteile an und beginnt zu laufen. */
-	void Show(USLFootIKComponent& InFootIK);
+	void Show(USLFootIKComponent& InFootIK, USLMotionComponent& InMotion);
 
 	bool IsShown() const { return FootIK != nullptr; }
 
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 
-	/** Mitte der Sohle in der Welt, so wie sie gerade gezeichnet wird. Fuß 0 ist links. */
+	/** Punkt der Sohle in der Welt, auf dem der Fuß steht. Mit Aufnahmen ist das der Ballen. Fuß 0 ist links. */
 	const FVector& GetSoleLocation(int32 Foot) const { return Soles[Foot]; }
 
 	/** true, solange der Fuß Gewicht trägt. */
-	bool IsPlanted(int32 Foot) const { return Steps.GetFoot(Foot).bPlanted; }
+	bool IsPlanted(int32 Foot) const { return bPlays ? Player.GetResult().Feet[Foot].bPlanted : Steps.GetFoot(Foot).bPlanted; }
 
 	const FSLStepCycle& GetSteps() const { return Steps; }
+
+	/** Abgespielte Aufnahme. nullptr, solange die Puppe mit GetSteps() läuft. */
+	const FSLMotionPlayer* GetPlayer() const { return bPlays ? &Player : nullptr; }
 
 	/** Zeichnet die Puppe sofort in dieser Haltung, siehe ISLPosable. */
 	void SetPose(const FSLBodyPose& NewPose);
@@ -79,22 +85,32 @@ private:
 		FVector SoleNormals[FSLStepCycle::FootCount] = { FVector::UpVector, FVector::UpVector };
 		FVector Toes[FSLStepCycle::FootCount] = { FVector::ForwardVector, FVector::ForwardVector };
 
-		/** 0 im Stand, 1 im Sprint */
-		double Pace01 = 0.0;
+		/** Dorthin zeigen die Knie. */
+		FVector Knees[FSLStepCycle::FootCount] = { FVector::ForwardVector, FVector::ForwardVector };
+
+		// Alles Weitere liegt von Hips aus im Raum von Chest und macht dessen Drehung mit.
+		FVector Head = FVector::ZeroVector;
+		FQuat HeadRotation = FQuat::Identity;
+		FVector Shoulders[FSLBodyPose::SideCount] = { FVector::ZeroVector, FVector::ZeroVector };
+		FVector Elbows[FSLBodyPose::SideCount] = { FVector::ZeroVector, FVector::ZeroVector };
+		FVector Palms[FSLBodyPose::SideCount] = { FVector::ZeroVector, FVector::ZeroVector };
 	};
 
 	UStaticMeshComponent* AddPart(UStaticMesh* Mesh);
 
 	void UpdateSteps(const ACharacter& Character, double DeltaTime);
 
-	/** Meldet jeden Fuß, der gerade aufgesetzt hat. */
-	void LeavePrints(const ACharacter& Character);
-
 	/** Setzt alle Teile, im Gehen oder nach Pose. */
 	void Draw();
 
-	/** Hüfte, Sohlen und Oberkörper im Gehen. */
+	/** Hüfte, Sohlen und Oberkörper im Gehen, gerechnet aus Steps. */
 	FBody GetWalkingBody(const ACharacter& Character) const;
+
+	/** Dasselbe aus der Aufnahme. */
+	FBody GetPlayedBody(const ACharacter& Character) const;
+
+	/** Senkt die Hüfte, bis beide Beine reichen. */
+	static void LowerHips(FBody& Body);
 
 	/** Mischt die vorgegebene Haltung dazu. */
 	void ApplyPose(FBody& Body) const;
@@ -117,6 +133,9 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<USLFootIKComponent> FootIK;
 
+	UPROPERTY(Transient)
+	TObjectPtr<USLMotionComponent> Motion;
+
 	/** Grundformen der Engine */
 	UPROPERTY()
 	TObjectPtr<UStaticMesh> CubeMesh;
@@ -128,6 +147,10 @@ private:
 	TObjectPtr<UStaticMesh> CylinderMesh;
 
 	FSLStepCycle Steps;
+	FSLMotionPlayer Player;
+
+	/** true = Player zählt, false = Steps */
+	bool bPlays = false;
 
 	/** Nur gültig, solange bPosed gilt. */
 	FSLBodyPose Pose;
@@ -138,7 +161,4 @@ private:
 	FVector HipsLocation = FVector::ZeroVector;
 	FVector LastLocation = FVector::ZeroVector;
 	bool bStarted = false;
-
-	/** Im letzten Bild. Wer schon steht, hinterlässt keinen neuen Abdruck. */
-	bool bWasPlanted[FSLStepCycle::FootCount] = { true, true };
 };

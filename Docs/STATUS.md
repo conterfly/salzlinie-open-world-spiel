@@ -31,7 +31,7 @@ Nr | Status | Tests bestanden | GPU ms | CPU ms | VRAM MB | RAM MB | Datum
 027 | ungeprüft | 0/6 | – | – | – | – | –
 028 | ungeprüft | 0/6 | – | – | – | – | –
 030 | ungeprüft | 0/6 | – | – | – | – | –
-034 | offen | 0/6 | – | – | – | – | –
+034 | ungeprüft | 0/6 | – | – | – | – | –
 042 | offen | 0/6 | – | – | – | – | –
 051 | offen | 0/6 | – | – | – | – | –
 055 | offen | 0/6 | – | – | – | – | –
@@ -352,6 +352,14 @@ Datum | Modul | Änderung | betroffene Module
 2026-12-29 | 030 | Neue Variable `sl.Fx.Amount` (0,1 bis 2): Menge der Partikel, gesetzt von der Option Effekte | 028
 2026-12-29 | 030 | Neue Befehle `sl.Graphics.Status`, `.Preset`, `.Set`, `.Resolution`, `.Keep`, `.Benchmark` und `.Previews` | 008, 098
 2026-12-29 | 030 | SLCore hängt privat von ApplicationCore ab, SLRender von ImageCore und RHI. `Tools/Check.ps1` verlangt zusätzlich SL.Render.030.TargetFps und SL.Render.030.DynResReact | 001, 009
+2026-12-29 | 034 | USLMotionComponent an jeder ASLCharacter (`GetMotion()`): `SetStyle("Drunk")` wechselt die Gangart, `GetSpeedFactor` macht die Figur passend langsamer, `FinishLoading` wartet in Tests auf die Aufnahmen. Bis CHT_Locomotion geladen ist, läuft die Figur wie bisher | 032, 033, 035, 036, 051, 057, 069
+2026-12-29 | 034 | USLMotionMatchingAnimInstance (Kind von USLLocomotionAnimInstance) spielt die Aufnahmen auf jedem Skelett mit den Knochennamen des Epic Skeleton ab. ABP_Character braucht nur diese Elternklasse, keinen Knoten | 031, 032, 040, 051
+2026-12-29 | 034 | FSLMotionPlayer sucht, blendet und hält Füße fest, ohne UObject und im Worker Thread nutzbar. Eingabe FSLMotionInput, Ergebnis FSLMotionResult | 051, 052
+2026-12-29 | 034 | USLTrajectoryComponent hat keinen eigenen Tick. Wer den Weg braucht, ruft `Advance` einmal je Bild auf | 052, 057
+2026-12-29 | 034 | USLFootIKComponent::LeavePrints meldet Schritte an ISLGroundTracks, mit Aufnahmen nach dem Aufsetzen der echten Füße (Punkt 294) | 015, 037
+2026-12-29 | 034 | Assets in /Game/SL/Character/034_Motion-Matching: DA_MotionClips, PSS_Locomotion, PSD_Walk, PSD_Jog, PSD_Sprint, PSD_Stop, PSD_Turn, PSD_Idle, CHT_Locomotion und sieben DA_MotionStyle_*. Quelle ist SourceData/034_Motion-Matching, neue Gangarten kommen nur dort hinein | 036, 051, 069
+2026-12-29 | 034 | Neue Befehle `sl.Character.Style <Name>` und `sl.Character.Motion 0` | 008
+2026-12-29 | 034 | FSLCharacterTestRig (SLTests) ist der gemeinsame Messstand für Figurentests, bisher lag er in SLCharacterTests.cpp | 032, 033, 035, 036
 
 ## Handarbeit offen
 Modul | Schritt | Stand
@@ -423,9 +431,9 @@ M1 | Wenn dieser Lauf grün ist: `Pruefen.bat -Measure` in einem Terminal starte
 031 | `sl.Character.Debug 1` zeigt den Boden unter jedem Fuß, `sl.Character.Status` schreibt Tempo und Untergrund ins Protokoll | offen
 031 | Tools/Test.ps1 -Filter SL.Character.031 ausführen, Protokoll schicken | offen
 031 | MetaHuman Creator: Figur Mara selbst gestalten, ohne reales Vorbild. Export Quality High, nach /Game/SL/Character/031_Laufen | offen, geht auch später, bis dahin läuft die Gliederpuppe
-031 | Lauf-Animationen aus Game Animation Sample (Fab) laden und auf das MetaHuman-Skelett übertragen (Rechtsklick > Retarget Animations), Lizenz in Docs/LICENSES.csv eintragen. Vorher Punkt 16 lesen (öffentliches Repository) | offen, nach der Figur
-031 | Content/SL/Character/031_Laufen: Rechtsklick > Animation > Blend Space, Name BS_Locomotion. Waagerecht Direction von -180 bis 180, senkrecht Speed von 0 bis 650. Stand auf 0, Gehen auf 140, Joggen auf 350, Sprint auf 650 | offen, nach den Animationen
-031 | Rechtsklick > Animation > Animation Blueprint, Parent Class SLLocomotionAnimInstance, Name ABP_Character. Im AnimGraph BS_Locomotion mit Direction und Speed an Output Pose anschließen. Ein Control Rig ist nicht nötig | offen, nach BS_Locomotion
+031 | Lauf-Animationen aus Game Animation Sample (Fab) laden und auf das MetaHuman-Skelett übertragen (Rechtsklick > Retarget Animations), Lizenz in Docs/LICENSES.csv eintragen. Vorher Punkt 16 lesen (öffentliches Repository) | entfällt mit 034, die Aufnahmen kommen aus dem Projekt
+031 | Content/SL/Character/031_Laufen: Rechtsklick > Animation > Blend Space, Name BS_Locomotion. Waagerecht Direction von -180 bis 180, senkrecht Speed von 0 bis 650. Stand auf 0, Gehen auf 140, Joggen auf 350, Sprint auf 650 | entfällt mit 034, die Aufnahmen kommen aus dem Projekt
+031 | Rechtsklick > Animation > Animation Blueprint, Skelett der Figur wählen, Parent Class SLMotionMatchingAnimInstance (034), Name ABP_Character. Der AnimGraph bleibt leer | offen, nach der Figur
 031 | BP_Character_Mara öffnen, Mesh anklicken: Skeletal Mesh = Mara, Anim Class = ABP_Character, speichern. Danach verschwindet die Gliederpuppe | offen, nach ABP_Character
 031 | 5 min durch den Block laufen: kein Hängenbleiben. Auf Bordstein und Treppe stehen beide Füße auf | offen
 041 | Tools/Build.ps1, Editor schließen, dann Tools/CreateAssets.ps1. Legt DA_VehiclePhys_Limousine, DA_TireCurve_Road und BP_Vehicle_Limousine in /Game/SL/Vehicle/041_Fahrphysik an | offen
@@ -539,6 +547,10 @@ M1 | Wenn dieser Lauf grün ist: `Pruefen.bat -Measure` in einem Terminal starte
 030 | Im Fenster `sl.Graphics.Resolution 1280 720` eingeben und nichts tun: Nach 15 s ist die alte Größe wieder da. Mit `sl.Graphics.Keep` bleibt die neue | offen
 030 | Bei Regen schnell fahren und auf Schlieren hinter den Tropfen achten. Vollbild auch auf dem zweiten Monitor probieren | offen
 030 | Tools/Test.ps1 -Filter SL.Render.030 ausführen (macht auch `Pruefen.bat`), danach Tools/Test.ps1 -Filter SL.Render.030.TargetFps -Game und SL.Render.030.DynResReact -Game. Protokolle und Saved/Messwerte/030_Grafikeinstellungen mitschicken | offen
+034 | Play drücken, gehen (Stick oder langsam), joggen, sprinten, stehen bleiben und umdrehen. Auf rutschende Füße und Zucken achten, ein kurzes Video schicken | offen
+034 | `sl.Character.Style Hurried`, `Tired`, `Injured`, `Drunk`, `Armed`, `Careful` und `Neutral` eingeben und je einmal laufen. Ohne Namen stehen alle im Log | offen
+034 | Vergleich alt gegen neu: `sl.Character.Motion 0` und `1`. Für den Blindvergleich zehn Leuten je zwei Videos ohne Beschriftung zeigen | offen
+034 | Tools/Test.ps1 -Filter SL.Character.034 und -Filter SL.Character.031 ausführen (macht auch `Pruefen.bat`), Protokolle und Saved/Messwerte/034_Motion-Matching mitschicken | offen
 
 ## Offene Punkte
 Nr | [PRÜFEN] oder Fehler | Modul | Entscheidung
@@ -836,7 +848,7 @@ Nr | [PRÜFEN] oder Fehler | Modul | Entscheidung
 291 | Dächer kennt die Karte nur im Umkreis von 64 m um die Kamera, Fuß- und Reifenspuren im Umkreis von 20 m. Weiter weg gilt offener Himmel ohne Spuren | 026, 062 | Annahme, spart Speicher. Dauerhafte Beweisspuren kommen mit 062
 292 | Baumkronen halten in dieser Rechnung keinen Regen ab und werfen keinen Schatten auf den Trockenstand. Gebäude und Dächer schon | 015, 026 | Annahme. Bei Bedarf Kronen als zweite, durchlässige Schicht
 293 | Regen wäscht auch Spuren unter einem Dach langsam aus, weil alle Spuren dieselbe Uhr haben | 026, 062 | klein, erst ändern, wenn es auffällt
-294 | Bis zum echten Skelett meldet die Gliederpuppe die Schritte (USLPlaceholderBody) | 034 | 034 übernimmt das mit dem Aufsetzen der echten Füße
+294 | Bis zum echten Skelett meldet die Gliederpuppe die Schritte (USLPlaceholderBody) | 034 | Erledigt in 034: USLFootIKComponent::LeavePrints meldet die Füße aus den Aufnahmen
 295 | Schuhe tragen Matsch auf jeden Boden mit PrintShare01 = 1. Böden in Wohnungen bekommen den Wert mit 014, dort bleibt der Schmutz bis zum Putzen | 014, 062, 080 | Wunsch vom 28.12.
 296 | Staub und Tropfen auf Scheiben, Fingerabdrücke und Putzen fehlen noch | 042, 062 | Wunsch vom 28.12.
 297 | Kakteen und Agaven bremsen wie Büsche und bleiben steif, stechen aber noch nicht | 026, 035 | Schaden kommt mit der Gesundheit
@@ -878,8 +890,21 @@ Nr | [PRÜFEN] oder Fehler | Modul | Entscheidung
 333 | Standard sind 60 Bilder pro Sekunde als Grenze | 030 | Annahme, ruhigeres Bild und leiserer Rechner. 120 und ohne Grenze sind wählbar
 334 | Laptops mit zwei Grafikkarten: Das Spiel zeigt den Namen der benutzten Karte und misst bei einer anderen neu ein. Umschalten geht nur in Windows | 030, 098 | –
 335 | Tests, die über die Vorgabe hinausgehen: SL.Render.030.BenchmarkPick, MemoryFit und DynResSetup | 030 | Prüfen Trefferquote, Speicherplanung und Regelwerte
+336 | Motion Matching ist eigener Code statt der Plugins Pose Search und Chooser. Die Assets heißen wie in der Vorgabe (PSS_, PSD_, CHT_), sind aber eigene Klassen | 034 | Abweichung. Gleiche Wirkung, ohne Editor prüfbar, keine Handarbeit an Datenbanken. Der Rewind Debugger zeigt sie nicht, dafür `sl.Character.Status`
+337 | Ferne Figuren rechnen über das Tick-Intervall seltener (40 bis 80 m mit 15 Hz, darüber 5 Hz) statt über den Animation Budget Allocator | 034 | Abweichung. [PRÜFEN] mit 051, ob viele Figuren einen gemeinsamen Verteiler brauchen
+338 | Bewegungen stammen aus CMU und 100STYLE (58 min, frei nutzbar) statt aus dem Game Animation Sample. Das braucht den Editor zum Übertragen | 034 | Besseres Material (eigene Aufnahmen, Fab) lässt sich mit demselben Weg ergänzen. Die Quellen stehen in Docs/LICENSES.csv und müssen in den Abspann
+339 | Springen und Fallen haben keine eigenen Aufnahmen: In der Luft läuft die Bewegung fast stehend weiter, die Füße heben ab | 032 | Kommt mit Parkour
+340 | Verletzt, Betrunken, Müde und Bewaffnet sind langsamer als 1,4, 3,5 und 6,5 m/s, denn so schnell läuft in den Aufnahmen niemand. Die Faktoren stehen in SLLocomotionStyleDef.csv | 034 | Neutral hält die Vorgabe. Beim Sprint eines Verletzten sind es noch 1,8 m/s
+341 | Siebte Gangart Vorsichtig (Careful), dazu gehen Figuren ohne eigene Gangart im Schlamm vorsichtig | 034 | Über die Vorgabe hinaus. Abschalten: zwei Zeilen in SLMotionChoices.csv
+342 | PSD_Idle ist dazugekommen: Ruhig stehen findet eine eigene Datenbank, sonst fror die Figur im Ausfallschritt ein | 034 | –
+343 | Finger, Gesicht und Gegenstände in der Hand sind nicht in den Aufnahmen. Finger bleiben in Ruhe | 036, 040 | Kommt mit Emotes und MetaHuman
+344 | [PRÜFEN] In 5.9: FBoneContainer (GetSerialNumber, GetRefPoseTransform), FCompactPose, Ablauf NativeUpdateAnimation und NativeThreadSafeUpdateAnimation, Serialize mit eigenen Feldern in Data Assets | 034 | Abgeglichen mit öffentlichem Code bis 5.8. Der erste Build zeigt es
+345 | SLLightProfile.cpp (027) band `Algo/UpperBound.h` ein, das es in der Engine nicht gibt. Jetzt `Algo/BinarySearch.h` | 027 | Erledigt in 034
+346 | Alle Engine-Header, die der Code einbindet, gibt es im öffentlichen Stand 5.8 | alle | Erledigt in 034. 5.9 selbst zeigt erst der Build
+347 | Logik von Modul 034 lief nur mit nachgebauten Unreal-Typen, nicht mit der Engine | 034 | zählt nicht als bestandener Test
+348 | Der Blindvergleich mit zehn Testern steht aus | 034 | Handarbeit, siehe oben
 
 ## Nächster Schritt
-Module laufen ohne „weiter“ durch (Punkt 185). Geschrieben sind aus M2 004, 005, 007, 008, 010, 011, 015, 022, 023, 026, 027, 028 und 030, weiter mit 034.
+Module laufen ohne „weiter“ durch (Punkt 185). Geschrieben sind aus M2 004, 005, 007, 008, 010, 011, 015, 022, 023, 026, 027, 028, 030 und 034, weiter mit 042.
 
 Auf dem Rechner mit Unreal `Pruefen.bat` starten (baut, legt Assets und Karten an, testet) und das ZIP aus Saved/Protokolle schicken. Fehler daraus kommen zuerst.

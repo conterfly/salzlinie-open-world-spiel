@@ -17,8 +17,10 @@ class ASLPlayerController;
 class USLCharacterMovement;
 class USLFootIKComponent;
 class USLInteractionComponent;
+class USLMotionComponent;
 class USLMovementSettings;
 class USLPlaceholderBody;
+class USLTrajectoryComponent;
 struct FInputActionValue;
 
 UCLASS(Config = Game)
@@ -53,6 +55,9 @@ public:
 
 	USLCharacterMovement* GetSLMovement() const;
 	USLFootIKComponent* GetFootIK() const { return FootIK; }
+
+	/** Gangart und Aufnahmen, z. B. SetStyle(TEXT("Injured")). */
+	USLMotionComponent* GetMotion() const { return Motion; }
 	USLInteractionComponent* GetInteraction() const { return Interaction; }
 	USLPlaceholderBody* GetPlaceholderBody() const { return PlaceholderBody; }
 
@@ -86,6 +91,12 @@ private:
 
 	UPROPERTY(VisibleAnywhere, Category = "SL|Feet")
 	TObjectPtr<USLFootIKComponent> FootIK;
+
+	UPROPERTY(VisibleAnywhere, Category = "SL|Motion")
+	TObjectPtr<USLTrajectoryComponent> Trajectory;
+
+	UPROPERTY(VisibleAnywhere, Category = "SL|Motion")
+	TObjectPtr<USLMotionComponent> Motion;
 
 	UPROPERTY(VisibleAnywhere, Category = "SL|Interaction")
 	TObjectPtr<USLInteractionComponent> Interaction;

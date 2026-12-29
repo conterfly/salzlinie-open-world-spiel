@@ -10,6 +10,7 @@
 
 #include "SLCharacterMovement.generated.h"
 
+class USLMotionComponent;
 class USLMovementSettings;
 
 /** Die Figur steht auf etwas, das zu schnell fährt. Modul 038 macht daraus einen Sturz. */
@@ -25,6 +26,9 @@ public:
 
 	/** Übernimmt alle Zahlen. Vorher gelten die Standardwerte der Klasse. */
 	void ApplySettings(const USLMovementSettings& NewSettings);
+
+	/** Ihre Gangart bestimmt mit, wie schnell die Figur ist, z. B. langsamer mit verletztem Bein. */
+	void SetMotion(const USLMotionComponent* NewMotion) { Motion = NewMotion; }
 
 	void SetGait(ESLGait NewGait) { Gait = NewGait; }
 	ESLGait GetGait() const { return Gait; }
@@ -61,6 +65,9 @@ private:
 
 	UPROPERTY(Transient)
 	TObjectPtr<const USLMovementSettings> Settings;
+
+	UPROPERTY(Transient)
+	TObjectPtr<const USLMotionComponent> Motion;
 
 	ESLGait Gait = ESLGait::Jog;
 	FSLSurfaceState Surface;

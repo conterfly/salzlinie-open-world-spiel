@@ -1,0 +1,16 @@
+﻿State;Style;Surface;Labels;ClipStyle
+Sprint;Hurried;;Sprint;Neutral
+Jog;Tired;;Jog|Sprint;Neutral
+RunTurn;Tired;;Jog|Turn|Sprint;Neutral
+Walk;Neutral;SL.Surface.Mud;Walk;Careful
+Turn;Neutral;SL.Surface.Mud;Walk|Turn|Stop;Careful
+Stand;;;Idle;
+Stand;;;Stop;
+Stop;;;Stop;
+Walk;;;Walk;
+Jog;;;Jog;
+Sprint;;;Sprint;
+Turn;;;Turn|Stop|Walk;
+RunTurn;;;Turn|Jog|Sprint;
+Jog;;;Jog;Neutral
+Sprint;;;Sprint;Neutral

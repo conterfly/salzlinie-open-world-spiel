@@ -24,6 +24,9 @@ struct FSLLocomotionAnimProxy : public FAnimInstanceProxy
 protected:
 	virtual bool Evaluate_WithRoot(FPoseContext& Output, FAnimNode_Base* InRootNode) override;
 
+	/** Haltung nach dem AnimGraph, vor der Fuß-IK. */
+	virtual void WritePose(FCompactPose& OutPose) {}
+
 private:
 	void ApplyFootIK(FCompactPose& OutPose) const;
 	void ApplyBodyPose(FCompactPose& OutPose) const;

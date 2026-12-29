@@ -1,163 +1,30 @@
 // Tests für Modul 031 (Laufen). Start über Tools/Test.ps1 -Filter SL.Character.031
-// Gemessen wird die Figur aus dem Code, gesteuert über Enhanced Input. Der Körper ist die Gliederpuppe.
+// Gemessen wird die Figur aus dem Code, gesteuert über Enhanced Input. Der Körper ist die Gliederpuppe, mit CHT_Locomotion nach Aufnahmen bewegt.
 
 #include "CoreMinimal.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "CollisionQueryParams.h"
-#include "Components/BoxComponent.h"
-#include "Engine/CollisionProfile.h"
 #include "Engine/HitResult.h"
 #include "Engine/World.h"
-#include "Input/SLInputTags.h"
-#include "InputCoreTypes.h"
 #include "Misc/AutomationTest.h"
-#include "Misc/PackageName.h"
-#include "PhysicalMaterials/PhysicalMaterial.h"
 #include "SLCharacter.h"
 #include "SLCharacterMovement.h"
-#include "SLMovementSettings.h"
+#include "SLCharacterTestRig.h"
 #include "SLPlaceholderBody.h"
-#include "SLPlayerController.h"
-#include "SLSurfaceSubsystem.h"
-#include "SLTestPlayer.h"
 
 namespace SLCharacterTests
 {
-	/** So lang ist ein Frame von FSLTestPlayer. */
-	constexpr float FrameSec = 0.01f;
+	/** So lang ist ein Frame. */
+	constexpr double FrameSec = FSLCharacterTestRig::FrameSec;
 
 	/** Erlaubte Abweichung aller Messwerte (Modul 031, Tests) */
 	constexpr double Tolerance01 = 0.05;
 
-	constexpr double BoxHalfWidthCm = 500.0;
-	constexpr double BoxHalfHeightCm = 50.0;
-
 	/** Ausschlag des Sticks je Gangart */
-	constexpr double WalkStick01 = 0.4;
-	constexpr double JogStick01 = 1.0;
-
-	/** Physical Material aus Modul 009, z. B. für Sand. nullptr, wenn es fehlt. */
-	UPhysicalMaterial* LoadSurface(const TCHAR* Name)
-	{
-		const FString PackageName = FString(TEXT("/Game/SL/World/009_Terrain/PM_")) + Name;
-		return FPackageName::DoesPackageExist(PackageName) ? LoadObject<UPhysicalMaterial>(nullptr, *(PackageName + TEXT(".PM_") + Name)) : nullptr;
-	}
-
-	/** Kleine Welt mit Spieler. Erst Boden anlegen, dann Spawn. */
-	class FCharacterRig
-	{
-	public:
-		FCharacterRig()
-		{
-			// Im Spiel meldet sich die Abfrage des Untergrunds beim Start der Karte an.
-			if (USLSurfaceSubsystem* const Surfaces = GetWorld().GetSubsystem<USLSurfaceSubsystem>())
-			{
-				Surfaces->OnWorldBeginPlay(GetWorld());
-			}
-		}
-
-		/** Quader mit der Oberkante von FromX bis ToX. Verschiedene Höhen ergeben eine Rampe. */
-		void AddGround(double FromX, double FromZ, double ToX, double ToZ, const TCHAR* Surface = TEXT("Asphalt")) const
-		{
-			const FVector From(FromX, 0.0, FromZ);
-			const FVector Way = FVector(ToX, 0.0, ToZ) - From;
-			const FRotator Rotation = Way.Rotation();
-			AActor* const Actor = GetWorld().SpawnActor<AActor>();
-			UBoxComponent* const Box = NewObject<UBoxComponent>(Actor);
-			Box->SetBoxExtent(FVector(Way.Size() / 2.0, BoxHalfWidthCm, BoxHalfHeightCm));
-			Box->SetCollisionProfileName(UCollisionProfile::BlockAll_ProfileName);
-			Box->SetPhysMaterialOverride(LoadSurface(Surface));
-			Box->SetWorldLocation(From + Way / 2.0 - Rotation.RotateVector(FVector::UpVector) * BoxHalfHeightCm);
-			Box->SetWorldRotation(Rotation);
-			Actor->SetRootComponent(Box);
-			Box->RegisterComponent();
-		}
-
-		/** Stellt die Figur auf den Boden. Sie schaut nach +X. false mit Testfehler, wenn etwas fehlt. */
-		bool Spawn(FAutomationTestBase& Test, const FVector& Ground)
-		{
-			Character = GetWorld().SpawnActor<ASLCharacter>(Ground + FVector(0.0, 0.0, 95.0), FRotator::ZeroRotator);
-			if (!Test.TestNotNull(TEXT("Figur"), Character))
-			{
-				return false;
-			}
-			if (Character->GetSettings().HasAnyFlags(RF_ClassDefaultObject))
-			{
-				Test.AddError(TEXT("DA_Movement_Default fehlt. Editor schliessen und Tools/CreateAssets.ps1 ausfuehren"));
-				return false;
-			}
-			Character->DispatchBeginPlay();
-			Player.GetController()->Possess(Character);
-			Move(0.0, 0.5);
-			return Test.TestTrue(TEXT("Figur steht auf dem Boden"), GetMovement().IsMovingOnGround());
-		}
-
-		UWorld& GetWorld() const { return *Player.GetController()->GetWorld(); }
-		ASLCharacter& GetCharacter() const { return *Character; }
-		USLCharacterMovement& GetMovement() const { return *Character->GetSLMovement(); }
-		const USLPlaceholderBody& GetBody() const { return *Character->GetPlaceholderBody(); }
-
-		FVector GetFeet() const { return GetMovement().GetActorFeetLocation(); }
-		double GetSpeed() const { return GetMovement().Velocity.Size2D(); }
-
-		/** Ein Frame. Stick01 zeigt nach vorn, negativ nach hinten. Die Welt tickt nicht von selbst. */
-		void MoveFrame(double Stick01)
-		{
-			if (Stick01 != 0.0)
-			{
-				Player.InjectAxis(SLInputTags::Move, FVector2D(0.0, Stick01));
-			}
-			Player.Step();
-			GetWorld().TimeSeconds += FrameSec;
-			GetMovement().TickComponent(FrameSec, LEVELTICK_All, nullptr);
-			Character->GetPlaceholderBody()->TickComponent(FrameSec, LEVELTICK_All, nullptr);
-		}
-
-		void Move(double Stick01, double Seconds)
-		{
-			for (int32 Frame = FMath::RoundToInt32(Seconds / FrameSec); Frame > 0; --Frame)
-			{
-				MoveFrame(Stick01);
-			}
-		}
-
-		void SetSprint(bool bOn)
-		{
-			if (bOn)
-			{
-				Player.Press(EKeys::LeftShift);
-			}
-			else
-			{
-				Player.Release(EKeys::LeftShift);
-			}
-		}
-
-		void PressJump() { Player.Press(EKeys::SpaceBar); }
-		void ReleaseJump() { Player.Release(EKeys::SpaceBar); }
-
-		/** Mittleres Tempo auf der nächsten Strecke in cm/s. */
-		double MeasureSpeed(double Stick01, double DistanceCm)
-		{
-			constexpr int32 MaxFrames = 6000;
-			const FVector Start = GetFeet();
-			int32 Frames = 0;
-			while (FVector::Dist2D(Start, GetFeet()) < DistanceCm && Frames < MaxFrames)
-			{
-				MoveFrame(Stick01);
-				++Frames;
-			}
-			return FVector::Dist2D(Start, GetFeet()) / (Frames * FrameSec);
-		}
-
-	private:
-		FSLTestPlayer Player;
-
-		/** Gehört der Testwelt. */
-		ASLCharacter* Character = nullptr;
-	};
+	constexpr double WalkStick01 = FSLCharacterTestRig::WalkStick01;
+	constexpr double JogStick01 = FSLCharacterTestRig::JogStick01;
 
 	void TestNear(FAutomationTestBase& Test, const FString& What, double Value, double Expected)
 	{
@@ -189,7 +56,7 @@ bool FSLWalkSpeedTest::RunTest(const FString& Parameters)
 
 	for (const FCase& Case : Cases)
 	{
-		FCharacterRig Rig;
+		FSLCharacterTestRig Rig;
 		Rig.AddGround(-1000.0, 0.0, 30000.0, 0.0);
 		if (!Rig.Spawn(*this, FVector::ZeroVector))
 		{
@@ -209,7 +76,7 @@ bool FSLWalkSpeedTest::RunTest(const FString& Parameters)
 		AddInfo(FString::Printf(TEXT("%s: im Mittel %.3f m/s"), Case.Name, SumMps / RunCount));
 	}
 
-	FCharacterRig Rig;
+	FSLCharacterTestRig Rig;
 	Rig.AddGround(-1000.0, 0.0, 5000.0, 0.0);
 	if (!Rig.Spawn(*this, FVector::ZeroVector))
 	{
@@ -235,7 +102,7 @@ bool FSLStopDistanceTest::RunTest(const FString& Parameters)
 {
 	using namespace SLCharacterTests;
 
-	FCharacterRig Rig;
+	FSLCharacterTestRig Rig;
 	Rig.AddGround(-1000.0, 0.0, 5000.0, 0.0);
 	if (!Rig.Spawn(*this, FVector::ZeroVector))
 	{
@@ -268,7 +135,7 @@ bool FSLJumpHeightTest::RunTest(const FString& Parameters)
 {
 	using namespace SLCharacterTests;
 
-	FCharacterRig Rig;
+	FSLCharacterTestRig Rig;
 	Rig.AddGround(-1000.0, 0.0, 6000.0, 0.0);
 	if (!Rig.Spawn(*this, FVector::ZeroVector))
 	{
@@ -324,7 +191,7 @@ bool FSLStairClimbTest::RunTest(const FString& Parameters)
 	constexpr double StairStartX = 1000.0;
 	constexpr double StairLengthCm = StepCount * StepDepthCm;
 
-	FCharacterRig Rig;
+	FSLCharacterTestRig Rig;
 	Rig.AddGround(-1000.0, 0.0, StairStartX, 0.0);
 	for (int32 Step = 0; Step < StepCount; ++Step)
 	{
@@ -377,7 +244,7 @@ bool FSLFootGapTest::RunTest(const FString& Parameters)
 	constexpr int32 FrameCount = 6000;
 
 	// Straße, Gehweg mit zwei Bordsteinen, Straße, Hang mit 15 Grad hinauf und hinunter
-	FCharacterRig Rig;
+	FSLCharacterTestRig Rig;
 	Rig.AddGround(-1000.0, 0.0, 4000.0, 0.0);
 	Rig.AddGround(500.0, CurbCm, 900.0, CurbCm);
 	Rig.AddGround(1200.0, 0.0, 1610.0, HillCm);
@@ -453,13 +320,13 @@ bool FSLSandSlowTest::RunTest(const FString& Parameters)
 {
 	using namespace SLCharacterTests;
 
-	if (LoadSurface(TEXT("Sand")) == nullptr)
+	if (FSLCharacterTestRig::LoadSurface(TEXT("Sand")) == nullptr)
 	{
 		AddError(TEXT("PM_Sand fehlt. Editor schliessen und Tools/CreateAssets.ps1 ausfuehren"));
 		return false;
 	}
 
-	FCharacterRig Rig;
+	FSLCharacterTestRig Rig;
 	Rig.AddGround(-1000.0, 0.0, 5000.0, 0.0, TEXT("Sand"));
 	if (!Rig.Spawn(*this, FVector::ZeroVector))
 	{

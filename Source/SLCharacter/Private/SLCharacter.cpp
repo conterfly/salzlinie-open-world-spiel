@@ -14,11 +14,17 @@
 #include "SLGameplayTags.h"
 #include "SLInteractionComponent.h"
 #include "SLLocomotionAnimInstance.h"
+#include "SLLocomotionStyleDef.h"
 #include "SLLog.h"
+#include "SLMotionChooser.h"
+#include "SLMotionClips.h"
+#include "SLMotionComponent.h"
+#include "SLMotionPlayer.h"
 #include "SLMovementSettings.h"
 #include "SLPlaceholderBody.h"
 #include "SLPlayerController.h"
 #include "SLServices.h"
+#include "SLTrajectoryComponent.h"
 
 namespace
 {
@@ -47,6 +53,8 @@ ASLCharacter::ASLCharacter(const FObjectInitializer& ObjectInitializer)
 
 	Settings = GetDefault<USLMovementSettings>();
 	FootIK = CreateDefaultSubobject<USLFootIKComponent>(TEXT("FootIK"));
+	Trajectory = CreateDefaultSubobject<USLTrajectoryComponent>(TEXT("Trajectory"));
+	Motion = CreateDefaultSubobject<USLMotionComponent>(TEXT("Motion"));
 	Interaction = CreateDefaultSubobject<USLInteractionComponent>(TEXT("Interaction"));
 	PlaceholderBody = CreateDefaultSubobject<USLPlaceholderBody>(TEXT("PlaceholderBody"));
 	PlaceholderBody->SetupAttachment(GetCapsuleComponent());
@@ -64,6 +72,8 @@ void ASLCharacter::PostInitializeComponents()
 	GetSLMovement()->ApplySettings(*Settings);
 	FootIK->ApplySettings(*Settings);
 	Interaction->ApplySettings(*Settings);
+	Motion->Setup(*Trajectory, { GetMesh(), FootIK, PlaceholderBody });
+	GetSLMovement()->SetMotion(Motion);
 
 	// Reihenfolge in jedem Bild: Kapsel, Boden unter den Füßen, Körper
 	FootIK->AddTickPrerequisiteComponent(GetCharacterMovement());
@@ -96,7 +106,7 @@ void ASLCharacter::BeginPlay()
 		return;
 	}
 	UE_LOG(LogSLCharacter, Warning, TEXT("%s hat noch kein Skeletal Mesh, bis dahin laeuft eine Gliederpuppe"), *GetClass()->GetName());
-	PlaceholderBody->Show(*FootIK);
+	PlaceholderBody->Show(*FootIK, *Motion);
 }
 
 void ASLCharacter::Tick(float DeltaTime)
@@ -298,6 +308,13 @@ void ASLCharacter::AddDebugLines(TArray<FString>& OutLines) const
 	const USLCharacterMovement& Movement = *GetSLMovement();
 	const FSLFootPlacement& Feet = GetFootIK()->GetPlacement();
 	OutLines.Add(FString::Printf(TEXT("%s, %s mit %.2f m/s"), *Movement.GetMovementName(), *UEnum::GetValueAsString(Movement.GetGait()), Movement.Velocity.Size2D() / 100.0));
+	if (const FSLMotionPlayer* const Player = GetPlaceholderBody()->GetPlayer())
+	{
+		const FSLMotionPlace& Place = Player->GetPlace();
+		OutLines.Add(FString::Printf(TEXT("%s, Aufnahme %s bei %.1f s%s, %s"), *GetMotion()->GetStyle()->Id.ToString(),
+			*GetMotion()->GetMotion()->Clips->Clips[Place.Clip].Name.ToString(), Place.Frame / USLMotionClips::Fps,
+			Place.bMirrored ? TEXT(" gespiegelt") : TEXT(""), *UEnum::GetValueAsString(Player->GetState())));
+	}
 	OutLines.Add(FString::Printf(TEXT("Untergrund %s, %.0f %% nass"), *Movement.GetSurface().Type.ToString(), Movement.GetSurface().WetnessPct));
 	OutLines.Add(FString::Printf(TEXT("Becken %.1f cm, Boden links %.1f cm, rechts %.1f cm"), Feet.PelvisCm, Feet.GroundCm[0], Feet.GroundCm[1]));
 	OutLines.Add(FString::Printf(TEXT("Ziel %s"), *GetNameSafe(GetInteraction()->GetTarget())));
