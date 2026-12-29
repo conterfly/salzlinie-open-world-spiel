@@ -136,12 +136,19 @@ FSLSurfaceState USLSurfaceSubsystem::QuerySurface(FVector Location) const
 	}
 	if (Known != nullptr && NowSec < Known->ExpiryTimeSec)
 	{
-		return States[Known->StateIndex];
+		return MakeState(*Known);
 	}
 
-	const int32 StateIndex = TraceState(Location);
-	NewCells.Add(Key, FCell{ NowSec + Table->CacheTimeSec, StateIndex });
-	return States[StateIndex];
+	FVector Normal = FVector::UpVector;
+	const int32 StateIndex = TraceState(Location, Normal);
+	return MakeState(NewCells.Add(Key, FCell{ NowSec + Table->CacheTimeSec, StateIndex, FVector3f(Normal) }));
+}
+
+FSLSurfaceState USLSurfaceSubsystem::MakeState(const FCell& Cell) const
+{
+	FSLSurfaceState State = States[Cell.StateIndex];
+	State.Normal = FVector(Cell.Normal);
+	return State;
 }
 
 bool USLSurfaceSubsystem::FindGround(const FVector& Location, double UpCm, double DownCm, FHitResult& OutHit) const
@@ -158,13 +165,14 @@ bool USLSurfaceSubsystem::FindGround(const FVector& Location, double UpCm, doubl
 		OutHit, Location + FVector(0.0, 0.0, UpCm), Location - FVector(0.0, 0.0, DownCm), ECC_Visibility, Params, GroundResponses);
 }
 
-int32 USLSurfaceSubsystem::TraceState(const FVector& Location) const
+int32 USLSurfaceSubsystem::TraceState(const FVector& Location, FVector& OutNormal) const
 {
 	FHitResult Hit;
 	if (!FindGround(Location, Table->TraceUpCm, Table->TraceDownCm, Hit))
 	{
 		return FSLSurfaceTypes::Count;
 	}
+	OutNormal = Hit.ImpactNormal;
 
 	const UPhysicalMaterial* const Material = Hit.PhysMaterial.Get();
 	const int32 TypeIndex = Material != nullptr ? FSLSurfaceTypes::FindIndex(Material->SurfaceType) : INDEX_NONE;

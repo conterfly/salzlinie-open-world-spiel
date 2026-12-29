@@ -92,6 +92,14 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SL|Collision", meta = (ClampMin = "0", ClampMax = "1"))
 	float BushSlow01 = 0.15f;
 
+	/** Um diesen Anteil wird eine Figur am Rand eines Buschs langsamer. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SL|Collision", meta = (ClampMin = "0", ClampMax = "1"))
+	float BushEdgeSlow01 = 0.2f;
+
+	/** Dasselbe in der Mitte. Wer dort durch will, kommt kaum voran. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SL|Collision", meta = (ClampMin = "0", ClampMax = "1"))
+	float BushCoreSlow01 = 0.85f;
+
 	/** So weit drückt eine Figur oder ein Reifen das Gras nieder. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SL|Grass", meta = (ClampMin = "0.1", ClampMax = "3", Units = "m"))
 	float PressRadiusM = 0.6f;
@@ -115,4 +123,12 @@ public:
 	/** Name des Werts in WorldParams. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SL|Grass", meta = (SLRequired))
 	FName TrackParameter = TEXT("GrassTracks");
+
+	/** Körper, denen Zweige ausweichen. Im Material steht dahinter die Nummer, Push0 bis Push5. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SL|Grass", meta = (SLRequired))
+	FName PushParameter = TEXT("Push");
+
+	/** Stamm, gegen den gerade jemand gestoßen ist. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SL|Grass", meta = (SLRequired))
+	FName ShakeParameter = TEXT("Shake");
 };

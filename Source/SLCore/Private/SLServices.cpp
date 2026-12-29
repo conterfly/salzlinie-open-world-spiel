@@ -11,6 +11,7 @@
 #include "Null/SLNullInventory.h"
 #include "Null/SLNullMission.h"
 #include "Null/SLNullNpcMemory.h"
+#include "Null/SLNullPlantTouch.h"
 #include "Null/SLNullPricing.h"
 #include "Null/SLNullRoadGraph.h"
 #include "Null/SLNullSaveable.h"
@@ -42,6 +43,7 @@ namespace
 		AddNull<ISLSaveable, USLNullSaveable>(Nulls);
 		AddNull<ISLSurfaceQuery, USLNullSurfaceQuery>(Nulls);
 		AddNull<ISLGroundTracks, USLNullGroundTracks>(Nulls);
+		AddNull<ISLPlantTouch, USLNullPlantTouch>(Nulls);
 		AddNull<ISLWaterQuery, USLNullWaterQuery>(Nulls);
 		AddNull<ISLStreaming, USLNullStreaming>(Nulls);
 		AddNull<ISLRoadGraph, USLNullRoadGraph>(Nulls);

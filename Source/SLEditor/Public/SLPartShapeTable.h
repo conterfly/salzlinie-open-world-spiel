@@ -117,6 +117,10 @@ struct FSLFacadeMaterialRow
 	UPROPERTY(EditAnywhere, Category = "SL|Building", meta = (ClampMin = "0", ClampMax = "1"))
 	float PuddleShare01 = 0.0f;
 
+	/** 1 = Boden, auf dem man Fußabdrücke, Matsch und Reifenspuren sieht (Modul 026). */
+	UPROPERTY(EditAnywhere, Category = "SL|Building", meta = (ClampMin = "0", ClampMax = "1"))
+	float PrintShare01 = 0.0f;
+
 	/** Name aus SLTextureSets.csv (Modul 025). */
 	UPROPERTY(EditAnywhere, Category = "SL|Building")
 	FName TextureSet;

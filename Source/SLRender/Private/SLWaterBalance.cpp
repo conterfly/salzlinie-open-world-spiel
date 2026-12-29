@@ -55,29 +55,36 @@ void FSLWaterBalance::Advance(double Seconds, double RainMmH, const FSLDryingAir
 	}
 	if (RainMmH > MinRainMmH)
 	{
+		ForgetDryness();
 		Wet01 = FMath::Min(Wet01 + Seconds * GetWetPerSec(RainMmH), 1.0);
 		Fill01 = FMath::Min(Fill01 + Seconds * (RainMmH / LightRainMmH) / Settings->PuddleFillSec, 1.0);
 		return;
 	}
 	const double DryPerSec = GetDryPerSec(Air);
-	Wet01 = FMath::Max(Wet01 - Seconds * DryPerSec, 0.0);
-	Fill01 = FMath::Max(Fill01 - Seconds * DryPerSec / Settings->PuddleDryFactor, 0.0);
+	Wet01 = FMath::Max(Wet01 - Seconds * DryPerSec, MinShare);
+	Fill01 = FMath::Max(Fill01 - Seconds * DryPerSec / Settings->PuddleDryFactor, MinShare);
 }
 
-void FSLWaterBalance::AdvanceSoil(double GameHours, double RainMm, double TemperatureC)
+void FSLWaterBalance::ForgetDryness()
+{
+	Wet01 = FMath::Max(Wet01, 0.0);
+	Fill01 = FMath::Max(Fill01, 0.0);
+}
+
+void FSLWaterBalance::AdvanceSoil(double GameHours, double RainMm, double TemperatureC, double LossShare)
 {
 	if (!ensureMsgf(FMath::IsFinite(GameHours) && GameHours >= 0.0, TEXT("Das Bodenwasser rechnet nur vorwaerts, nicht um %f Stunden"), GameHours))
 	{
 		return;
 	}
-	constexpr double HoursPerDay = 24.0;
+	constexpr double DayHours = 24.0;
 	constexpr double MeanC = 20.0;
 	constexpr double SharePerC = 0.05;
 	// In Schritten von höchstens einem halben Tag, sonst hinge das Ergebnis nach dem Schlafen von der Bildrate ab.
 	constexpr double MaxStepHours = 12.0;
 	const int32 StepCount = FMath::Max(FMath::CeilToInt32(GameHours / MaxStepHours), 1);
-	const double StepDays = GameHours / StepCount / HoursPerDay;
-	const double LossMm = Settings->SoilLossMm * FMath::Clamp(1.0 + SharePerC * (TemperatureC - MeanC), 0.1, 3.0);
+	const double StepDays = GameHours / StepCount / DayHours;
+	const double LossMm = Settings->SoilLossMm * LossShare * FMath::Clamp(1.0 + SharePerC * (TemperatureC - MeanC), 0.1, 3.0);
 	for (int32 Step = 0; Step < StepCount; ++Step)
 	{
 		SoilMm = FMath::Clamp(SoilMm + RainMm / StepCount - LossMm * StepDays, 0.0, static_cast<double>(Settings->SoilCapacityMm));
@@ -88,15 +95,15 @@ void FSLWaterBalance::AdvanceSoil(double GameHours, double RainMm, double Temper
 	}
 }
 
-double FSLWaterBalance::GetDepthCm(double HollowCm) const
+double FSLWaterBalance::GetDepthCm(double HollowCm, double Fill01)
 {
 	return FMath::Max(FMath::Min(HollowCm, MaxPuddleCm) - MaxPuddleCm * (1.0 - Fill01), 0.0);
 }
 
 void FSLWaterBalance::SetWater(double NewWet01, double NewFill01)
 {
-	Wet01 = FMath::Clamp(NewWet01, 0.0, 1.0);
-	Fill01 = FMath::Clamp(NewFill01, 0.0, 1.0);
+	Wet01 = FMath::Clamp(NewWet01, MinShare, 1.0);
+	Fill01 = FMath::Clamp(NewFill01, MinShare, 1.0);
 }
 
 void FSLWaterBalance::SetSoil(double NewSoilMm, double NewDrought01)

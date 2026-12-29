@@ -110,6 +110,20 @@ public:
 		}
 	}
 
+	/** Eine ganze Zeile des Bildes, für Rechnungen über die ganze Karte. Danach AddRowChange aufrufen. */
+	TArrayView<PixelType> GetRow(int32 PixelRow) { return MakeArrayView(Pixels.GetData() + PixelRow * PixelCount, PixelCount); }
+
+	/** Aufeinanderfolgende Zeilen werden ein einziges Rechteck. */
+	void AddRowChange(int32 PixelRow)
+	{
+		if (!Changes.IsEmpty() && Changes.Last().Min.X == 0 && Changes.Last().Max == FIntPoint(PixelCount, PixelRow))
+		{
+			++Changes.Last().Max.Y;
+			return;
+		}
+		Changes.Add(FIntRect(0, PixelRow, PixelCount, PixelRow + 1));
+	}
+
 	/** Geänderte Rechtecke seit dem letzten Aufruf, in Bildpunkten. Max gehört nicht mehr dazu. */
 	TArray<FIntRect> TakeChanges()
 	{

@@ -23,6 +23,11 @@ float USLMovementSettings::GetSurfaceFactor(const FGameplayTag& Type) const
 	return Row != nullptr ? Row->SpeedFactor : 1.0f;
 }
 
+float USLMovementSettings::GetSinkFactor(float SinkCm) const
+{
+	return FMath::Lerp(1.0f, DeepSpeedFactor, FMath::Clamp(SinkCm / DeepSinkCm, 0.0f, 1.0f));
+}
+
 #if WITH_EDITOR
 EDataValidationResult USLMovementSettings::IsDataValid(FDataValidationContext& Context) const
 {

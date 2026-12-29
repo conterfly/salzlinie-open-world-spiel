@@ -57,6 +57,7 @@ namespace
 		FSLPin Dirt;
 		FSLPin Wetness;
 		FSLPin Open;
+		FSLPin Fill;
 	};
 
 	struct FTextures
@@ -135,6 +136,7 @@ namespace
 		Surface.Roughness = Graph.GetOutput(Call, SLFunctionPins::Roughness);
 		Surface.Wetness = Graph.GetOutput(Call, SLFunctionPins::Wetness);
 		Surface.Open = Graph.GetOutput(Call, SLFunctionPins::Open);
+		Surface.Fill = Graph.GetOutput(Call, SLFunctionPins::Fill);
 	}
 
 	/** Pfützen liegen über allem anderen. Braucht AddWetness davor. */
@@ -143,7 +145,19 @@ namespace
 		UMaterialExpressionMaterialFunctionCall* const Call = Graph.AddCall(Parts.Puddle,
 		{
 			{ SLMaterialParams::BaseColor, Surface.Color }, { SLMaterialParams::Normal, Surface.Normal },
-			{ SLFunctionPins::Roughness, Surface.Roughness }, { SLFunctionPins::Open, Surface.Open }
+			{ SLFunctionPins::Roughness, Surface.Roughness }, { SLFunctionPins::Open, Surface.Open }, { SLFunctionPins::Fill, Surface.Fill }
+		});
+		Surface.Color = Graph.GetOutput(Call, SLMaterialParams::BaseColor);
+		Surface.Normal = Graph.GetOutput(Call, SLMaterialParams::Normal);
+		Surface.Roughness = Graph.GetOutput(Call, SLFunctionPins::Roughness);
+	}
+
+	/** Fuß- und Reifenspuren liegen unter dem Wasser, deshalb vor AddWetness. */
+	void AddPrints(FSLMaterialGraph& Graph, const FSLMaterialParts& Parts, FSurface& Surface)
+	{
+		UMaterialExpressionMaterialFunctionCall* const Call = Graph.AddCall(Parts.Prints,
+		{
+			{ SLMaterialParams::BaseColor, Surface.Color }, { SLMaterialParams::Normal, Surface.Normal }, { SLFunctionPins::Roughness, Surface.Roughness }
 		});
 		Surface.Color = Graph.GetOutput(Call, SLMaterialParams::BaseColor);
 		Surface.Normal = Graph.GetOutput(Call, SLMaterialParams::Normal);
@@ -247,6 +261,7 @@ namespace
 		const FSLPin Tint = Graph.Lerp(Graph.AddVector(SLMaterialParams::Color, Look.Color), Graph.AddVector(SLMaterialParams::SecondColor, Look.Color), AddPartData(Graph, ESLPartData::ColorMix));
 		FSurface Surface = Combine(Graph, Textures, Tint, Look);
 		Surface.UvM = UvM;
+		AddPrints(Graph, Parts, Surface);
 		AddWeathering(Graph, Parts, Surface);
 		AddPuddle(Graph, Parts, Surface);
 		ConnectSurface(Graph, AddSlab(Graph, Surface), Surface);
@@ -431,18 +446,30 @@ namespace
 		// Vom Knoten für Eckfarben: 0 = RGB, 4 = Alpha
 		UMaterialExpression* const Colors = Graph.Add<UMaterialExpressionVertexColor>();
 		UMaterialExpression* const Position = Graph.Add<UMaterialExpressionWorldPosition>();
+		const FSLPin SwayShare = Graph.AddScalar(SLMaterialParams::SwayShare01, 1.0f);
 		const FSLPin Sway = Graph.AddCode(TEXT("Schwanken im Wind"), SLMaterialCode::Sway, CMOT_Float3,
 		{
 			{ TEXT("Position"), Position }, { TEXT("Shares"), Graph.Append(FSLPin(Colors, 0), FSLPin(Colors, 4)) },
 			{ TEXT("WindMs"), Graph.AddWorldParam(Parts.World, SLWorldParams::WindMs) }, { TEXT("WindTipCm"), Graph.AddWorldParam(Parts.World, SLWorldParams::WindTipCm) },
-			{ TEXT("TimeSec"), Graph.Add<UMaterialExpressionTime>() }, { TEXT("SwayShare01"), Graph.AddScalar(SLMaterialParams::SwayShare01, 1.0f) }
+			{ TEXT("TimeSec"), Graph.Add<UMaterialExpressionTime>() }, { TEXT("SwayShare01"), SwayShare }
 		});
+		TArray<FSLNamedPin> PushInputs =
+		{
+			{ TEXT("Position"), Position }, { TEXT("Base"), Pivot }, { TEXT("Shares"), Graph.Append(FSLPin(Colors, 0), FSLPin(Colors, 4)) },
+			{ SLWorldParams::Shake, Graph.AddWorldParam(Parts.World, SLWorldParams::Shake) },
+			{ TEXT("SwayShare01"), SwayShare }
+		};
+		for (const TCHAR* const Name : SLWorldParams::Pushes)
+		{
+			PushInputs.Add({ Name, Graph.AddWorldParam(Parts.World, Name) });
+		}
+		const FSLPin Moved = Graph.Sum(Sway, Graph.AddCode(TEXT("Zweige weichen aus"), SLMaterialCode::Push, CMOT_Float3, PushInputs));
 		const FSLPin Bend = Graph.AddCode(TEXT("Spuren im Gras"), SLMaterialCode::Bend, CMOT_Float3,
 		{
 			{ TEXT("Position"), Position }, { TEXT("Base"), Pivot },
 			{ TEXT("Tracks"), Graph.AddWorldParam(Parts.World, SLWorldParams::GrassTracks) }, { TEXT("TrackMap"), Graph.AddTextureObject(SLMaterialParams::TrackMap, Parts.Tracks) }
 		});
-		Graph.Connect(Graph.AddSwitch(SLMaterialParams::UseTracks, Graph.Sum(Sway, Bend), Sway), MP_WorldPositionOffset);
+		Graph.Connect(Graph.AddSwitch(SLMaterialParams::UseTracks, Graph.Sum(Moved, Bend), Moved), MP_WorldPositionOffset);
 	}
 
 	/** Je Oberfläche eine Ebene mit eigenen Texturen und eigener Farbe, z. B. Asphalt_BaseColor und Asphalt_Color. */
@@ -499,6 +526,7 @@ namespace
 		Surface.Metallic = Graph.Constant(0.0f);
 		Surface.Porosity01 = Graph.AddScalar(SLMaterialParams::Porosity01, 1.0f);
 		// Schmutz ist beim Boden eine eigene Ebene, deshalb nur Nässe.
+		AddPrints(Graph, Parts, Surface);
 		AddWetness(Graph, Parts, Surface);
 		AddPuddle(Graph, Parts, Surface);
 		ConnectSurface(Graph, AddSlab(Graph, Surface), Surface);

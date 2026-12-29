@@ -11,6 +11,7 @@
 #include "SLBushComponent.h"
 #include "SLLog.h"
 #include "SLPlantScatterSettings.h"
+#include "SLTreeComponent.h"
 #include "SLVegetationSettings.h"
 
 namespace
@@ -45,9 +46,10 @@ namespace
 
 	void SetUpDescriptor(FPCGSoftISMComponentDescriptor& Look, ESLPlantGroup Group)
 	{
+		const bool bIsTree = Group == ESLPlantGroup::Tree || Group == ESLPlantGroup::ThinTree;
 		const bool bYields = Group == ESLPlantGroup::ThinTree || Group == ESLPlantGroup::Bush;
 		const bool bLow = Group == ESLPlantGroup::Grass || Group == ESLPlantGroup::Cover;
-		Look.ComponentClass = bYields ? USLBushComponent::StaticClass() : UInstancedStaticMeshComponent::StaticClass();
+		Look.ComponentClass = bIsTree ? USLTreeComponent::StaticClass() : bYields ? USLBushComponent::StaticClass() : UInstancedStaticMeshComponent::StaticClass();
 		Look.Mobility = EComponentMobility::Static;
 		Look.InstanceEndCullDistance = FSLPlantGraphs::GetViewCm(Group);
 		Look.InstanceStartCullDistance = Look.InstanceEndCullDistance * 8 / 10;
@@ -55,13 +57,16 @@ namespace
 		Look.bEvaluateWorldPositionOffset = Group != ESLPlantGroup::Pit;
 		Look.bUseDefaultCollision = false;
 		Look.BodyInstance.SetCollisionProfileName(
-			Group == ESLPlantGroup::Tree ? UCollisionProfile::BlockAll_ProfileName : bYields ? USLBushComponent::ProfileName : UCollisionProfile::NoCollision_ProfileName);
+			Group == ESLPlantGroup::Tree ? UCollisionProfile::BlockAll_ProfileName
+			: Group == ESLPlantGroup::ThinTree ? USLTreeComponent::ThinProfileName
+			: Group == ESLPlantGroup::Bush ? USLBushComponent::ProfileName
+			: UCollisionProfile::NoCollision_ProfileName);
 		Look.bGenerateOverlapEvents = bYields;
 		Look.bCanEverAffectNavigation = Group == ESLPlantGroup::Tree;
 		// Gras ohne eigenen Schatten: Zehntausende bewegte Halme würden den Schattenspeicher jeden Frame neu füllen.
 		Look.bCastShadow = !bLow;
 		Look.bAffectDistanceFieldLighting = Group == ESLPlantGroup::Tree;
-		Look.bIncludeInHLOD = Group == ESLPlantGroup::Tree || Group == ESLPlantGroup::ThinTree;
+		Look.bIncludeInHLOD = bIsTree;
 	}
 
 	bool AddSpawner(UPCGGraph& Graph, UPCGNode& Plants, ESLPlantGroup Group, int32 Row)

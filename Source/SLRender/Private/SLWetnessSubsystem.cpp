@@ -57,6 +57,13 @@ namespace
 
 	constexpr double SecondsPerMin = 60.0;
 
+	/** Teil des Matsches, der abgeht. WayShare ist der Anteil am Weg, nach dem eine Sohle sauber ist, also nur noch 3 % trägt. */
+	double GetLossShare01(double WayShare)
+	{
+		constexpr double CleanRate = 3.5;
+		return 1.0 - FMath::Exp(-CleanRate * WayShare);
+	}
+
 	void SetMap(UMaterialParameterCollectionInstance& Params, const TCHAR* Name, const FVector2D& Center, double Third, double SizeCm)
 	{
 		Params.SetVectorParameterValue(Name, FLinearColor(static_cast<float>(Center.X), static_cast<float>(Center.Y), static_cast<float>(Third), static_cast<float>(SizeCm)));
@@ -84,7 +91,7 @@ void USLWetnessSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
 	Super::Initialize(Collection);
 	Settings = &LoadSettings();
-	Balance = MakeUnique<FSLWaterBalance>(*Settings);
+	Balance = MakeUnique<FSLWaterAccounts>(*Settings);
 	Tires = MakeUnique<FSLTrackMap>(TireMapCm, Settings->TireClearSec);
 	Query = NewObject<USLWetSurfaceQuery>(this);
 	RegisterServices();
@@ -204,10 +211,9 @@ void USLWetnessSubsystem::Update(const FVector& ViewLocation, double DeltaTime)
 	Roofs.MoveTo(ViewLocation);
 	Puddles.MoveTo(FVector2D(ViewLocation));
 	Tires->MoveTo(FVector2D(ViewLocation));
-	if (IsAnythingWet())
-	{
-		Roofs.Trace(*GetWorld(), RoofTraceCount);
-	}
+	Prints.MoveTo(FVector2D(ViewLocation));
+	Roofs.Trace(*GetWorld(), RoofTraceCount);
+	FadePrints(DeltaTime);
 
 	MoverWaitSec += DeltaTime;
 	if (MoverWaitSec >= MoverStepSec)
@@ -250,7 +256,7 @@ void USLWetnessSubsystem::AdvanceWater(double DeltaTime)
 	constexpr double WetClockJumpHours = 1.0;
 	if (PassedHours < WetClockJumpHours)
 	{
-		Balance->Advance(DeltaTime, RainMmH, Air);
+		Balance->Advance(DeltaTime, RainMmH, Air, ToSun);
 		return;
 	}
 	const double SkippedSec = PassedHours * USLWeatherSubsystem::LoadSettings().GameHourSec;
@@ -259,10 +265,10 @@ void USLWetnessSubsystem::AdvanceWater(double DeltaTime)
 	{
 		// Wann genau es in der Zwischenzeit geregnet hat, weiß niemand mehr. Im Mittel war es in der Hälfte.
 		Balance->SetWater(1.0, 1.0);
-		Balance->Advance(SkippedSec / 2.0, RainMmH, Air);
+		Balance->Advance(SkippedSec / 2.0, RainMmH, Air, ToSun);
 		return;
 	}
-	Balance->Advance(SkippedSec, RainMmH, Air);
+	Balance->Advance(SkippedSec, RainMmH, Air, ToSun);
 }
 
 FSLDryingAir USLWetnessSubsystem::ReadAir()
@@ -278,6 +284,10 @@ FSLDryingAir USLWetnessSubsystem::ReadAir()
 	FSLDryingAir Read;
 	Read.TemperatureC = Weather.TemperatureC;
 	Read.WindMs = Weather.WindMs.Size2D();
+	if (SkyRig.IsValid())
+	{
+		ToSun = ASLSkyRig::GetDirectionTo(SkyRig->GetSunLight());
+	}
 	Read.GroundLux = SkyRig.IsValid() ? SkyRig->GetGroundLux() : 0.0;
 	return Read;
 }
@@ -294,25 +304,106 @@ void USLWetnessSubsystem::SetDrought(double Drought01)
 	Balance->SetSoil(Settings->SoilCapacityMm * Settings->DroughtStart01 * (1.0 - Drought01), Drought01);
 }
 
-void USLWetnessSubsystem::AddTire(const FVector& From, const FVector& To, float WidthCm, float Slip01)
+void USLWetnessSubsystem::AddTire(const FSLTireTrack& Track, const FSLSurfaceState& Ground)
 {
 	// Auf trockener Straße gibt es kein Wasser zu verdrängen.
-	if (Balance->GetWet01() > 0.0)
+	if (IsAnythingWet())
 	{
-		Tires->PressLine(FVector2D(From), FVector2D(To), WidthCm / 2.0, GetNowSec());
+		Tires->PressLine(FVector2D(Track.From), FVector2D(Track.To), Track.WidthCm / 2.0, GetNowSec());
 	}
+	constexpr double CmPerMeter = 100.0;
+	const double WayM = FVector::Dist(Track.From, Track.To) / CmPerMeter;
+	FSLPrintLook Look = Touch(FSoleKey(FObjectKey(Track.Owner), Track.Wheel), Ground, Track.SinkCm, GetLossShare01(WayM / Settings->MudWayM));
+	if (Ground.SoftDepthCm <= 0.0f)
+	{
+		// Gummi bleibt nur auf trockener Straße kleben, Wasser schmiert.
+		constexpr double StickSlip01 = 0.1;
+		Look.Rubber01 = FMath::Clamp((Track.Slip01 - StickSlip01) / (1.0 - StickSlip01), 0.0, 1.0) * (1.0 - Ground.WetnessPct / 100.0);
+	}
+	Prints.StampTire(Track.From, Track.To, Track.WidthCm, Track.RolledCm, Look);
 }
 
-void USLWetnessSubsystem::AddFootprint(const FVector& Place, const FVector& Forward, float LengthCm, bool bLeft)
+void USLWetnessSubsystem::AddFootprint(const FSLFootprint& Print, const FSLSurfaceState& Ground)
 {
-	if (Balance->GetWet01() > 0.0)
+	if (IsAnythingWet())
 	{
 		// Ein Schuh ist etwa dreimal so lang wie breit.
 		constexpr double FootWidthShare = 0.36;
-		const double WidthCm = LengthCm * FootWidthShare;
-		const FVector2D Reach = FVector2D(Forward).GetSafeNormal() * (LengthCm - WidthCm) / 2.0;
-		Tires->PressLine(FVector2D(Place) - Reach, FVector2D(Place) + Reach, WidthCm / 2.0, GetNowSec());
+		const double WidthCm = Print.LengthCm * FootWidthShare;
+		const FVector2D Reach = FVector2D(Print.Forward).GetSafeNormal() * (Print.LengthCm - WidthCm) / 2.0;
+		Tires->PressLine(FVector2D(Print.Place) - Reach, FVector2D(Print.Place) + Reach, WidthCm / 2.0, GetNowSec());
 	}
+	Prints.StampFoot(Print.Place, Print.Forward, Print.LengthCm, Print.bLeft,
+		Touch(FSoleKey(FObjectKey(Print.Owner), Print.bLeft ? 0 : 1), Ground, Print.SinkCm, GetLossShare01(1.0 / Settings->MudStepCount)));
+}
+
+FSLPrintLook USLWetnessSubsystem::Touch(const FSoleKey& Sole, const FSLSurfaceState& Ground, double SinkCm, double LossShare01)
+{
+	FSLPrintLook Look;
+	if (Ground.SoftDepthCm > 0.0f)
+	{
+		Look.DepthCm = SinkCm;
+		// Unter 35 % Feuchte krümelt der Boden, darüber klebt er.
+		constexpr double StickyFromPct = 35.0;
+		constexpr double StickyFullPct = 85.0;
+		const FSLSoilRow* const Soil = Settings->FindSoil(Ground.Type);
+		const double Picked01 = Soil != nullptr ? Soil->Sticky01 * FMath::Clamp((Ground.MoisturePct - StickyFromPct) / (StickyFullPct - StickyFromPct), 0.0, 1.0) : 0.0;
+		if (Picked01 > 0.0)
+		{
+			constexpr int32 TidyFromCount = 512;
+			if (Soles.Num() >= TidyFromCount && !Soles.Contains(Sole))
+			{
+				ForgetGoneSoles();
+			}
+			double& Mud01 = Soles.FindOrAdd(Sole, 0.0);
+			Mud01 = FMath::Max(Mud01, Picked01);
+		}
+		return Look;
+	}
+	double* const Mud01 = Soles.Find(Sole);
+	if (Mud01 == nullptr)
+	{
+		return Look;
+	}
+	Look.Mud01 = *Mud01;
+	// In einer Pfütze wird die Sohle viel schneller sauber.
+	constexpr double WashShare01 = 0.5;
+	*Mud01 *= 1.0 - (Ground.WaterDepthCm > 0.0f ? FMath::Max(LossShare01, WashShare01) : LossShare01);
+	constexpr double Clean01 = 0.03;
+	if (*Mud01 < Clean01)
+	{
+		Soles.Remove(Sole);
+	}
+	return Look;
+}
+
+void USLWetnessSubsystem::ForgetGoneSoles()
+{
+	for (auto It = Soles.CreateIterator(); It; ++It)
+	{
+		if (It.Key().Key.ResolveObjectPtr() == nullptr)
+		{
+			It.RemoveCurrent();
+		}
+	}
+}
+
+double USLWetnessSubsystem::GetSoleMud01(const UObject& Owner, int32 Part) const
+{
+	return Soles.FindRef(FSoleKey(FObjectKey(&Owner), Part));
+}
+
+void USLWetnessSubsystem::FadePrints(double DeltaTime)
+{
+	constexpr double WashingMmH = 6.0;
+	constexpr double MaxRainShare = 4.0;
+	const double Rain = FMath::Min(USLServices::Find<ISLWeather>(this)->GetWeather().RainMmH / WashingMmH, MaxRainShare);
+	const double WashedPerSec = Rain / (Settings->PrintRainMin * SecondsPerMin);
+	FSLPrintFading Fading;
+	Fading.DepthSec = 1.0 / (1.0 / (Settings->PrintMin * SecondsPerMin) + WashedPerSec);
+	Fading.MudSec = 1.0 / (1.0 / (Settings->MudMin * SecondsPerMin) + WashedPerSec);
+	Fading.RubberSec = Settings->RubberMin * SecondsPerMin;
+	Prints.Advance(DeltaTime, Fading);
 }
 
 void USLWetnessSubsystem::AddPuddles(const USLPuddleMask& Mask)
@@ -327,15 +418,36 @@ void USLWetnessSubsystem::RemovePuddles(const USLPuddleMask& Mask)
 
 double USLWetnessSubsystem::GetWet01At(const FVector& Location, const FVector& Normal) const
 {
+	return GetGroundWater(Location, Normal).Wet01;
+}
+
+FSLGroundWater USLWetnessSubsystem::GetGroundWater(const FVector& Location, const FVector& Normal) const
+{
+	const FSLSunExposure Exposure = Roofs.GetExposure(Location, Normal);
 	const double Open01 = 1.0 - Roofs.GetShelter01(Location, Normal);
 	const double Film01 = 1.0 - Settings->TireClear01 * Tires->GetShare01(FVector2D(Location), GetNowSec());
-	return Balance->GetWet01() * Open01 * Film01;
+	FSLGroundWater Water;
+	Water.Wet01 = FMath::Min(Balance->GetWet01(Exposure), 1.0) * Open01 * Film01;
+
+	// Am Hang läuft der Regen ab, bevor er einsickert.
+	const double Flat01 = FMath::Clamp(Normal.Z, 0.0, 1.0);
+	Water.Soil01 = FMath::Clamp(Balance->GetSoilMm(Exposure) / Settings->SoilCapacityMm * Flat01, 0.0, 1.0);
+
+	const double Sun01 = FMath::Clamp((Air.GroundLux - Settings->OvercastLx) / (Settings->SunLx - Settings->OvercastLx), 0.0, 1.0) * Exposure.Dot(FSLSunExposure::FromSun(ToSun));
+	// Nasser Boden bleibt kühl, weil das Wasser verdunstet.
+	constexpr double WetCooling01 = 0.7;
+	Water.TemperatureC = Air.TemperatureC + Settings->SunHeatC * Sun01 * (1.0 - WetCooling01 * Water.Wet01);
+	return Water;
 }
 
 double USLWetnessSubsystem::GetDepthCmAt(const FVector& Location) const
 {
-	const double DepthCm = Balance->GetDepthCm(Puddles.GetHollowCm(FVector2D(Location)));
-	return DepthCm > 0.0 ? DepthCm * (1.0 - Roofs.GetShelter01(Location, FVector::UpVector)) : 0.0;
+	const double HollowCm = Puddles.GetHollowCm(FVector2D(Location));
+	if (HollowCm <= 0.0)
+	{
+		return 0.0;
+	}
+	return Balance->GetDepthCm(HollowCm, Roofs.GetExposure(Location, FVector::UpVector)) * (1.0 - Roofs.GetShelter01(Location, FVector::UpVector));
 }
 
 void USLWetnessSubsystem::AdvanceMovers(const FVector& ViewLocation, double Seconds)
@@ -379,7 +491,8 @@ void USLWetnessSubsystem::WriteMaterials()
 		return;
 	}
 	Params->SetScalarParameterValue(SLWorldParams::Wetness, static_cast<float>(Balance->GetWet01()));
-	Params->SetScalarParameterValue(SLWorldParams::PuddleFill, static_cast<float>(Balance->GetFill01()));
+	Params->SetVectorParameterValue(SLWorldParams::WetBySun, Balance->GetWetBySun());
+	Params->SetVectorParameterValue(SLWorldParams::FillBySun, Balance->GetFillBySun());
 	Params->SetScalarParameterValue(SLWorldParams::Drought, static_cast<float>(Balance->GetDrought01()));
 	Params->SetScalarParameterValue(SLWorldParams::TireClear, Settings->TireClear01);
 	// Ab 10 mm/h liegen die Tropfenringe so dicht, dass mehr nicht auffällt.
@@ -388,9 +501,11 @@ void USLWetnessSubsystem::WriteMaterials()
 
 	SetMap(*Params, SLWorldParams::RoofMap, Roofs.GetMap().GetCenter(), 0.0, Roofs.GetMap().GetSizeCm());
 	SetMap(*Params, SLWorldParams::PuddleMap, Puddles.GetMap().GetCenter(), 0.0, Puddles.GetMap().GetSizeCm());
+	SetMap(*Params, SLWorldParams::PrintMap, Prints.GetMap().GetCenter(), 0.0, Prints.GetMap().GetSizeCm());
 	SetMap(*Params, SLWorldParams::TireMap, Tires->GetMap().GetCenter(), Tires->GetClock(GetNowSec()), Tires->GetMap().GetSizeCm());
 	FSLMapUpload::Send(Settings->RoofTexture, Roofs.GetMap(), Roofs.GetMap().TakeChanges());
 	FSLMapUpload::Send(Settings->PuddleTexture, Puddles.GetMap(), Puddles.GetMap().TakeChanges());
+	FSLMapUpload::Send(Settings->PrintTexture, Prints.GetMap(), Prints.TakeChanges());
 	FSLMapUpload::Send(Settings->TireTexture, Tires->GetMap(), Tires->TakeChanges());
 }
 
@@ -407,7 +522,7 @@ void USLWetnessSubsystem::WriteSave(FArchive& Ar)
 
 void USLWetnessSubsystem::ReadSave(FArchive& Ar, int32 Version)
 {
-	FSLWaterBalance Saved(*Settings);
+	FSLWaterAccounts Saved(*Settings);
 	Saved.Serialize(Ar);
 	if (!ensureMsgf(!Ar.IsError(), TEXT("Ungueltige Naesse im Spielstand, die jetzige bleibt")))
 	{

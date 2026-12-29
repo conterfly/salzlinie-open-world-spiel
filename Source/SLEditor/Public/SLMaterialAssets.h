@@ -22,6 +22,7 @@ struct SLEDITOR_API FSLMaterialAssets
 	static constexpr const TCHAR* RoofTextureName = TEXT("RT_RoofMap");
 	static constexpr const TCHAR* PuddleTextureName = TEXT("RT_PuddleMap");
 	static constexpr const TCHAR* TireTextureName = TEXT("RT_TireTracks");
+	static constexpr const TCHAR* PrintTextureName = TEXT("RT_PrintMap");
 	static constexpr const TCHAR* RainRippleName = TEXT("T_RainRipple");
 
 	/** Braucht DA_SurfaceTable aus FSLTerrainAssets::Build. false mit Log-Fehler, wenn etwas nicht anlegbar ist. */

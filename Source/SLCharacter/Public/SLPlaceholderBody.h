@@ -87,6 +87,9 @@ private:
 
 	void UpdateSteps(const ACharacter& Character, double DeltaTime);
 
+	/** Meldet jeden Fuß, der gerade aufgesetzt hat. */
+	void LeavePrints(const ACharacter& Character);
+
 	/** Setzt alle Teile, im Gehen oder nach Pose. */
 	void Draw();
 
@@ -135,4 +138,7 @@ private:
 	FVector HipsLocation = FVector::ZeroVector;
 	FVector LastLocation = FVector::ZeroVector;
 	bool bStarted = false;
+
+	/** Im letzten Bild. Wer schon steht, hinterlässt keinen neuen Abdruck. */
+	bool bWasPlanted[FSLStepCycle::FootCount] = { true, true };
 };

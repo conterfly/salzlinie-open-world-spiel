@@ -10,7 +10,9 @@ Widerspricht er dieser Datei, gilt diese Datei. Stand: 29.12.2026
   Städte und Landschaften heißen wie die echten, Straßen und Gebäude sind selbst entworfen, siehe „Namen“.
 - Jede Pflanze ist ein eigenes, einzeln gewachsenes 3D-Modell oder sieht an ihrem Platz einmalig aus.
 - Fertige Modelle kommen nur in bester Qualität ins Spiel. Low Poly, Comic-Stil und Ähnliches sind ausgeschlossen, siehe `Docs/FAB_LISTE.md`.
-- Gebaut wird zuerst ein Viertel mit voller Tiefe, danach die Fläche. Das ist ein Vorschlag, dem noch niemand widersprochen hat.
+- Gebaut wird zuerst das Strandviertel von Los Angeles mit voller Tiefe, danach der Rest der Stadt. San Francisco und Las Vegas folgen erst, wenn das steht.
+  Das ist ein Vorschlag, dem noch niemand widersprochen hat.
+- Straßen sollen besonders echt aussehen: Asphalt mit Rissen, Flicken und Spuren, dazu Sonne, Nässe und Hitze.
 
 ## Regionen (Vorschlag)
 
@@ -45,10 +47,61 @@ Inseln | Florida Keys
 
 - Frei erfunden bleiben Firmen, Marken, Vereine, Behörden, Wappen und Personen. Geschützte Wahrzeichen und Logos werden nicht nachgebaut.
 - Namen und Karten aus anderen Spielen werden nicht benutzt.
-- Ob Miami als vierte Metropole dazukommt, ist noch offen.
+- Miami kommt nicht dazu. Es bleibt bei drei Metropolen.
 - Vor einem Verkauf prüft ein Anwalt die Namen.
 
+## Leitsatz
+
+Salzlinie ist ein Actionspiel in einer offenen Welt: Missionen, Autos, Verfolgungen, Überfälle und volle Freiheit kommen zuerst.
+Darunter liegt ein Lebenssimulator, den man nutzen kann, aber nie nutzen muss. Die Hauptfigur ist kriminell und führt später ein eigenes Geschäft.
+
+- **Balance:** Nichts Alltägliches ist Pflicht. Wer nie putzt, kocht oder einkauft, verpasst nur kleine Vorteile und wird nicht bestraft.
+  Das Spiel erinnert höchstens leise daran. Bedürfnisse geben einen Bonus, wenn man sich kümmert, und bremsen nie eine Mission.
+- Im Zweifel gewinnt der Spaß gegen den Realismus: kurze Wege, schneller Neustart, keine langen Animationen, die man nicht abbrechen kann.
+
+- Zwei Dinge gehen vor: größtmöglicher Realismus und eine riesige Auswahl an Möglichkeiten. Der Spieler entscheidet, was er mit seinem Tag macht.
+- Alltag, Geschäft und Verbrechen greifen ineinander: Das Geschäft bringt Geld und Tarnung, Taten haben Folgen für Ruf, Kunden, Bekannte und Polizei.
+- Fast jedes Ziel lässt sich auf mehreren Wegen erreichen: kaufen, verdienen, überreden, stehlen.
+- Die Story kommt vom Auftraggeber. Bis dahin entstehen nur die Systeme dafür, keine eigene Handlung.
+
+## Der Maßstab: ein Morgen im Spiel
+
+So kann ein ruhiger Morgen aussehen, wenn der Spieler Lust darauf hat. Er zeigt, wie genau die Welt sein soll, nicht was man tun muss.
+
+1. Die Figur wacht müde auf, reckt sich, knackt mit den Fingern und schlurft los. Müdigkeit sieht man an Haltung, Blick und Tempo.
+2. Sie zieht sich an, wenn der Spieler will: Kleidungsstücke einzeln aus dem Schrank.
+3. Sie macht Kaffee und kocht: echte Zutaten, Geräte und Handgriffe, das Ergebnis hängt davon ab, wie gut man es macht.
+4. Der Kühlschrank wird leer. Morgen haben die Läden zu, also muss man heute einkaufen. Läden haben Öffnungszeiten, Ruhetage und Bestände.
+5. Vorher eine Runde durch den Park. Dort lebt alles sein eigenes Leben.
+6. Die Figur muss mal und verschwindet im Gebüsch, von hinten gezeigt und ohne Nacktheit. Wer es sieht, reagiert.
+7. Büsche und Äste biegen sich zur Seite, federn zurück, bremsen und kosten Kraft. Niemand läuft durch einen Busch hindurch, und niemand rutscht an ihm entlang. Wer gegen einen Baum rennt, prallt ab, und die Krone wackelt.
+
+Daraus folgt für alles:
+
+- Körper berühren die Welt wirklich: Hände greifen, Schultern streifen, Äste geben nach. Gewicht, Schwung und Anstrengung sind zu sehen. Keine Animation läuft einfach ab, ohne auf die Umgebung zu achten.
+- Hunger, Müdigkeit und Laune gibt es nur als kleine Boni. Wer sie nicht beachtet, spielt ganz normal weiter. Sie lassen sich abschalten.
+- Alltägliches geht immer, muss aber nie. Jede Handlung lässt sich abbrechen oder überspringen.
+- Überall gibt es Minispiele und Kleinigkeiten zu entdecken, passend zum Ort.
+
+## Freizeit und Beziehungen
+
+- Freunde und eine feste Beziehung, die sich durch gemeinsame Zeit verbessert: Kino, Angeln, Jetski, Yacht, Essen gehen, Ausflüge.
+- Die eigene Bleibe lässt sich Stück für Stück renovieren. Man sieht den Fortschritt.
+- Illegale Straßenrennen, Banküberfälle zu zweit, Untertauchen, wenn es zu heiß wird.
+- Viele Aktivitäten, alle freiwillig. Familie erst ganz spät im Spiel.
+
+## Boden und Physik
+
+- Anspruch: eine Stufe über dem Besten, was es heute gibt. Das gilt für die ganze Welt, nicht nur für einzelne Orte oder Sportarten.
+- Der Boden ist überall anders. Was er aushält, hängt ab von Bodenart, Wasser, Sonne, Schatten, Hang, Wärme und Wind.
+- Trocken, feucht und durchnässt verhalten sich verschieden: trockener Sand ist weich, feuchter Sand trägt, nasse Erde wird Matsch, ausgetrocknete Erde hart und staubig.
+- Schattige Stellen und Nordhänge bleiben länger nass, sonnige Stellen trocknen zuerst.
+- Menschen, Tiere und Fahrzeuge spüren es: Einsinken nach Gewicht und Auflagefläche, Haftung, Tempo, Spuren, Geräusche, Staub und Spritzer.
+- Schnee, Eis und Kies benutzen dieselbe Rechnung.
+
 ## Berge, Schnee und Bergsport
+
+Der Schnee gehört zum Boden. Ski und Bergsport kommen ganz zum Schluss, wenn alles andere steht.
 
 - Die Berge sollen richtig schön sein: hohe Gipfel, Grate, Felswände, Bergseen, Wald bis zur Baumgrenze, darüber Fels und Schnee.
 - Schnee ist tief und echt. Wer geht, sinkt je nach Schnee und Gewicht ein und wird langsamer. Die Spur bleibt, bis neuer Schnee oder Wind sie füllt.
@@ -82,8 +135,11 @@ Inseln | Florida Keys
 
 ## Häuser und Dinge
 
-- Rund 80 % der Häuser sind begehbar, keine Wohnung ist kopiert. Die Einrichtung passt zu den Bewohnern: Beruf, Geld, Hobbys, viele Kleinigkeiten.
-- Fernseher, Handys, Läden, rund 100 Getränke.
+- Rund 70 % der Häuser sind begehbar, keine Wohnung ist kopiert. Die Einrichtung passt zu den Bewohnern: Beruf, Geld, Hobbys, viele Kleinigkeiten.
+- Fernseher, Handys, rund 100 Getränke.
+- Überall Läden, die man betreten kann: Friseur, Kleidung, Tankstelle, Waffenladen, Supermarkt, Imbiss, Restaurant, Bar, Autowerkstatt, Autohaus, Elektronik, Kino.
+- Essen und Trinken geht im Laden, unterwegs und zu Hause.
+- Abend auf der Couch: fernsehen oder an der Konsole zocken, auch zu zweit mit der Freundin. Die Spiele auf der Konsole sind eigene kleine Spiele.
 - Kein Haus gleicht dem anderen.
 
 ## Fahrzeuge
@@ -120,8 +176,20 @@ Reifenrauch und Reifenspuren | 026, 028
 Eigenes Leben der Bewohner | 051, 052, 053, 054, 057
 Begehbare, eigene Wohnungen | 014, 052, 080
 Getränke, Läden, Handy | 079, 096
+Eigenes Geschäft, Tarnung, Folgen von Taten | 060 bis 069 (Polizei und Recht), 078 bis 083, 088
+Aufstehen, Recken, Müdigkeit, Bedürfnisse | 034, 039 (Bedürfnisse neu dazu), 052
+Anziehen, Kochen, Kaffee, Wohnung benutzen | 014, 037, 079, 080, 084
+Öffnungszeiten, Ruhetage, Bestände | 079
+Körper und Pflanzen berühren sich | 015, 026, 034, 038
+Konsole auf der Couch, Kino | 084, 014
+Friseur, Kleidung, Tanke, Waffen, Essen | 079, 037, 076
+Minispiele, Ausflüge, Rennen | 084
+Beziehung, Freunde, Familie | 053 (Gedächtnis), 054, 084, 088
+Bleibe renovieren | 080
+Überfälle zu zweit, Untertauchen | 066, 074, 085
+Bodenzustand je Stelle, Einsinken, Haftung | 026 (Rechnung), 009, 031, 041, 043, 044, 058
 Schnee, Einsinken, Berge, Lawinen | 016 (Schneedecke statt höchstens 60 cm auch tiefer, Verwehungen), 023, 026
-Ski, Snowboard, Skigebiet | 084, Bewegung aus 031 und 034
+Ski, Snowboard, Skigebiet | ganz zum Schluss: 084, Bewegung aus 031 und 034
 Klettern, Eis, Seil | 032
 Echte Ortsnamen | 006, 012, 097
 Einmalige Fahrzeuge | 042, 048, 049
@@ -137,6 +205,7 @@ Verseuchtes Wasser | 019, 024, 058
 ## Bilder
 
 - Von allem, was neu entsteht, gibt es ein Bild: jede Pflanze einzeln, jedes Haus, jedes Fahrzeug, jeder Ort.
+- 2K (2560 x 1440) reicht, 4K ist nicht nötig.
 - Solange kein Unreal läuft, sind es Vorschaubilder aus dem eigenen Rechner. Das steht immer dabei.
 
 ## PC für Tests

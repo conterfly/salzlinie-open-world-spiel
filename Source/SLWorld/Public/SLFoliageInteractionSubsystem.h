@@ -1,10 +1,13 @@
-// Figuren und Autos drücken das Gras rund um die Kamera nieder. Schreibt die Spuren in RT_GrassTracks und ihre Lage in MPC_World.
+// Figuren und Autos drücken das Gras rund um die Kamera nieder und schieben Zweige zur Seite.
+// Schreibt die Spuren in RT_GrassTracks und alles andere in MPC_World.
 //
-// Andere Module müssen nichts anmelden: Alles mit Kollision vom Typ Pawn oder Vehicle hinterlässt Spuren.
+// Andere Module müssen nichts anmelden: Alles mit Kollision vom Typ Pawn oder Vehicle bewegt die Pflanzen.
 
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Interfaces/SLPlantTouch.h"
+#include "SLPlantMotion.h"
 #include "SLTrackMap.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "UObject/SoftObjectPtr.h"
@@ -15,12 +18,14 @@ class USLVegetationSettings;
 
 /** Tick ist nötig, weil sich das Gras jeden Frame mit den Figuren und der Kamera mitbewegt. */
 UCLASS(Config = Game)
-class SLWORLD_API USLFoliageInteractionSubsystem final : public UTickableWorldSubsystem
+class SLWORLD_API USLFoliageInteractionSubsystem final : public UTickableWorldSubsystem, public ISLPlantTouch
 {
 	GENERATED_BODY()
 
 public:
 	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
+	virtual void OnWorldBeginPlay(UWorld& InWorld) override;
+	virtual void Deinitialize() override;
 	virtual void Tick(float DeltaTime) override;
 	virtual TStatId GetStatId() const override;
 
@@ -28,6 +33,9 @@ public:
 	static const USLVegetationSettings& LoadSettings();
 
 	const USLVegetationSettings& GetSettings() const;
+
+	virtual float GetThicket01(const UPrimitiveComponent& Plant, int32 BodyIndex, const FVector& Place) const override;
+	virtual void Bump(const UPrimitiveComponent& Plant, int32 BodyIndex, const FVector& Velocity, double MassKg) override;
 
 	/** Drückt das Gras an einer Stelle nieder, z. B. für einen gestürzten Baum. */
 	void Press(const FVector& Location, double RadiusCm);
@@ -38,12 +46,16 @@ public:
 	/** 1 = Gras liegt, 0 = steht. Außerhalb des Quadrats um die Kamera immer 0. */
 	double GetBend01(const FVector& Location) const;
 
+	const FSLPlantMotion& GetMotion() const { return Motion; }
+
 protected:
 	virtual bool DoesSupportWorldType(const EWorldType::Type WorldType) const override;
 
 private:
 	/** Schickt nur die geänderten Teile zur Grafikkarte. */
 	void Upload();
+
+	void RegisterService();
 
 	double GetNowSec() const;
 
@@ -55,4 +67,8 @@ private:
 	TObjectPtr<const USLVegetationSettings> Settings;
 
 	TUniquePtr<FSLTrackMap> Tracks;
+	FSLPlantMotion Motion;
+
+	/** Zeit der Welt beim letzten Update. */
+	double LastSec = 0.0;
 };

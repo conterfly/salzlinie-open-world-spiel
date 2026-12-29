@@ -44,6 +44,15 @@ struct SLCORE_API FSLSurfaceState
 	/** Reibwert bei diesem Tempo. In tiefem Wasser schwimmt der Reifen ab HydroplaneSpeedKmh auf, kurz davor lässt er schon nach. */
 	float GetFriction(float SpeedKmh) const;
 
+	/** So tief drückt sich eine Last ein, z. B. ein Schuh mit 60 kPa. 0 auf hartem Boden. */
+	float GetSinkCm(float PressureKpa) const;
+
+	/** Rollwiderstand eines Reifens samt der Arbeit, die Spur in den weichen Boden zu drücken. */
+	float GetTireResistance(float LoadN, float WidthCm, float RadiusCm) const;
+
+	/** So tief steht ein rollender Reifen im Boden. Je tiefer, desto länger liegt er auf und desto mehr trägt ihn. */
+	float GetTireSinkCm(float LoadN, float WidthCm, float RadiusCm) const;
+
 	/** Art des Untergrunds. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "SL|Surface")
 	FGameplayTag Type;
@@ -71,6 +80,30 @@ struct SLCORE_API FSLSurfaceState
 	/** Reibwert eines Reifens, der aufschwimmt. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "SL|Surface")
 	float HydroplaneFriction = 0.25f;
+
+	/** Neigung des Bodens. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "SL|Surface")
+	FVector Normal = FVector::UpVector;
+
+	/** Wasser in der obersten Bodenschicht, 0 staubtrocken, 40 feucht, 90 Matsch. Asphalt und Beton haben keine. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "SL|Surface")
+	float MoisturePct = 0.0f;
+
+	/** Dicke der Schicht, die nachgibt. 0 = harter Boden. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "SL|Surface")
+	float SoftDepthCm = 0.0f;
+
+	/** Bei diesem Druck sinkt etwas 1 cm tief ein. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "SL|Surface")
+	float StiffnessKpa = 0.0f;
+
+	/** So viel wirbelt auf, 0 bis 1. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "SL|Surface")
+	float Dust01 = 0.0f;
+
+	/** Wärme an der Oberfläche. In der Sonne viel mehr als in der Luft. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "SL|Surface")
+	float TemperatureC = 20.0f;
 };
 
 /** Fahrspur in der Nähe eines Ortes. */

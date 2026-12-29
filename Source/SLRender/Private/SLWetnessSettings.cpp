@@ -4,6 +4,25 @@
 #include "Misc/DataValidation.h"
 #endif
 
+FSLSoilPoint FSLSoilRow::GetPoint(float MoisturePct) const
+{
+	const bool bIsDamp = MoisturePct >= DampPct;
+	const FSLSoilPoint& Low = bIsDamp ? Damp : Dry;
+	const FSLSoilPoint& High = bIsDamp ? Soaked : Damp;
+	const float Share01 = FMath::Clamp(bIsDamp ? (MoisturePct - DampPct) / (SoakedPct - DampPct) : MoisturePct / DampPct, 0.0f, 1.0f);
+	FSLSoilPoint Point;
+	// Steifigkeit ändert sich über Größenordnungen, deshalb als Verhältnis gemischt.
+	Point.StiffnessKpa = Low.StiffnessKpa * FMath::Pow(High.StiffnessKpa / Low.StiffnessKpa, Share01);
+	Point.SoftDepthCm = FMath::Lerp(Low.SoftDepthCm, High.SoftDepthCm, Share01);
+	Point.FrictionFactor = FMath::Lerp(Low.FrictionFactor, High.FrictionFactor, Share01);
+	return Point;
+}
+
+const FSLSoilRow* USLWetnessSettings::FindSoil(const FGameplayTag& Type) const
+{
+	return Soils.FindByPredicate([&Type](const FSLSoilRow& Item) { return Item.Type == Type; });
+}
+
 float USLWetnessSettings::GetFrictionFactor(const FGameplayTag& Type, float WetnessPct) const
 {
 	const FSLWetFriction* const Row = WetFrictions.FindByPredicate([&Type](const FSLWetFriction& Item) { return Item.Type == Type; });
@@ -51,6 +70,18 @@ EDataValidationResult USLWetnessSettings::IsDataValid(FDataValidationContext& Co
 		if (WetFrictions.IndexOfByPredicate([&Type](const FSLWetFriction& Item) { return Item.Type == Type; }) != Index)
 		{
 			AddProblem(FString::Printf(TEXT("WetFrictions[%d]: %s steht schon weiter oben"), Index, *Type.ToString()));
+		}
+	}
+	for (int32 Index = 0; Index < Soils.Num(); ++Index)
+	{
+		const FGameplayTag& Type = Soils[Index].Type;
+		if (Soils.IndexOfByPredicate([&Type](const FSLSoilRow& Item) { return Item.Type == Type; }) != Index)
+		{
+			AddProblem(FString::Printf(TEXT("Soils[%d]: %s steht schon weiter oben"), Index, *Type.ToString()));
+		}
+		if (WetFrictions.ContainsByPredicate([&Type](const FSLWetFriction& Item) { return Item.Type == Type; }))
+		{
+			AddProblem(FString::Printf(TEXT("Soils[%d]: %s steht auch in WetFrictions, dort zaehlt es nicht"), Index, *Type.ToString()));
 		}
 	}
 	if (HeavyWetSec > WetSec)

@@ -13,6 +13,10 @@ struct FSLPuddleGround
 	/** Keine Bodenart: Haus oder nichts gefunden. Dort steht das Wasser an wie an einer Wand. */
 	static constexpr uint8 NoSurface = MAX_uint8;
 
+	/** Nicht untersucht, z. B. weit neben der Straße. Dorthin läuft Wasser einfach ab. */
+	static constexpr uint8 Outside = MAX_uint8 - 1;
+	static constexpr float OutsideCm = -1000000.0f;
+
 	int32 ColumnCount = 0;
 	int32 RowCount = 0;
 

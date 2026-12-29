@@ -191,7 +191,7 @@ bool FSLWetnessParamTest::RunTest(const FString& Parameters)
 	{
 		TSet<TPair<UMaterialExpression*, int32>> Visited;
 		const FExpressionInput* const Front = Master->GetExpressionInputForProperty(MP_FrontMaterial);
-		const bool bReacts = Front != nullptr && SLMaterialTests::ReadsWorldParam(*Front, SLWorldParams::Wetness, Visited);
+		const bool bReacts = Front != nullptr && SLMaterialTests::ReadsWorldParam(*Front, SLWorldParams::WetBySun, Visited);
 		TestTrue(FString::Printf(TEXT("%s reagiert auf Naesse"), *Master->GetName()), bReacts);
 		ReactingCount += bReacts ? 1 : 0;
 	}

@@ -24,9 +24,11 @@ namespace
 
 	void LogWetness(const USLWetnessSubsystem& Wetness)
 	{
-		const FSLWaterBalance& Balance = Wetness.GetBalance();
-		UE_LOG(LogSLRender, Display, TEXT("Nass %.0f %%, Pfuetzen %.0f %%, Boden %.1f mm, Duerre %.0f %%, Dachzellen offen %d"),
-			100.0 * Balance.GetWet01(), 100.0 * Balance.GetFill01(), Balance.GetSoilMm(), 100.0 * Balance.GetDrought01(), Wetness.GetRoofs().GetOpenCount());
+		const FSLWaterAccounts& Balance = Wetness.GetBalance();
+		const FSLSunExposure Shade = { 0.0, 0.0, 0.0 };
+		UE_LOG(LogSLRender, Display, TEXT("Nass in der Sonne %.0f %%, im Schatten %.0f %%, Pfuetzen %.0f %%, Boden %.1f mm, im Schatten %.1f mm, Duerre %.0f %%, Zellen offen %d"),
+			100.0 * Balance.GetWet01(), 100.0 * Balance.GetWet01(Shade), 100.0 * Balance.GetFill01(), Balance.GetSoilMm(), Balance.GetSoilMm(Shade),
+			100.0 * Balance.GetDrought01(), Wetness.GetRoofs().GetOpenCount());
 	}
 
 	void RunWetnessSet(const TArray<FString>& Args, UWorld* World)

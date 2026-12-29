@@ -11,7 +11,7 @@
 #include "SLTree.generated.h"
 
 class UStaticMeshComponent;
-class USLBushComponent;
+class USLTreeComponent;
 class USLVegetationDef;
 
 UCLASS()
@@ -36,7 +36,7 @@ public:
 	bool StopsVehicles() const;
 
 	UStaticMeshComponent* GetTrunk() const { return Trunk; }
-	USLBushComponent* GetThinTrunk() const { return ThinTrunk; }
+	USLTreeComponent* GetThinTrunk() const { return ThinTrunk; }
 
 private:
 	void Rebuild();
@@ -59,5 +59,5 @@ private:
 
 	/** Baum mit dünnem Stamm, genau eine Instanz. */
 	UPROPERTY(VisibleAnywhere, Category = "SL|Vegetation")
-	TObjectPtr<USLBushComponent> ThinTrunk;
+	TObjectPtr<USLTreeComponent> ThinTrunk;
 };

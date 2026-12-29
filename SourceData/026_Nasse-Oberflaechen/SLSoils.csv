@@ -1,0 +1,6 @@
+﻿Type;Dry.StiffnessKpa;Dry.SoftDepthCm;Dry.FrictionFactor;Damp.StiffnessKpa;Damp.SoftDepthCm;Damp.FrictionFactor;Soaked.StiffnessKpa;Soaked.SoftDepthCm;Soaked.FrictionFactor;WaterHoldFactor;RollingShare01;DryDust01;Sticky01
+SL.Surface.Gravel;1200;3;1;1200;3;1;900;4;0,9;0,2;0,7;0,6;0,1
+SL.Surface.Grass;900;3;1;450;5;0,85;80;14;0,5;1;0,35;0,15;0,5
+SL.Surface.Dirt;1500;2;1;600;5;1,05;45;18;0,5;1,1;0,35;1;0,9
+SL.Surface.Sand;65;18;1;260;10;1,35;140;14;1,15;0,3;0,15;0,8;0,15
+SL.Surface.Mud;700;5;1,6;110;18;1,15;18;35;0,7;1,3;0,25;0,3;1

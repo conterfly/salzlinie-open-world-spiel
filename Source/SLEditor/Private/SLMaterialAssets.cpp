@@ -11,6 +11,7 @@
 #include "SLMasterMaterials.h"
 #include "SLMaterialFunctions.h"
 #include "SLMaterialParams.h"
+#include "SLPrintMap.h"
 #include "SLPuddleMap.h"
 #include "SLRippleTexture.h"
 #include "SLRoofMap.h"
@@ -85,11 +86,11 @@ namespace
 		ETextureRenderTargetFormat Format;
 		int32 PixelCount;
 		/** Wert, bis das Spiel den ersten schreibt. */
-		float Empty;
+		FLinearColor Empty;
 		TextureFilter Filter;
 	};
 
-	/** Ein Wert je Bildpunkt, läuft an allen Rändern um wie TSLWanderMap. nullptr, wenn das Asset nicht anlegbar ist. */
+	/** Läuft an allen Rändern um wie TSLWanderMap. nullptr, wenn das Asset nicht anlegbar ist. */
 	UTextureRenderTarget2D* BuildMap(FObjectSource Source, const FMapLook& Look)
 	{
 		bool bIsNew = false;
@@ -97,7 +98,7 @@ namespace
 		if (bIsNew && Map != nullptr)
 		{
 			Map->RenderTargetFormat = Look.Format;
-			Map->ClearColor = FLinearColor(Look.Empty, 0.0f, 0.0f, 0.0f);
+			Map->ClearColor = Look.Empty;
 			Map->AddressX = TA_Wrap;
 			Map->AddressY = TA_Wrap;
 			Map->Filter = Look.Filter;
@@ -134,6 +135,7 @@ namespace
 		{
 			Ground->SetParentEditorOnly(FSLMaterialAssets::LoadMaterial(TEXT("M_Landscape")));
 			Ground->SetScalarParameterValueEditorOnly(FMaterialParameterInfo(SLMaterialParams::PuddleShare01), 1.0f);
+			Ground->SetScalarParameterValueEditorOnly(FMaterialParameterInfo(SLMaterialParams::PrintShare01), 1.0f);
 			for (const FSLSurfaceType& Type : FSLSurfaceTypes::GetAll())
 			{
 				// Jede Bodenart hat einen gleichnamigen Texturensatz.
@@ -202,13 +204,15 @@ bool FSLMaterialAssets::Build(FObjectSource Source)
 	{
 		FSLMaterialFunctions::FillWorldParams(*World);
 	}
-	// Uhren und Dachhöhen haben Sprünge, dazwischen gibt es nichts zu mischen. Nur Senken sind weich.
-	UTextureRenderTarget2D* const Tracks = BuildMap(Source, { TrackTextureName, RTF_R32f, FSLTrackMap::PixelCount, FSLTrackMap::Never, TF_Nearest });
-	UTextureRenderTarget2D* const Tires = BuildMap(Source, { TireTextureName, RTF_R32f, FSLTrackMap::PixelCount, FSLTrackMap::Never, TF_Nearest });
-	UTextureRenderTarget2D* const Roofs = BuildMap(Source, { RoofTextureName, RTF_R32f, FSLRoofMap::PixelCount, FSLRoofMap::OpenSky, TF_Nearest });
-	UTextureRenderTarget2D* const Hollows = BuildMap(Source, { PuddleTextureName, RTF_R8, FSLPuddleMap::PixelCount, 0.0f, TF_Bilinear });
+	const FLinearColor NoTrack(FSLTrackMap::Never, 0.0f, 0.0f, 0.0f);
+	// Uhren, Dachhöhen und Stockwerke haben Sprünge, dazwischen gibt es nichts zu mischen. Nur Senken sind weich.
+	UTextureRenderTarget2D* const Tracks = BuildMap(Source, { TrackTextureName, RTF_R32f, FSLTrackMap::PixelCount, NoTrack, TF_Nearest });
+	UTextureRenderTarget2D* const Tires = BuildMap(Source, { TireTextureName, RTF_R32f, FSLTrackMap::PixelCount, NoTrack, TF_Nearest });
+	UTextureRenderTarget2D* const Roofs = BuildMap(Source, { RoofTextureName, RTF_RGBA32f, FSLRoofMap::PixelCount, FLinearColor(FSLRoofMap::OpenSky, 1.0f, 1.0f, 1.0f), TF_Nearest });
+	UTextureRenderTarget2D* const Hollows = BuildMap(Source, { PuddleTextureName, RTF_R8, FSLPuddleMap::PixelCount, FLinearColor::Transparent, TF_Bilinear });
+	UTextureRenderTarget2D* const Marks = BuildMap(Source, { PrintTextureName, RTF_RG8, FSLPrintMap::PixelCount, FLinearColor::Transparent, TF_Nearest });
 	auto* const Ripple = FindOrCreate<UTexture2D>(Source, RainRippleName, bIsNew);
-	if (Tracks == nullptr || Tires == nullptr || Roofs == nullptr || Hollows == nullptr || Ripple == nullptr)
+	if (Tracks == nullptr || Tires == nullptr || Roofs == nullptr || Hollows == nullptr || Marks == nullptr || Ripple == nullptr)
 	{
 		return false;
 	}
@@ -227,6 +231,11 @@ bool FSLMaterialAssets::Build(FObjectSource Source)
 	{
 		return false;
 	}
+	auto* const Prints = FindOrCreate<UMaterialFunction>(Source, TEXT("MF_Prints"), bIsNew);
+	if (Prints == nullptr || (bIsNew && !FSLMaterialFunctions::BuildPrints(*Prints, *World, *Marks)))
+	{
+		return false;
+	}
 	auto* const Dirt = FindOrCreate<UMaterialFunction>(Source, TEXT("MF_Dirt"), bIsNew);
 	if (Dirt == nullptr || (bIsNew && !FSLMaterialFunctions::BuildDirt(*Dirt, *World, *CastChecked<UTexture>(DirtMask))))
 	{
@@ -238,7 +247,11 @@ bool FSLMaterialAssets::Build(FObjectSource Source)
 		return false;
 	}
 
-	const FSLMaterialParts Parts{ *World, *Wetness, *Puddle, *Dirt, *Triplanar, *CastChecked<UTexture>(Color), *CastChecked<UTexture>(Normal), *CastChecked<UTexture>(Orm), *Tracks, *Surfaces };
+	const FSLMaterialParts Parts
+	{
+		*World, *Wetness, *Puddle, *Prints, *Dirt, *Triplanar,
+		*CastChecked<UTexture>(Color), *CastChecked<UTexture>(Normal), *CastChecked<UTexture>(Orm), *Tracks, *Surfaces
+	};
 	return BuildMasters(Source, Parts) && BuildInstances(Source);
 }
 

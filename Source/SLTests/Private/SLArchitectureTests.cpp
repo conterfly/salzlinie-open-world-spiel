@@ -8,10 +8,12 @@
 #include "Interfaces/SLDamageable.h"
 #include "Interfaces/SLDialogue.h"
 #include "Interfaces/SLDispatch.h"
+#include "Interfaces/SLGroundTracks.h"
 #include "Interfaces/SLInteractable.h"
 #include "Interfaces/SLInventory.h"
 #include "Interfaces/SLMission.h"
 #include "Interfaces/SLNpcMemory.h"
+#include "Interfaces/SLPlantTouch.h"
 #include "Interfaces/SLPricing.h"
 #include "Interfaces/SLRoadGraph.h"
 #include "Interfaces/SLSaveable.h"
@@ -64,6 +66,8 @@ bool FSLServiceNeverNullTest::RunTest(const FString& Parameters)
 	TestNullService<ISLWorldClock>(*this, *Services, TEXT("ISLWorldClock"));
 	TestNullService<ISLSaveable>(*this, *Services, TEXT("ISLSaveable"));
 	TestNullService<ISLSurfaceQuery>(*this, *Services, TEXT("ISLSurfaceQuery"));
+	TestNullService<ISLGroundTracks>(*this, *Services, TEXT("ISLGroundTracks"));
+	TestNullService<ISLPlantTouch>(*this, *Services, TEXT("ISLPlantTouch"));
 	TestNullService<ISLWaterQuery>(*this, *Services, TEXT("ISLWaterQuery"));
 	TestNullService<ISLStreaming>(*this, *Services, TEXT("ISLStreaming"));
 	TestNullService<ISLRoadGraph>(*this, *Services, TEXT("ISLRoadGraph"));
@@ -112,6 +116,35 @@ bool FSLServiceNeverNullTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("Pruefsumme"), Checksum, 0);
 	CallUs.Check(*this, TEXT("Dienst-Abruf"), TEXT("us"), MaxCallUs);
 
+	return !HasAnyErrors();
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FSLServiceWrapperTest,
+	"SL.Core.002.ServiceWrapper",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
+
+bool FSLServiceWrapperTest::RunTest(const FString& Parameters)
+{
+	const FSLTestWorld World;
+	USLServices* const Services = &World.GetServices();
+	ISLWorldClock* const NullClock = Services->Find<ISLWorldClock>();
+	USLTestClock* const Provider = NewObject<USLTestClock>();
+	USLTestClock* const Wrapper = NewObject<USLTestClock>();
+	ISLWorldClock* const Inner = Provider;
+	ISLWorldClock* const Outer = Wrapper;
+
+	// Die Hülle darf vor dem Anbieter da sein, denn niemand legt die Reihenfolge der Subsysteme fest.
+	TestTrue(TEXT("Huelle ohne Anbieter"), Services->RegisterWrapper<ISLWorldClock>(Wrapper));
+	TestTrue(TEXT("Die Huelle fragt den Ersatz"), Services->FindWrapped<ISLWorldClock>() == NullClock);
+	Services->Register<ISLWorldClock>(Provider);
+	TestTrue(TEXT("Alle anderen bekommen die Huelle"), Services->Find<ISLWorldClock>() == Outer);
+	TestTrue(TEXT("Die Huelle fragt den Anbieter"), Services->FindWrapped<ISLWorldClock>() == Inner);
+
+	Services->UnregisterWrapper<ISLWorldClock>(Provider);
+	TestTrue(TEXT("Nur die Huelle selbst kann sich abmelden"), Services->Find<ISLWorldClock>() == Outer);
+	Services->UnregisterWrapper<ISLWorldClock>(Wrapper);
+	TestTrue(TEXT("Danach antwortet wieder der Anbieter"), Services->Find<ISLWorldClock>() == Inner);
 	return !HasAnyErrors();
 }
 

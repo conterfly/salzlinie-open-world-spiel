@@ -27,7 +27,7 @@ Nr | Status | Tests bestanden | GPU ms | CPU ms | VRAM MB | RAM MB | Datum
 015 | ungeprüft | 0/6 | – | – | – | – | –
 022 | ungeprüft | 0/6 | – | – | – | – | –
 023 | ungeprüft | 0/6 | – | – | – | – | –
-026 | offen | 0/6 | – | – | – | – | –
+026 | ungeprüft | 0/6 | – | – | – | – | –
 027 | offen | 0/6 | – | – | – | – | –
 028 | offen | 0/6 | – | – | – | – | –
 030 | offen | 0/6 | – | – | – | – | –
@@ -312,6 +312,19 @@ Datum | Modul | Änderung | betroffene Module
 2026-12-29 | 015 | CreateAssets speichert jedes Pflanzenmodell sofort und gibt den Arbeitsspeicher wieder frei. Der erste Lauf dauert dadurch geschätzt 10 bis 30 min, danach entstehen nur fehlende Modelle neu | 001
 2026-12-29 | 015 | ASLTree: neu `Habit` und `VariantIndex`, beide im Details-Fenster wählbar | 012, 014
 2026-12-29 | 015 | USLMaterialAudit: Bei Pflanzen gilt für die Texturdichte nur die untere Grenze. Ein Blatt trägt seine Adern einmal über die ganze Fläche | 025
+2026-12-29 | 026 | USLServices: Eine Hülle ergänzt einen Dienst, ohne ihn zu verdrängen (`RegisterWrapper`, `UnregisterWrapper`, `FindWrapped`). USLWetSurfaceQuery legt sich so um den Boden aus 009 und rechnet Nässe, Pfützen und Feuchte dazu | 002, 009, 016
+2026-12-29 | 026 | FSLSurfaceState: neu Feuchte, weiche Tiefe, Festigkeit in kPa, Staub und Bodenwärme. Dazu `GetFriction(kmh)` mit Aquaplaning, `GetSinkCm(kPa)`, `GetTireSinkCm` und `GetTireResistance`. Schnee und Eis (016) benutzen dieselben Felder | 016, 031, 034, 041, 042, 049
+2026-12-29 | 026 | Neue Schnittstelle ISLGroundTracks: `AddTire(FSLTireTrack, Boden)` und `AddFootprint(FSLFootprint, Boden)`. Wer auftritt oder rollt, meldet es. Der Anbieter macht daraus Abdrücke, Reifenprofil, Gummi und Matsch an der Sohle | 034, 041, 051, 062
+2026-12-29 | 026 | Neue Schnittstelle ISLPlantTouch: `GetThicket01` sagt, wie fest ein Busch hält, `Bump` bringt Baum oder Busch zum Wackeln | 031, 034, 041, 051
+2026-12-29 | 026 | USLWetnessSubsystem: `GetWet01At`, `GetDepthCmAt`, `SetWater`, `SetDrought`, `GetSoleMud01(Besitzer, Fuß)`. Vier Wasserkonten (Schatten, vormittags, mittags, nachmittags) laufen über die ganze Welt, nichts wird je Zelle gespeichert | 013, 016, 027, 028, 062, 092
+2026-12-29 | 026 | MPC_World: neu die Karten RoofMap, PuddleMap, TireMap und PrintMap, dazu WetBySun, FillBySun, RainRings, TireClear01, Push0 bis Push5 und Shake. Neue Funktionen MF_Puddle und MF_Prints, MF_Wetness hat jetzt fünf Ausgänge | 025, 027, 028
+2026-12-29 | 026 | Instanzen von M_Opaque: `PuddleShare01` = 1 erlaubt Pfützen, `PrintShare01` = 1 zeigt Abdrücke. Beide sind nur bei Böden an, Spalten in SLFacadeMaterials.csv | 011, 013, 014
+2026-12-29 | 026 | Trockenheit kommt jetzt aus dem Bodenwasser. `sl.Material.Set Drought` stellt das Wasser passend ein, danach rechnen Regen und Hitze weiter | 015, 020, 023
+2026-12-29 | 026 | USLMaterialParameterSubsystem: `SetOwnWetness(Komponente, 0 bis 1)` für Autos und Figuren. USLWeatherSubsystem: `GetRainTotalMm()` | 023, 034, 037, 042
+2026-12-29 | 026 | FSLTrackMap liegt jetzt in SLCore, neu daneben TSLWanderMap (Karte, die mit der Kamera wandert) und FSLMapUpload | 015, 028, 062
+2026-12-29 | 026 | Neue Klasse USLTreeComponent für Bäume. Neues Kollisionsprofil SLThinTree: Figuren prallen ab, Autos fahren hindurch. SLBush überlappt jetzt auch mit Figuren | 001, 010, 012, 015, 020
+2026-12-29 | 026 | Neue Befehle `sl.Wetness.Set <Naesse> <Pfuetzen>`, `sl.Wetness.Status`, `sl.Wetness.Debug <0 oder 1>`. Neuer Menüpunkt „Build Puddle Masks“, `Pruefen.bat` ruft ihn selbst auf | 008, 011
+2026-12-29 | 026 | `Tools/Check.ps1` verlangt zusätzlich SL.Render.026.GpuCost | 001, 009
 
 ## Handarbeit offen
 Modul | Schritt | Stand
@@ -469,6 +482,14 @@ M1 | Wenn dieser Lauf grün ist: `Pruefen.bat -Measure` in einem Terminal starte
 023 | `sl.Weather.Auto`, dann `sl.Weather.Forecast`: Die nächsten 5 Wetterlagen stehen im Protokoll | offen
 023 | Bei Cloudy am Abend (`sl.Time.Set 18.5`) gegen die Sonne sehen: Lichtstrahlen fallen durch die Lücken der Wolken | offen
 023 | Tools/Test.ps1 -Filter SL.Render.023 ausführen (macht auch `Pruefen.bat`), danach Tools/Test.ps1 -Filter SL.Render.023.GpuCost -Game. Kostet der Nebel mehr als 0,30 ms: in DefaultScalability.ini r.VolumetricFog.GridPixelSize von 16 auf 24 | offen
+026 | `Pruefen.bat` legt alles von selbst an und sucht die Senken in den Karten. Lief es schon vor diesem Stand, vorher den Ordner SL/Render/025_Materialien im Content Browser löschen und danach `Pruefen.bat` starten | offen
+026 | Play drücken, `sl.Weather.Set Rain 5`, vier Minuten warten: Die Straße wird dunkel und glänzt, in den Senken wachsen Pfützen mit Tropfenringen. Unter Vordächern bleibt es trocken. Je ein Bild schicken | offen
+026 | Danach `sl.Weather.Set Clear 5` bei `sl.Time.Set 13`: Sonnige Stellen trocknen in rund 6 min, Schatten bleibt viel länger nass | offen
+026 | Durch nasse Erde und dann über Asphalt laufen: erst Abdrücke mit Tiefe, dann Matschabdrücke, die von Schritt zu Schritt blasser werden | offen
+026 | Mit dem Auto auf trockener Straße voll bremsen (schwarze Streifen), dann über nasse Wiese fahren (Profil im Boden), dann zurück auf die Straße (Matschspur) | offen
+026 | In einen Busch laufen: Die Zweige weichen aus, die Figur wird langsam und kommt mit Mühe durch. Gegen einen dünnen Baum rennen: Die Figur prallt ab, die Krone wackelt | offen
+026 | Aus 100 km/h bremsen, trocken und nass: 38 m und 55 m. Mit über 80 km/h durch eine tiefe Pfütze fahren: Das Auto schwimmt kurz auf | offen
+026 | Tools/Test.ps1 -Filter SL.Render.026 ausführen (macht auch `Pruefen.bat`), danach Tools/Test.ps1 -Filter SL.Render.026.GpuCost -Game. Protokolle und Saved/Messwerte/026_Nasse-Oberflaechen mitschicken | offen
 
 ## Offene Punkte
 Nr | [PRÜFEN] oder Fehler | Modul | Entscheidung
@@ -606,7 +627,7 @@ Nr | [PRÜFEN] oder Fehler | Modul | Entscheidung
 131 | Weite aus dem Sprint folgt aus Tempo, Sprunghöhe und Schwerkraft | 031 | Rechnerisch rund 4,36 m, erlaubt sind 4,3 m ± 5 %
 132 | Auf der Tastatur gibt es keine Taste zum Gehen, der Stick geht bis 60 % Ausschlag. Schleichen kommt mit 073 | 073, 098 | Annahme, Modul 003 hat keine Aktion dafür
 133 | Luftsteuerung 0,1, Drehtempo 540 Grad/s, Abfrage des Bodens und Suche nach Zielen alle 0,1 s stehen nicht im Modul | 031 | Annahme. Ändern in DA_Movement_Default
-134 | Tempo auf Sand und Schlamm steht in SourceData/031_Laufen/SLSurfaceSpeeds.csv. Nasser Boden wirkt erst, wenn 026 die Nässe liefert | 026 | Schon vorbereitet, 026 muss nichts an der Figur ändern
+134 | Tempo auf Sand und Schlamm steht in SourceData/031_Laufen/SLSurfaceSpeeds.csv. Nasser Boden wirkt erst, wenn 026 die Nässe liefert | 026 | Schon vorbereitet, 026 muss nichts an der Figur ändern. Erledigt mit 026: Tempo folgt jetzt auch aus dem Einsinken
 135 | Steht die Figur auf einem fahrenden Auto, meldet sie das nur. Den Sturz macht 038 | 038 | Bis dahin fährt sie mit
 136 | [PRÜFEN] In 5.9: FAnimInstanceProxy::Evaluate_WithRoot, FCSPose::SafeSetCSBoneTransforms, UCharacterMovementComponent (Stufen, Kanten), Knochennamen thigh_l, calf_l, foot_l, pelvis am MetaHuman | 031 | Namen stammen aus öffentlichem Code bis 5.8, der erste Build zeigt es
 137 | [PRÜFEN] Budget 0,20 ms Animation und 0,10 ms Physik. Spalten im CSV Profiler: SLCharacter/FootIK, GroundCheck, Interaction, PlaceholderBody | 031 | Messen, sobald die Figur ein Skelett hat
@@ -614,7 +635,7 @@ Nr | [PRÜFEN] oder Fehler | Modul | Entscheidung
 139 | Alle fertigen Module liegen als eigene Zweige `modul/<Nr>-<Name>` auf GitHub (öffentlich). Der Zweig main hat noch den ersten Stand, nur mit Docs | 001 | Zusammenführen erst nach grünem Build und grünen Tests
 140 | Logik von Modul 041 lief nur mit nachgebauten Unreal-Typen, nicht mit der Engine. Dort: 0–100 in 7,51 s, Spitze 209,9 km/h, Bremsweg 38,6 m trocken und 53,2 m nass, Kreis 0,895 g trocken und 0,627 g nass, Wanken 3,5 Grad | 041 | zählt nicht als bestandener Test
 141 | [PRÜFEN] 80 Autos in 1,50 ms: Im Nachbau auf einem Kern 1,7 bis 1,8 ms je Bild, wenn alle voll rechnen, und 1,1 ms, wenn sie sich auf 300 m Straße vor der Kamera verteilen. Ab 60 m Abstand rechnen Autos mit halb so vielen Teilschritten und fragen den Boden seltener ab (FullDetailM) | 041 | Der Test EightyCars misst den schlimmsten Fall ohne Kamera und kann deshalb rot sein. Zahl aus dem ersten Protokoll hier eintragen, vor 055 entscheiden
-142 | Reibwerte aus Master 1.4 (1,04 trocken, 0,72 nass) sind Mittelwerte über den Bremsweg. Der Reifen hat 1,165 in Fahrtrichtung und 0,935 quer, damit Bremsweg und Kreisfahrt zugleich passen. Nasser Asphalt zählt 0,69 davon | 026 | 026 muss für 100 % Nässe 0,69 liefern
+142 | Reibwerte aus Master 1.4 (1,04 trocken, 0,72 nass) sind Mittelwerte über den Bremsweg. Der Reifen hat 1,165 in Fahrtrichtung und 0,935 quer, damit Bremsweg und Kreisfahrt zugleich passen. Nasser Asphalt zählt 0,69 davon | 026 | 026 muss für 100 % Nässe 0,69 liefern. Erledigt: SLWetFriction.csv liefert 0,69
 143 | Ohne ABS wird der Bremsweg trocken 13,6 % länger (Ziel 15 %), nass 19,7 % | 041 | Ergebnis der verlangten Kurve mit 25 % Abfall. Trocken liegt es in der Toleranz
 144 | Max Substep Delta Time ist 0,0084 statt 0,008 | 041 | Abweichung. 60 FPS brauchen so zwei Teilschritte statt drei, die Messwerte bleiben gleich
 145 | [PRÜFEN] Async Physics (Project Settings > Physics > Tick Physics Async) bleibt aus. Zusammen mit Substepping gilt nur eines von beiden | 041 | Einstellung nicht einschalten, die Fahrphysik ist auf Substepping abgestimmt
@@ -743,7 +764,7 @@ Nr | [PRÜFEN] oder Fehler | Modul | Entscheidung
 270 | Für die Vorgabe „18 % Regen“ zählen Rain und Thunderstorm zusammen | 023 | Küste 14,3 % und 3,5 %, Sümpfe 20,3 % und 9,8 %, Berge 22 % (nicht vorgegeben), Wüste 1,8 %
 271 | Das Klima wechselt noch nicht von selbst. Die Wüste, Sümpfe und Berge melden sich mit `SetRegion`, sobald ihre Gebiete stehen | 013, 016, 023 | Bis dahin gilt überall Port Halden, `sl.Weather.Region` schaltet von Hand um
 272 | Regen fällt bis 028 auch unter Dächer und Brücken | 023, 028 | So steht es in der Vorgabe, 028 prüft die Überdachung
-273 | Nasse Straßen und Pfützen kommen mit 026, Tropfen auf Scheiben mit 028 | 023, 026, 028 | RainMmH und das Ereignis sind dafür da
+273 | Nasse Straßen und Pfützen kommen mit 026, Tropfen auf Scheiben mit 028 | 023, 026, 028 | RainMmH und das Ereignis sind dafür da. Straßen und Pfützen erledigt mit 026
 274 | Regen sind bis 028 6.000 Tropfen in einem Volumen von 24 x 24 x 12 m um die Kamera, nur die Grafikkarte bewegt sie. Weiter weg ersetzt sie der Nebel | 023 | Ein einziger Zeichenaufruf. 028 entscheidet, ob Niagara mit 12.000 Tropfen ihn ersetzt oder nur die Spritzer ergänzt
 275 | Der Blitz ist ein Punktlicht mit rund 14 km Reichweite und ohne Schatten. [PRÜFEN] Was es mit MegaLights kostet | 023, 027 | FlashCd in DA_WeatherSettings senken verkleinert auch die Reichweite
 276 | Der Schalter für lichtempfindliche Spieler steht bis zum Menü nur in der Konfiguration (bReduceFlashes) | 023, 093 | Dann glüht die Wolke 2,4 s weich auf, ohne Impulse und ohne Blitzkanal
@@ -757,13 +778,26 @@ Nr | [PRÜFEN] oder Fehler | Modul | Entscheidung
 282 | Die Karte wird 200 km² groß, dazu kommen Regionen, Innenleben, Spuren und mehr. Alles steht in Docs/WUENSCHE.md, der Plan in Docs/SALZLINIE.md bleibt unverändert | 009, 012 | Wunsch vom 28.12. L_Veyara ist weiter die Testkarte
 283 | Fertige Modelle von Fab stehen mit Bewertung in Docs/FAB_LISTE.md. Low Poly ist ausgeschlossen | 012, 014, 042, 052 | Wunsch vom 28.12. Gekauft wird nichts ohne Zustimmung
 284 | Speicherplatz der 244 Pflanzen: geschätzt 3 bis 6 GB in Content, dazu dasselbe noch einmal im Zwischenspeicher der Engine | 015 | Misst erst Unreal. Zu viel: OpenCount, ForestCount und StreetCount in SLPlantShapes.csv senken
-285 | Trockenheit kommt bis 026 nur aus dem Befehl. Danach rechnet das Bodenwasser aus Regen und Hitze mit. Das Austrocknen rund um ein Feuer folgt mit 020 | 015, 020, 026 | Wunsch vom 28.12.
-286 | Büsche und tiefe Äste weichen noch nicht aus, nur Gras | 015, 026 | Folgt mit den Spuren in 026. Die Nummer des Asts steht schon in jedem Modell
+285 | Trockenheit kommt bis 026 nur aus dem Befehl. Danach rechnet das Bodenwasser aus Regen und Hitze mit. Das Austrocknen rund um ein Feuer folgt mit 020 | 015, 020, 026 | Wunsch vom 28.12.. Bodenwasser erledigt mit 026
+286 | Büsche und tiefe Äste weichen noch nicht aus, nur Gras | 015, 026 | Folgt mit den Spuren in 026. Die Nummer des Asts steht schon in jedem Modell. Erledigt mit 026
 287 | Alle Klimazonen von L_Veyara gelten als Küste. Gebirge, Wüste und Sumpf sind nur im Test zu sehen | 012, 015 | Die Regionen legt 012 an
 288 | Tests, die über die Vorgabe hinausgehen: SL.World.015.Species und SL.World.015.Sap | 015 | Prüfen Exemplare, Mischung der Wiesen, Saft und Anzapfen
 289 | Die 244 Pflanzenmodelle SM_Veg_* kommen nicht ins Repository (.gitignore) | 001, 015 | Mehrere GB, das sprengt den Speicher von Git LFS. CreateAssets erzeugt sie auf jedem Rechner gleich
+290 | Nässe und Trocknen laufen in echten Minuten, das Bodenwasser in Spieltagen. Bei 48 min je Spieltag wäre eine Straße sonst in Sekunden trocken | 023, 026 | Annahme. Werte in DA_WetnessSettings
+291 | Dächer kennt die Karte nur im Umkreis von 64 m um die Kamera, Fuß- und Reifenspuren im Umkreis von 20 m. Weiter weg gilt offener Himmel ohne Spuren | 026, 062 | Annahme, spart Speicher. Dauerhafte Beweisspuren kommen mit 062
+292 | Baumkronen halten in dieser Rechnung keinen Regen ab und werfen keinen Schatten auf den Trockenstand. Gebäude und Dächer schon | 015, 026 | Annahme. Bei Bedarf Kronen als zweite, durchlässige Schicht
+293 | Regen wäscht auch Spuren unter einem Dach langsam aus, weil alle Spuren dieselbe Uhr haben | 026, 062 | klein, erst ändern, wenn es auffällt
+294 | Bis zum echten Skelett meldet die Gliederpuppe die Schritte (USLPlaceholderBody) | 034 | 034 übernimmt das mit dem Aufsetzen der echten Füße
+295 | Schuhe tragen Matsch auf jeden Boden mit PrintShare01 = 1. Böden in Wohnungen bekommen den Wert mit 014, dort bleibt der Schmutz bis zum Putzen | 014, 062, 080 | Wunsch vom 28.12.
+296 | Staub auf Scheiben, Fingerabdrücke und Putzen fehlen noch | 028, 062 | Wunsch vom 28.12.
+297 | Kakteen und Agaven bremsen wie Büsche und bleiben steif, stechen aber noch nicht | 026, 035 | Schaden kommt mit der Gesundheit
+298 | Höchstens sechs Körper schieben Zweige gleichzeitig, die nächsten an der Kamera. Es wackelt immer nur der zuletzt stärkste gestoßene Baum | 026, 051 | Annahme, reicht für das, was man aus der Nähe sieht
+299 | Nässe, Pfützen und Spuren stecken in den Materialien. Ihr Anteil (Ziel 0,30 ms) lässt sich nur im Vergleich mit einem Lauf bei Sonne messen | 026 | [PRÜFEN] SL.Render.026.GpuCost gegen SL.Render.025.TexturePool
+300 | Frost, Schnee und Eis fehlen. Die Felder dafür sind da | 016 | 016 füllt FSLSurfaceState
+301 | Tests, die über die Vorgabe hinausgehen: SL.Render.026.Soil, Ground, PrintShape, PrintFade, MudCarry, PlantTouch und SL.Core.002.ServiceWrapper | 002, 026 | Prüfen Boden, Spuren, Matsch und Büsche
+302 | [PRÜFEN] Ein Busch steht als Instanz in USLBushComponent. Dass die Figur beim Hineinlaufen wirklich langsamer wird, zeigt erst Unreal, im Test ist nur die Rechnung geprüft | 026, 031 | Handarbeit 026
 
 ## Nächster Schritt
-Module laufen ohne „weiter“ durch (Punkt 185). Geschrieben sind aus M2 004, 005, 007, 008, 010, 011, 015, 022 und 023, weiter mit 026.
+Module laufen ohne „weiter“ durch (Punkt 185). Geschrieben sind aus M2 004, 005, 007, 008, 010, 011, 015, 022, 023 und 026, weiter mit 027.
 
 Auf dem Rechner mit Unreal `Pruefen.bat` starten (baut, legt Assets und Karten an, testet) und das ZIP aus Saved/Protokolle schicken. Fehler daraus kommen zuerst.

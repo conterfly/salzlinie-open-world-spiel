@@ -41,6 +41,66 @@ struct SLRENDER_API FSLWetFrictionPoint
 	float LossShare01 = 0.0f;
 };
 
+/** So verhält sich ein weicher Boden bei einem bestimmten Wassergehalt. */
+USTRUCT(BlueprintType)
+struct SLRENDER_API FSLSoilPoint
+{
+	GENERATED_BODY()
+
+	/** Bei diesem Druck sinkt etwas 1 cm ein. Ein Schuh drückt mit rund 60 kPa, ein Reifen mit 120. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SL|Soil", meta = (ClampMin = "1", ClampMax = "10000"))
+	float StiffnessKpa = 500.0f;
+
+	/** So dick ist die weiche Schicht. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SL|Soil", meta = (ClampMin = "0", ClampMax = "100", Units = "cm"))
+	float SoftDepthCm = 5.0f;
+
+	/** Faktor auf den trockenen Reibwert aus DA_SurfaceTable. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SL|Soil", meta = (ClampMin = "0.1", ClampMax = "2"))
+	float FrictionFactor = 1.0f;
+};
+
+/** Ein weicher Boden: staubtrocken, feucht und durchnässt. Dazwischen wird gemischt. */
+USTRUCT(BlueprintType)
+struct SLRENDER_API FSLSoilRow
+{
+	GENERATED_BODY()
+
+	FSLSoilPoint GetPoint(float MoisturePct) const;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SL|Soil", meta = (SLRequired, Categories = "SL.Surface"))
+	FGameplayTag Type;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SL|Soil")
+	FSLSoilPoint Dry;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SL|Soil")
+	FSLSoilPoint Damp;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SL|Soil")
+	FSLSoilPoint Soaked;
+
+	/** So gut hält der Boden Wasser. Sand läuft leer, Erde bleibt lange feucht. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SL|Soil", meta = (ClampMin = "0", ClampMax = "1.5"))
+	float WaterHoldFactor = 1.0f;
+
+	/** Dieser Teil des Rollwiderstands aus DA_SurfaceTable bleibt. Den Rest rechnet das Einsinken. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SL|Soil", meta = (ClampMin = "0", ClampMax = "1"))
+	float RollingShare01 = 0.3f;
+
+	/** So sehr staubt es, wenn der Boden ganz trocken ist. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SL|Soil", meta = (ClampMin = "0", ClampMax = "1"))
+	float DryDust01 = 0.5f;
+
+	/** So gut klebt der nasse Boden an Schuhen und Reifen. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SL|Soil", meta = (ClampMin = "0", ClampMax = "1"))
+	float Sticky01 = 0.5f;
+
+	/** Zu diesem Wassergehalt gehören Damp und Soaked. */
+	static constexpr float DampPct = 40.0f;
+	static constexpr float SoakedPct = 90.0f;
+};
+
 /** Zeiten sind echte Minuten bei Zeitfaktor 1, wie beim Wetter. Nur das Bodenwasser rechnet in Spieltagen. */
 UCLASS(BlueprintType)
 class SLRENDER_API USLWetnessSettings : public UDataAsset
@@ -50,6 +110,9 @@ class SLRENDER_API USLWetnessSettings : public UDataAsset
 public:
 	/** Faktor auf den trockenen Reibwert bei dieser Nässe. Ohne Zeile in WetFrictions gilt der Standardwert von FSLWetFriction. */
 	float GetFrictionFactor(const FGameplayTag& Type, float WetnessPct) const;
+
+	/** nullptr bei hartem Boden. */
+	const FSLSoilRow* FindSoil(const FGameplayTag& Type) const;
 
 #if WITH_EDITOR
 	virtual EDataValidationResult IsDataValid(FDataValidationContext& Context) const override;
@@ -121,7 +184,19 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SL|Soil", meta = (ClampMin = "1", ClampMax = "365"))
 	float RecoverDays = 6.0f;
 
-	/** Je Oberfläche eine Zeile. */
+	/** Eine Zeile je weichem Boden. Wer hier fehlt, ist hart, z. B. Asphalt. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SL|Soil", meta = (SLRequired, TitleProperty = "Type"))
+	TArray<FSLSoilRow> Soils;
+
+	/** So viel von der vollen Feuchte bringt nur der Regenfilm an der Oberfläche. Den Rest bringt das Wasser in der Tiefe. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SL|Soil", meta = (ClampMin = "0", ClampMax = "1"))
+	float FilmShare01 = 0.45f;
+
+	/** So viel wärmer als die Luft wird trockener Boden in voller Sonne. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SL|Soil", meta = (ClampMin = "0", ClampMax = "60", Units = "Celsius"))
+	float SunHeatC = 28.0f;
+
+	/** Je harter Oberfläche eine Zeile. Weiche Böden stehen in Soils. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SL|Friction", meta = (SLRequired, TitleProperty = "Type"))
 	TArray<FSLWetFriction> WetFrictions;
 
@@ -147,6 +222,30 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SL|Tracks", meta = (ClampMin = "0", ClampMax = "1"))
 	float TireClear01 = 0.6f;
 
+	/** Ein 3 cm tiefer Abdruck ist nach dieser Zeit verweht. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SL|Tracks", meta = (ClampMin = "0.1", ClampMax = "600", Units = "min"))
+	float PrintMin = 20.0f;
+
+	/** Matsch auf hartem Boden trocknet und bröselt in dieser Zeit weg. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SL|Tracks", meta = (ClampMin = "0.1", ClampMax = "600", Units = "min"))
+	float MudMin = 15.0f;
+
+	/** Regen mit 6 mm/h wäscht Abdrücke und Matsch in dieser Zeit weg. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SL|Tracks", meta = (ClampMin = "0.1", ClampMax = "600", Units = "min"))
+	float PrintRainMin = 2.0f;
+
+	/** Gummi auf der Straße. Regen ändert daran nichts. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SL|Tracks", meta = (ClampMin = "0.1", ClampMax = "600", Units = "min"))
+	float RubberMin = 45.0f;
+
+	/** Nach so vielen Schritten auf hartem Boden ist die Sohle sauber. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SL|Tracks", meta = (ClampMin = "1", ClampMax = "100"))
+	float MudStepCount = 14.0f;
+
+	/** Nach diesem Weg auf hartem Boden ist ein Reifen sauber. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SL|Tracks", meta = (ClampMin = "1", ClampMax = "500", Units = "m"))
+	float MudWayM = 60.0f;
+
 	/** Ein nasses Auto oder eine nasse Figur trocknet unter Dach in dieser Zeit. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SL|Drying", meta = (ClampMin = "0.1", ClampMax = "600", Units = "min"))
 	float MoverDryMin = 8.0f;
@@ -166,4 +265,8 @@ public:
 	/** Bahnen, auf denen Reifen das Wasser verdrängt haben. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SL|Materials", meta = (SLRequired))
 	TObjectPtr<UTextureRenderTarget2D> TireTexture;
+
+	/** Fußabdrücke, Matsch und Gummi rund um die Kamera. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SL|Materials", meta = (SLRequired))
+	TObjectPtr<UTextureRenderTarget2D> PrintTexture;
 };

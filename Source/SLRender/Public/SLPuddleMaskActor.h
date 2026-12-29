@@ -20,6 +20,11 @@ public:
 
 	USLPuddleMask& GetMask() const { return *Mask; }
 
+#if WITH_EDITOR
+	/** Die ganze Kachel, damit World Partition sie so früh lädt, wie die Karte der Pfützen sie braucht. */
+	virtual void GetStreamingBounds(FBox& OutRuntimeBounds, FBox& OutEditorBounds) const override;
+#endif
+
 protected:
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;

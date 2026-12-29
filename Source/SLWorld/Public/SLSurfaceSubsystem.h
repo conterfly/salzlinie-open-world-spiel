@@ -50,12 +50,15 @@ private:
 
 		/** Stelle in States. */
 		int32 StateIndex = 0;
+		FVector3f Normal = FVector3f::UpVector;
 	};
 
 	void RegisterService();
 
 	/** Strahl ohne Zwischenspeicher. Ergebnis ist eine Stelle in States. */
-	int32 TraceState(const FVector& Location) const;
+	int32 TraceState(const FVector& Location, FVector& OutNormal) const;
+
+	FSLSurfaceState MakeState(const FCell& Cell) const;
 
 	void WarnMissingMaterial(const FHitResult& Hit) const;
 

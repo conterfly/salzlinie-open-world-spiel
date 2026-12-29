@@ -24,10 +24,12 @@ bool FSLWetnessAssets::Build(FObjectSource Source)
 	Settings->RoofTexture = LoadMap(FSLMaterialAssets::RoofTextureName);
 	Settings->PuddleTexture = LoadMap(FSLMaterialAssets::PuddleTextureName);
 	Settings->TireTexture = LoadMap(FSLMaterialAssets::TireTextureName);
-	if (Settings->WorldParams == nullptr || Settings->RoofTexture == nullptr || Settings->PuddleTexture == nullptr || Settings->TireTexture == nullptr)
+	Settings->PrintTexture = LoadMap(FSLMaterialAssets::PrintTextureName);
+	if (Settings->PrintTexture == nullptr || Settings->WorldParams == nullptr || Settings->RoofTexture == nullptr || Settings->PuddleTexture == nullptr || Settings->TireTexture == nullptr)
 	{
 		return false;
 	}
-	const FString FrictionFile = FPaths::ProjectDir() / TEXT("SourceData/026_Nasse-Oberflaechen/SLWetFriction.csv");
-	return FSLCsvStructList::ReadFile(FrictionFile, *Settings, GET_MEMBER_NAME_CHECKED(USLWetnessSettings, WetFrictions));
+	const FString Folder = FPaths::ProjectDir() / TEXT("SourceData/026_Nasse-Oberflaechen");
+	return FSLCsvStructList::ReadFile(Folder / TEXT("SLWetFriction.csv"), *Settings, GET_MEMBER_NAME_CHECKED(USLWetnessSettings, WetFrictions))
+		&& FSLCsvStructList::ReadFile(Folder / TEXT("SLSoils.csv"), *Settings, GET_MEMBER_NAME_CHECKED(USLWetnessSettings, Soils));
 }

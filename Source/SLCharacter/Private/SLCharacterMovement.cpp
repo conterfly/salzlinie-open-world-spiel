@@ -1,5 +1,7 @@
 #include "SLCharacterMovement.h"
 
+#include "Components/PrimitiveComponent.h"
+#include "Interfaces/SLPlantTouch.h"
 #include "Interfaces/SLSurfaceQuery.h"
 #include "Perf/SLTimingScope.h"
 #include "Save/SLSaveSubsystem.h"
@@ -47,14 +49,14 @@ void USLCharacterMovement::ApplySettings(const USLMovementSettings& NewSettings)
 	// Aus dem Data Asset steht nur die Höhe fest, das Tempo beim Absprung folgt aus der Schwerkraft.
 	JumpZVelocity = FMath::Sqrt(2.0f * FMath::Abs(GetGravityZ()) * NewSettings.JumpHeightM * 100.0f);
 
-	SurfaceFactor = NewSettings.GetSurfaceFactor(Surface.Type);
+	ApplySurface();
 }
 
 float USLCharacterMovement::GetMaxSpeed() const
 {
 	if (IsMovingOnGround() || IsFalling())
 	{
-		return static_cast<float>(Settings->GetSpeedCmPerSec(Gait)) * SurfaceFactor;
+		return static_cast<float>(Settings->GetSpeedCmPerSec(Gait)) * SurfaceFactor * ThicketFactor;
 	}
 	return Super::GetMaxSpeed();
 }
@@ -80,6 +82,7 @@ void USLCharacterMovement::UpdateCharacterStateBeforeMovement(float DeltaSeconds
 		SL_TIMING_SCOPE(SLCharacter, GroundCheck, Gameplay);
 		CheckDelaySec = Settings->SurfaceCheckSec;
 		CheckGround();
+		CheckThicket();
 		CheckBase();
 	}
 }
@@ -87,7 +90,43 @@ void USLCharacterMovement::UpdateCharacterStateBeforeMovement(float DeltaSeconds
 void USLCharacterMovement::CheckGround()
 {
 	Surface = USLServices::Find<ISLSurfaceQuery>(this)->QuerySurface(GetActorFeetLocation());
-	SurfaceFactor = Settings->GetSurfaceFactor(Surface.Type);
+	ApplySurface();
+}
+
+void USLCharacterMovement::CheckThicket()
+{
+	float Held01 = 0.0f;
+	if (UpdatedPrimitive != nullptr)
+	{
+		const ISLPlantTouch* const Plants = USLServices::Find<ISLPlantTouch>(this);
+		for (const FOverlapInfo& Touch : UpdatedPrimitive->GetOverlapInfos())
+		{
+			if (const UPrimitiveComponent* const Component = Touch.OverlapInfo.GetComponent())
+			{
+				Held01 = FMath::Max(Held01, Plants->GetThicket01(*Component, Touch.GetBodyIndex(), GetActorFeetLocation()));
+			}
+		}
+	}
+	ThicketFactor = 1.0f - Held01;
+}
+
+void USLCharacterMovement::HandleImpact(const FHitResult& Impact, float TimeSlice, const FVector& MoveDelta)
+{
+	// Wer nur an einem Stamm entlangstreift, bringt ihn nicht zum Wackeln.
+	constexpr double MinBumpCmPerSec = 200.0;
+	const UPrimitiveComponent* const Component = Impact.GetComponent();
+	const double IntoCmPerSec = -FVector::DotProduct(Velocity, Impact.ImpactNormal);
+	if (Component != nullptr && IntoCmPerSec > MinBumpCmPerSec)
+	{
+		USLServices::Find<ISLPlantTouch>(this)->Bump(*Component, Impact.Item, -Impact.ImpactNormal * IntoCmPerSec, Mass);
+	}
+	Super::HandleImpact(Impact, TimeSlice, MoveDelta);
+}
+
+void USLCharacterMovement::ApplySurface()
+{
+	SinkCm = Surface.GetSinkCm(Settings->FootPressureKpa);
+	SurfaceFactor = Settings->GetSurfaceFactor(Surface.Type) * Settings->GetSinkFactor(SinkCm);
 }
 
 void USLCharacterMovement::CheckBase()

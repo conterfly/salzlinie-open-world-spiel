@@ -35,6 +35,9 @@ public:
 	/** 1,0, wenn es für den Untergrund keine Zeile gibt. */
 	float GetSurfaceFactor(const FGameplayTag& Type) const;
 
+	/** Faktor auf das Tempo, wenn die Füße so tief einsinken. */
+	float GetSinkFactor(float SinkCm) const;
+
 #if WITH_EDITOR
 	virtual EDataValidationResult IsDataValid(FDataValidationContext& Context) const override;
 #endif
@@ -59,6 +62,17 @@ public:
 	/** So viel länger ist der Anhalteweg auf ganz nassem Boden. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SL|Speed", meta = (ClampMin = "1", ClampMax = "3"))
 	float WetStopFactor = 1.15f;
+
+	/** So stark drückt ein Schuh beim Gehen auf den Boden. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SL|Speed", meta = (ClampMin = "5", ClampMax = "500"))
+	float FootPressureKpa = 60.0f;
+
+	/** Wer so tief einsinkt, kommt nur noch mit DeepSpeedFactor voran. Dazwischen wird gemischt. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SL|Speed", meta = (ClampMin = "1", ClampMax = "100", Units = "cm"))
+	float DeepSinkCm = 25.0f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SL|Speed", meta = (ClampMin = "0.1", ClampMax = "1"))
+	float DeepSpeedFactor = 0.4f;
 
 	/** Drehung der Figur in Laufrichtung, je Sekunde. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SL|Speed", meta = (ClampMin = "90", ClampMax = "2000"))

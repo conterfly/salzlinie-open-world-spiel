@@ -4,10 +4,13 @@
 #include "Engine/StaticMesh.h"
 #include "GameFramework/Character.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "Interfaces/SLGroundTracks.h"
 #include "Perf/SLTimingScope.h"
 #include "SLCharacterCsv.h"
+#include "SLCharacterMovement.h"
 #include "SLFootIKComponent.h"
 #include "SLLegMath.h"
+#include "SLServices.h"
 #include "UObject/ConstructorHelpers.h"
 
 namespace
@@ -105,6 +108,29 @@ void USLPlaceholderBody::TickComponent(float DeltaTime, ELevelTick TickType, FAc
 	UpdateSteps(*Character, DeltaTime);
 	FootIK->UpdateFeet(DeltaTime, Steps.GetFoot(0).Location, Steps.GetFoot(1).Location);
 	Draw();
+	LeavePrints(*Character);
+}
+
+void USLPlaceholderBody::LeavePrints(const ACharacter& Character)
+{
+	const auto* const Movement = Cast<USLCharacterMovement>(Character.GetCharacterMovement());
+	for (int32 Index = 0; Index < FSLStepCycle::FootCount; ++Index)
+	{
+		const bool bPlanted = Steps.GetFoot(Index).bPlanted;
+		if (bPlanted && !bWasPlanted[Index] && Movement != nullptr)
+		{
+			constexpr float SoleCm = 30.0f;
+			FSLFootprint Print;
+			Print.Place = Soles[Index];
+			Print.Forward = FRotator(0.0, Steps.GetFoot(Index).YawDeg, 0.0).Vector();
+			Print.LengthCm = SoleCm;
+			Print.SinkCm = Movement->GetSinkCm();
+			Print.bLeft = Index == 0;
+			Print.Owner = GetOwner();
+			USLServices::Find<ISLGroundTracks>(this)->AddFootprint(Print, Movement->GetSurface());
+		}
+		bWasPlanted[Index] = bPlanted;
+	}
 }
 
 void USLPlaceholderBody::SetPose(const FSLBodyPose& NewPose)

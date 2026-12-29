@@ -15,6 +15,6 @@ class USLNullGroundTracks final : public UObject, public ISLGroundTracks
 	GENERATED_BODY()
 
 public:
-	virtual void AddTire(const FVector& From, const FVector& To, float WidthCm, float Slip01) override {}
-	virtual void AddFootprint(const FVector& Place, const FVector& Forward, float LengthCm, bool bLeft) override {}
+	virtual void AddTire(const FSLTireTrack& Track, const FSLSurfaceState& Ground) override {}
+	virtual void AddFootprint(const FSLFootprint& Print, const FSLSurfaceState& Ground) override {}
 };

@@ -28,6 +28,7 @@
 #include "SLPartitionAssets.h"
 #include "SLPartitionSetup.h"
 #include "SLPostProcessBase.h"
+#include "SLPuddleTool.h"
 #include "SLRoadGraphSubsystem.h"
 #include "SLRoadNetwork.h"
 #include "SLRoadPlan.h"
@@ -155,7 +156,9 @@ bool USLMapTool::Fill(UWorld& World, FString& OutProblem)
 		OutProblem = FString::Printf(TEXT("Gebaeude fehlen. %s"), RunAssetScript);
 		return false;
 	}
-	return USLBlockTool::Build(World, USLBlockTool::GetPrototypeCenter(), Buildings, OutProblem) != nullptr && AddLightAndStart(World, OutProblem);
+	int32 PuddleTileCount = 0;
+	return USLBlockTool::Build(World, USLBlockTool::GetPrototypeCenter(), Buildings, OutProblem) != nullptr && AddLightAndStart(World, OutProblem)
+		&& USLPuddleTool::Build(World, PuddleTileCount, OutProblem);
 }
 
 bool USLMapTool::FillWorld(UWorld& World, const USLStreamingSettings& Streaming, FString& OutProblem)
@@ -189,8 +192,10 @@ bool USLMapTool::FillWorld(UWorld& World, const USLStreamingSettings& Streaming,
 	}
 	BuildLandscapeNanite(World);
 
-	// Pflanzen zuletzt: Sie sparen Straßen und Gebäude aus.
-	if (!USLRoadTool::PlaceBlocks(World, *Plan, OutProblem) || !AddLightAndStart(World, OutProblem) || !USLVegetationTool::Place(World, OutProblem))
+	// Pflanzen zuletzt: Sie sparen Straßen und Gebäude aus. Die Pfützen brauchen beides fertig.
+	int32 PuddleTileCount = 0;
+	if (!USLRoadTool::PlaceBlocks(World, *Plan, OutProblem) || !AddLightAndStart(World, OutProblem) || !USLPuddleTool::Build(World, PuddleTileCount, OutProblem)
+		|| !USLVegetationTool::Place(World, OutProblem))
 	{
 		return false;
 	}

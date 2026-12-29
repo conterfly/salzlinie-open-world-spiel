@@ -38,6 +38,9 @@ public class SLEditor : ModuleRules
 		// Gebäude: Static Meshes aus eigenen Formen
 		PrivateDependencyModuleNames.AddRange(new string[] { "MeshDescription", "StaticMeshDescription" });
 
+		// Menüpunkte unter Tools > Salzlinie
+		PrivateDependencyModuleNames.AddRange(new string[] { "Slate", "SlateCore", "ToolMenus" });
+
 		// Vegetation: PCG-Graphen anlegen und in die Karte setzen
 		PrivateDependencyModuleNames.Add("PCG");
 	}

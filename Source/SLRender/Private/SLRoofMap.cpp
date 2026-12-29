@@ -10,6 +10,12 @@ namespace
 	constexpr double RoofSearchUpCm = 40000.0;
 	constexpr double RoofSearchDownCm = 10000.0;
 
+	/** Weiter weg wirft höchstens noch ein Berg Schatten. */
+	constexpr double SunTraceCm = 30000.0;
+
+	/** Der Strahl zur Sonne beginnt etwas über dem Boden, sonst träfe er ihn selbst. */
+	constexpr double SunLiftCm = 20.0;
+
 	/** Nur, was fest steht. Autos und Personen halten den Regen nicht auf. */
 	FCollisionResponseParams MakeRoofResponses()
 	{
@@ -21,7 +27,7 @@ namespace
 }
 
 FSLRoofMap::FSLRoofMap()
-	: Map(PixelCount, SizeCm, OpenSky)
+	: Map(PixelCount, SizeCm, FLinearColor(OpenSky, 1.0f, 1.0f, 1.0f))
 {
 	AddOpen(Map.GetWindow());
 }
@@ -72,26 +78,80 @@ int32 FSLRoofMap::Trace(const UWorld& World, int32 MaxCount)
 		FHitResult Hit;
 		const bool bHit = World.LineTraceSingleByChannel(Hit, FVector(Place, ViewZ + RoofSearchUpCm), FVector(Place, ViewZ - RoofSearchDownCm), ECC_Visibility, Params, RoofResponses);
 		const float TopCm = bHit ? static_cast<float>(Hit.ImpactPoint.Z) : OpenSky;
-		if (Map.At(Cell) != TopCm)
+		if (Map.At(Cell).R != TopCm)
 		{
-			Map.At(Cell) = TopCm;
+			Map.At(Cell).R = TopCm;
 			Map.AddChange(FIntRect(Cell, Cell + FIntPoint(1, 1)));
+		}
+		const bool bLeadsBlock = (Cell.X & 1) == 0 && (Cell.Y & 1) == 0;
+		if (bHit && bLeadsBlock)
+		{
+			TraceSun(World, Cell, Hit.ImpactPoint);
 		}
 	}
 	return Count;
 }
 
+void FSLRoofMap::TraceSun(const UWorld& World, const FIntPoint& Cell, const FVector& Top)
+{
+	static const FCollisionResponseParams SunResponses = MakeRoofResponses();
+	const FCollisionQueryParams Params(SCENE_QUERY_STAT(SLSunMap), /*bTraceComplex*/ false);
+	const FVector Start = Top + FVector(0.0, 0.0, SunLiftCm);
+	float Light[FSLSunExposure::PartCount];
+	for (int32 Part = 0; Part < FSLSunExposure::PartCount; ++Part)
+	{
+		const FVector End = Start + FSLSunExposure::GetSunDirection(Part) * SunTraceCm;
+		Light[Part] = World.LineTraceTestByChannel(Start, End, ECC_Visibility, Params, SunResponses) ? 0.0f : 1.0f;
+	}
+	const FIntRect Window = Map.GetWindow();
+	for (int32 Index = 0; Index < 4; ++Index)
+	{
+		const FIntPoint Near = Cell + FIntPoint(Index & 1, Index >> 1);
+		if (Window.Contains(Near))
+		{
+			FLinearColor& Pixel = Map.At(Near);
+			Pixel = FLinearColor(Pixel.R, Light[0], Light[1], Light[2]);
+			Map.AddChange(FIntRect(Near, Near + FIntPoint(1, 1)));
+		}
+	}
+}
+
+bool FSLRoofMap::IsInside(const FVector2D& Place) const
+{
+	return (Place - Map.GetCenter()).GetAbs().GetMax() <= SizeCm * 0.48;
+}
+
+double FSLRoofMap::Blend(const FVector2D& Place, TFunctionRef<double(const FLinearColor&)> GetValue) const
+{
+	const FVector2D Scaled = Place / Map.GetCellCm() - FVector2D(0.5, 0.5);
+	const FIntPoint Low(FMath::FloorToInt32(Scaled.X), FMath::FloorToInt32(Scaled.Y));
+	const FVector2D Share(Scaled.X - Low.X, Scaled.Y - Low.Y);
+	const auto Read = [this, &Low, &GetValue](int32 X, int32 Y) { return GetValue(Map.At(Low + FIntPoint(X, Y))); };
+	return FMath::BiLerp(Read(0, 0), Read(1, 0), Read(0, 1), Read(1, 1), Share.X, Share.Y);
+}
+
+FSLSunExposure FSLRoofMap::GetExposure(const FVector& Place, const FVector& Normal) const
+{
+	const FSLSunExposure Facing = FSLSunExposure::FromNormal(Normal);
+	const FVector2D Flat(Place);
+	if (!IsInside(Flat))
+	{
+		return Facing;
+	}
+	const FSLSunExposure Light = {
+		Blend(Flat, [](const FLinearColor& Pixel) { return static_cast<double>(Pixel.G); }),
+		Blend(Flat, [](const FLinearColor& Pixel) { return static_cast<double>(Pixel.B); }),
+		Blend(Flat, [](const FLinearColor& Pixel) { return static_cast<double>(Pixel.A); })
+	};
+	return Facing * Light;
+}
+
 double FSLRoofMap::GetShelter01(const FVector& Place, const FVector& Normal) const
 {
 	const FVector Probe = Place + Normal * ProbeCm;
-	const FVector2D FromCenter = (FVector2D(Probe) - Map.GetCenter()).GetAbs();
-	if (FromCenter.GetMax() > SizeCm * 0.48)
+	if (!IsInside(FVector2D(Probe)))
 	{
 		return 0.0;
 	}
-	const FVector2D Scaled = FVector2D(Probe) / Map.GetCellCm() - FVector2D(0.5, 0.5);
-	const FIntPoint Low(FMath::FloorToInt32(Scaled.X), FMath::FloorToInt32(Scaled.Y));
-	const FVector2D Share(Scaled.X - Low.X, Scaled.Y - Low.Y);
-	const auto IsCovered = [this, &Probe, &Low](int32 X, int32 Y) { return Map.At(Low + FIntPoint(X, Y)) > Probe.Z + SlackCm ? 1.0 : 0.0; };
-	return FMath::BiLerp(IsCovered(0, 0), IsCovered(1, 0), IsCovered(0, 1), IsCovered(1, 1), Share.X, Share.Y);
+	return Blend(FVector2D(Probe), [&Probe](const FLinearColor& Pixel) { return Pixel.R > Probe.Z + SlackCm ? 1.0 : 0.0; });
 }

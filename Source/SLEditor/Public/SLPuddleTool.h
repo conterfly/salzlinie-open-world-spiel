@@ -6,6 +6,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Math/Interval.h"
 #include "UObject/Object.h"
 
 #include "SLPuddleTool.generated.h"
@@ -22,9 +23,9 @@ public:
 	/** Ersetzt alle Senkenkarten der Karte. Liefert die Zahl der Kacheln mit Pfützen. false mit Grund, wenn es keinen Boden gibt. */
 	static bool Build(UWorld& World, int32& OutTileCount, FString& OutProblem);
 
-	/** Misst den Boden von oben. Tile wie in USLPuddleMask, dazu auf jeder Seite MarginCount Zellen. */
-	static FSLPuddleGround Measure(const UWorld& World, const FIntPoint& Tile, int32 MarginCount, const FBox& Bounds);
+	/** Misst den Boden einer Kachel von oben, dazu auf jeder Seite einen Rand. Weit neben Areas bleibt er unbekannt. */
+	static FSLPuddleGround Measure(const UWorld& World, const FIntPoint& Tile, TConstArrayView<FBox2D> Areas, const FDoubleInterval& HeightsCm);
 
-	/** Für den Menüpunkt und den Konsolenbefehl: Ergebnis ins Log und als Hinweis im Editor. */
+	/** Für den Menüpunkt: wirkt auf die geöffnete Karte, das Ergebnis steht im Log. */
 	static void RunFromMenu();
 };

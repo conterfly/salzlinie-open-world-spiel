@@ -48,6 +48,7 @@
 #include "SLTestGame.h"
 #include "SLTestListener.h"
 #include "SLTree.h"
+#include "SLTreeComponent.h"
 #include "SLVegetationAssets.h"
 #include "SLVegetationDef.h"
 #include "SLVegetationSettings.h"
@@ -881,8 +882,9 @@ bool FSLVegetationGraphsTest::RunTest(const FString& Parameters)
 			}
 			++SpawnerCount;
 			TestTrue(Name + TEXT(": Attribut mit dem Mesh"), Selector->AttributeName == SLPlantPins::Mesh);
-			SlowingCount += Selector->TemplateDescriptor.ComponentClass == USLBushComponent::StaticClass() ? 1 : 0;
-			BlockingCount += Selector->TemplateDescriptor.BodyInstance.GetCollisionProfileName() == UCollisionProfile::BlockAll_ProfileName ? 1 : 0;
+			const FName Profile = Selector->TemplateDescriptor.BodyInstance.GetCollisionProfileName();
+			SlowingCount += Profile == USLBushComponent::ProfileName || Profile == USLTreeComponent::ThinProfileName ? 1 : 0;
+			BlockingCount += Profile == UCollisionProfile::BlockAll_ProfileName ? 1 : 0;
 		}
 		TestTrue(Name + TEXT(" verteilt nach DA_VegetationSettings"), Plants != nullptr && Plants->Vegetation == Settings && Plants->Set == Set);
 		TestEqual(Name + TEXT(": Spawner"), SpawnerCount, SLPlantPins::GetGroups(Set).Num());

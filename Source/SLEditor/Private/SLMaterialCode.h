@@ -135,26 +135,45 @@ return saturate((1.4 * Drought - 0.6 * Damp01 - 0.4 * Endurance01) * 2.5);
 	inline const TCHAR* const Wetness = TEXT(R"(
 if (ObjectWet >= 2.0)
 {
-	return float2(ObjectWet - 2.0, 1.0);
+	return float3(ObjectWet - 2.0, 1.0, 0.0);
 }
 float Open01 = 1.0;
-float Wet01 = WorldWet * Share01;
-float3 Probe = Position + SurfaceNormal * 75.0;
-float2 FromRoof = abs(Probe.xy - Roof.xy);
-if ((Wet01 > 0.0 || Fill01 > 0.0) && max(FromRoof.x, FromRoof.y) < Roof.w * 0.48)
+// Sonne vormittags, mittags und nachmittags nach der Neigung der Flaeche.
+float3 Sun = float3(SurfaceNormal.x * 0.819 + SurfaceNormal.z * 0.574, SurfaceNormal.y * 0.5 + SurfaceNormal.z * 0.866, SurfaceNormal.z * 0.574 - SurfaceNormal.x * 0.819);
+Sun = clamp(Sun / float3(0.574, 0.866, 0.574), 0.0, 1.5);
+if (Wets.x + Fills.x > 0.0)
 {
 	static const float RoofCells = 128.0;
-	float2 Scaled = Probe.xy * RoofCells / Roof.w - 0.5;
-	float2 Low = floor(Scaled);
-	float2 Mix = Scaled - Low;
-	float4 Tops;
-	Tops.x = Texture2DSampleLevel(RoofMap, RoofMapSampler, frac((Low + float2(0.5, 0.5)) / RoofCells), 0).r;
-	Tops.y = Texture2DSampleLevel(RoofMap, RoofMapSampler, frac((Low + float2(1.5, 0.5)) / RoofCells), 0).r;
-	Tops.z = Texture2DSampleLevel(RoofMap, RoofMapSampler, frac((Low + float2(0.5, 1.5)) / RoofCells), 0).r;
-	Tops.w = Texture2DSampleLevel(RoofMap, RoofMapSampler, frac((Low + float2(1.5, 1.5)) / RoofCells), 0).r;
-	float4 Covered = step(float4(Probe.z + 25.0, Probe.z + 25.0, Probe.z + 25.0, Probe.z + 25.0), Tops);
-	Open01 = 1.0 - lerp(lerp(Covered.x, Covered.y, Mix.x), lerp(Covered.z, Covered.w, Mix.x), Mix.y);
+	float3 Probe = Position + SurfaceNormal * 75.0;
+	float2 FromRoof = abs(Probe.xy - Roof.xy);
+	float2 FromSun = abs(Position.xy - Roof.xy);
+	if (max(FromRoof.x, FromRoof.y) < Roof.w * 0.48)
+	{
+		float2 Scaled = Probe.xy * RoofCells / Roof.w - 0.5;
+		float2 Low = floor(Scaled);
+		float2 Mix = Scaled - Low;
+		float4 Tops;
+		Tops.x = Texture2DSampleLevel(RoofMap, RoofMapSampler, frac((Low + float2(0.5, 0.5)) / RoofCells), 0).r;
+		Tops.y = Texture2DSampleLevel(RoofMap, RoofMapSampler, frac((Low + float2(1.5, 0.5)) / RoofCells), 0).r;
+		Tops.z = Texture2DSampleLevel(RoofMap, RoofMapSampler, frac((Low + float2(0.5, 1.5)) / RoofCells), 0).r;
+		Tops.w = Texture2DSampleLevel(RoofMap, RoofMapSampler, frac((Low + float2(1.5, 1.5)) / RoofCells), 0).r;
+		float4 Covered = step(float4(Probe.z + 25.0, Probe.z + 25.0, Probe.z + 25.0, Probe.z + 25.0), Tops);
+		Open01 = 1.0 - lerp(lerp(Covered.x, Covered.y, Mix.x), lerp(Covered.z, Covered.w, Mix.x), Mix.y);
+	}
+	if (max(FromSun.x, FromSun.y) < Roof.w * 0.48)
+	{
+		float2 Scaled = Position.xy * RoofCells / Roof.w - 0.5;
+		float2 Low = floor(Scaled);
+		float2 Mix = Scaled - Low;
+		float3 LightA = Texture2DSampleLevel(RoofMap, RoofMapSampler, frac((Low + float2(0.5, 0.5)) / RoofCells), 0).gba;
+		float3 LightB = Texture2DSampleLevel(RoofMap, RoofMapSampler, frac((Low + float2(1.5, 0.5)) / RoofCells), 0).gba;
+		float3 LightC = Texture2DSampleLevel(RoofMap, RoofMapSampler, frac((Low + float2(0.5, 1.5)) / RoofCells), 0).gba;
+		float3 LightD = Texture2DSampleLevel(RoofMap, RoofMapSampler, frac((Low + float2(1.5, 1.5)) / RoofCells), 0).gba;
+		Sun *= lerp(lerp(LightA, LightB, Mix.x), lerp(LightC, LightD, Mix.x), Mix.y);
+	}
 }
+float Wet01 = saturate(Wets.x - dot(Sun, float3(Wets.x - Wets.y, Wets.x - Wets.z, Wets.x - Wets.w))) * Share01;
+float Fill01 = saturate(Fills.x - dot(Sun, float3(Fills.x - Fills.y, Fills.x - Fills.z, Fills.x - Fills.w)));
 Wet01 *= Open01;
 float2 FromTires = abs(Position.xy - Tires.xy);
 if (Wet01 > 0.0 && SurfaceNormal.z > 0.7 && max(FromTires.x, FromTires.y) < Tires.w * 0.49)
@@ -162,7 +181,7 @@ if (Wet01 > 0.0 && SurfaceNormal.z > 0.7 && max(FromTires.x, FromTires.y) < Tire
 	float PressedAt = Texture2DSampleLevel(TireMap, TireMapSampler, frac(Position.xy / Tires.w), 0).r;
 	Wet01 *= 1.0 - TireClear01 * saturate(1.0 - (Tires.z - PressedAt));
 }
-return float2(max(Wet01, ObjectWet), Open01);
+return float3(max(Wet01, ObjectWet), Open01, Fill01);
 )");
 
 	/**
@@ -205,6 +224,71 @@ if (Rings01 * Near01 > 0.0)
 float Ripple = 0.012 * min(length(WindMs.xy), 10.0) * saturate(DepthCm);
 Slope += Ripple * float2(sin(Position.x * 0.31 + Position.y * 0.17 - TimeSec * 6.0), sin(Position.y * 0.37 - Position.x * 0.13 - TimeSec * 5.0));
 return float4(Slope * Near01 * Water01, Water01, 0.08 + 0.17 * Rings01 * (1.0 - Near01));
+)");
+
+	/** Abdrücke aus RT_PrintMap, siehe FSLPrintMap: Neigung (XY, Weltachsen), Tiefe 0 bis 1, Fleck (über 0 Matsch, unter 0 Gummi). */
+	inline const TCHAR* const Prints = TEXT(R"(
+float2 FromCenter = abs(Position.xy - Prints.xy);
+if (Share01 <= 0.0 || SurfaceNormal.z < 0.7 || max(FromCenter.x, FromCenter.y) > Prints.w * 0.49)
+{
+	return float4(0.0, 0.0, 0.0, 0.0);
+}
+static const int Cells = 2048;
+float CellCm = Prints.w / Cells;
+float2 Scaled = Position.xy / CellCm - 0.5;
+int2 Low = int2(floor(Scaled));
+float2 Mix = Scaled - floor(Scaled);
+int Level = int(floor(Position.z / 150.0)) & 7;
+float Depths[4];
+float Stains[4];
+for (int Index = 0; Index < 4; ++Index)
+{
+	// Vier Punkte von Hand mischen: Der Fleck traegt sein Stockwerk mit, das darf kein Filter verwischen.
+	int2 Cell = (Low + int2(Index & 1, Index >> 1)) & (Cells - 1);
+	float2 Bytes = PrintMap.Load(int3(Cell, 0)).rg * 255.0 + 0.5;
+	int Mark = int(Bytes.y);
+	int Away = abs((Mark >> 5) - Level);
+	float Here = min(Away, 8 - Away) <= 1 ? Share01 : 0.0;
+	int Stain = Mark & 31;
+	Depths[Index] = floor(Bytes.x) * 0.1 * Here;
+	Stains[Index] = (Stain > 15 ? (Stain - 15) / 16.0 : Stain / -15.0) * Here;
+}
+float2 Slope;
+Slope.x = lerp(Depths[1] - Depths[0], Depths[3] - Depths[2], Mix.y) / CellCm;
+Slope.y = lerp(Depths[2] - Depths[0], Depths[3] - Depths[1], Mix.x) / CellCm;
+float DepthCm = lerp(lerp(Depths[0], Depths[1], Mix.x), lerp(Depths[2], Depths[3], Mix.x), Mix.y);
+float Stain01 = lerp(lerp(Stains[0], Stains[1], Mix.x), lerp(Stains[2], Stains[3], Mix.x), Mix.y);
+return float4(clamp(Slope, -1.2, 1.2), saturate(DepthCm / 3.0), Stain01);
+)");
+
+	/** Zweige weichen Koerpern aus, dicke Äste kaum. Ein gerammter Stamm schwingt um seinen Fuß. */
+	inline const TCHAR* const Push = TEXT(R"(
+float4 Bodies[6] = { Push0, Push1, Push2, Push3, Push4, Push5 };
+float Loose01 = saturate((Position.z - Base.z) / 40.0) * saturate(max(Shares.r * 3.0, max(Shares.g * 4.0, Shares.b)));
+// Kakteen und Agaven sind steif.
+Loose01 *= saturate((SwayShare01 - 0.2) * 8.0);
+float3 Move = float3(0.0, 0.0, 0.0);
+for (int Index = 0; Index < 6; ++Index)
+{
+	float4 Body = Bodies[Index];
+	float2 Away = Position.xy - Body.xy;
+	float Beside = length(Away);
+	float Above = max(abs(Position.z - Body.z) - 80.0, 0.0);
+	float Near = sqrt(Beside * Beside + Above * Above);
+	if (Near < Body.w * 1.6)
+	{
+		// Aussen ruecken die Zweige zusammen, innen bleibt genau der Koerper frei.
+		float MoveCm = (Body.w - Near * 0.625) * Loose01;
+		Move.xy += Away / max(Beside, 1.0) * MoveCm;
+		Move.z -= 0.35 * MoveCm;
+	}
+}
+float2 FromStem = Base.xy - Shake.xy;
+if (dot(FromStem, FromStem) < 2500.0)
+{
+	Move.xy += Shake.zw * Shares.r * SwayShare01;
+}
+return Move;
 )");
 
 	/** Gras unter Füßen und Reifen in cm. Tracks: Mitte des Quadrats, Uhr, Kantenlänge. Rechnet wie FSLTrackMap::GetShare01. */

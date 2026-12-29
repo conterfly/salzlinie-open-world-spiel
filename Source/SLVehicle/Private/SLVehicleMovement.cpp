@@ -6,6 +6,7 @@
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
+#include "Interfaces/SLGroundTracks.h"
 #include "Interfaces/SLSurfaceQuery.h"
 #include "Interfaces/SLWeather.h"
 #include "Perf/SLTimingScope.h"
@@ -41,6 +42,10 @@ namespace
 	/** Kleinere Eingaben wecken ein stehendes Auto nicht. */
 	constexpr double WakeThrottle = 0.02;
 	constexpr double WakeSteer = 0.005;
+
+	/** Kürzere Stücke Reifenspur lohnen nicht. Bei längeren ist das Auto gesprungen, z. B. nach dem Laden. */
+	constexpr double MinTrackCm = 5.0;
+	constexpr double MaxTrackCm = 400.0;
 
 #if ENABLE_DRAW_DEBUG
 	TAutoConsoleVariable<int32> CVarDebug(
@@ -100,6 +105,8 @@ void USLVehicleMovement::ApplyPhys(const USLVehiclePhys& NewPhys)
 	}
 	Surfaces.SetNum(Spec.Wheels.Num());
 	SurfaceMaterials.SetNum(Spec.Wheels.Num());
+	TrackEnds.SetNum(Spec.Wheels.Num());
+	RolledCm.SetNumZeroed(Spec.Wheels.Num());
 	Mass = static_cast<float>(Spec.MassKg);
 
 	if (IsPhysicsStateCreated())
@@ -114,7 +121,7 @@ TUniquePtr<Chaos::FSimpleWheeledVehicle> USLVehicleMovement::CreatePhysicsVehicl
 	{
 		ApplyPhys(*GetDefault<USLVehiclePhys>());
 	}
-	SendOrders();
+	SendOrders(Exchange->GetReadout());
 
 	// Kein Super: Die Radklasse des Plugins würde hier ihre eigene Simulation anlegen.
 	VehicleSimulationPT = MakeUnique<FSLVehicleSimulation>(Spec, Exchange, GetOwner());
@@ -222,7 +229,7 @@ void USLVehicleMovement::ResetMotion(const FVector& Velocity, const FVector& Ang
 		UpdatedPrimitive->SetPhysicsAngularVelocityInRadians(AngularVelocity);
 		UpdatedPrimitive->WakeAllRigidBodies();
 	}
-	SendOrders();
+	SendOrders(Exchange->GetReadout());
 }
 
 bool USLVehicleMovement::IsAwake() const
@@ -251,7 +258,8 @@ void USLVehicleMovement::UpdateState(float DeltaTime)
 	if (IsAwake())
 	{
 		UpdateSurfaces(Readout);
-		SendOrders();
+		LeaveTracks(Readout);
+		SendOrders(Readout);
 	}
 	DrawWheels(Readout);
 }
@@ -283,6 +291,42 @@ void USLVehicleMovement::UpdateSurfaces(const FSLVehicleReadout& Readout)
 			Surfaces[Index] = Query->QuerySurface(Wheel.ContactCm);
 			SurfaceMaterials[Index] = Wheel.Material;
 		}
+	}
+}
+
+void USLVehicleMovement::LeaveTracks(const FSLVehicleReadout& Readout)
+{
+	// Weit weg sieht niemand eine Spur.
+	ISLGroundTracks* const Tracks = bFar ? nullptr : USLServices::Find<ISLGroundTracks>(this);
+	for (int32 Index = 0; Index < TrackEnds.Num(); ++Index)
+	{
+		const FSLWheelReadout& Wheel = Readout.Wheels[Index];
+		TOptional<FVector>& End = TrackEnds[Index];
+		if (Tracks == nullptr || !Wheel.Motion.bGrounded)
+		{
+			End.Reset();
+			continue;
+		}
+		const double WayCm = End.IsSet() ? FVector::Dist(*End, Wheel.ContactCm) : 0.0;
+		if (End.IsSet() && WayCm < MinTrackCm)
+		{
+			continue;
+		}
+		if (End.IsSet() && WayCm < MaxTrackCm)
+		{
+			FSLTireTrack Track;
+			Track.From = *End;
+			Track.To = Wheel.ContactCm;
+			Track.WidthCm = Phys->WheelWidthCm;
+			Track.SinkCm = Surfaces[Index].GetTireSinkCm(static_cast<float>(Wheel.Motion.LoadN), Phys->WheelWidthCm, Phys->WheelRadiusCm);
+			Track.Slip01 = static_cast<float>(FMath::Clamp(Wheel.Motion.SlipShare - 1.0, 0.0, 1.0));
+			Track.RolledCm = RolledCm[Index];
+			Track.Owner = GetOwner();
+			Track.Wheel = Index;
+			Tracks->AddTire(Track, Surfaces[Index]);
+		}
+		RolledCm[Index] += WayCm;
+		End = Wheel.ContactCm;
 	}
 }
 
@@ -335,8 +379,9 @@ void USLVehicleMovement::DrawWheels(const FSLVehicleReadout& Readout) const
 #endif
 }
 
-void USLVehicleMovement::SendOrders()
+void USLVehicleMovement::SendOrders(const FSLVehicleReadout& Readout)
 {
+	const float SpeedKmh = static_cast<float>(VehicleState.VehicleWorldVelocity.Size() * SLVehicleUnits::KmhPerCmPerSec);
 	FSLVehicleOrders Orders;
 	Orders.Controls.Throttle = Wish.Throttle;
 	Orders.Controls.Brake01 = Wish.Brake;
@@ -346,9 +391,11 @@ void USLVehicleMovement::SendOrders()
 	Orders.Controls.bTractionControl = bTractionControl;
 	Orders.Controls.WindMs = WindMs;
 	Orders.Condition = Condition;
-	for (const FSLSurfaceState& Surface : Surfaces)
+	for (int32 Index = 0; Index < Surfaces.Num(); ++Index)
 	{
-		Orders.Surfaces.Add({ Surface.Friction, Surface.RollingResistance });
+		const FSLSurfaceState& Surface = Surfaces[Index];
+		const float LoadN = Readout.Wheels.IsValidIndex(Index) ? static_cast<float>(Readout.Wheels[Index].Motion.LoadN) : 0.0f;
+		Orders.Surfaces.Add({ Surface.GetFriction(SpeedKmh), Surface.GetTireResistance(LoadN, Phys->WheelWidthCm, Phys->WheelRadiusCm) });
 	}
 	Orders.SubstepCount = bFar ? FarSubsteps : NearSubsteps;
 	Orders.TraceInterval = bFar ? FarTraceInterval : 1;

@@ -89,6 +89,7 @@ namespace
 			Instance->SetVectorParameterValueEditorOnly(FMaterialParameterInfo(SLMaterialParams::Color), Color);
 			Instance->SetVectorParameterValueEditorOnly(FMaterialParameterInfo(SLMaterialParams::SecondColor), Color);
 			Instance->SetScalarParameterValueEditorOnly(FMaterialParameterInfo(SLMaterialParams::PuddleShare01), 1.0f);
+			Instance->SetScalarParameterValueEditorOnly(FMaterialParameterInfo(SLMaterialParams::PrintShare01), 1.0f);
 			if (!FSLMaterialAssets::SetTextures(*Instance, TEXT("Dirt")))
 			{
 				return false;

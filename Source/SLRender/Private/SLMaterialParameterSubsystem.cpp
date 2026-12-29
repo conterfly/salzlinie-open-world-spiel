@@ -26,7 +26,13 @@ void USLMaterialParameterSubsystem::SetWorldState(ESLSurfaceState State, float V
 {
 	if (UMaterialParameterCollectionInstance* const Instance = GetInstance())
 	{
-		Instance->SetScalarParameterValue(GetParameterName(State), FMath::Clamp(Value01, 0.0f, 1.0f));
+		const float Shown01 = FMath::Clamp(Value01, 0.0f, 1.0f);
+		Instance->SetScalarParameterValue(GetParameterName(State), Shown01);
+		if (State == ESLSurfaceState::Wetness)
+		{
+			// Von Hand gesetzt gilt die Nässe in der Sonne wie im Schatten.
+			Instance->SetVectorParameterValue(SLWorldParams::WetBySun, FLinearColor(Shown01, Shown01, Shown01, Shown01));
+		}
 	}
 }
 

@@ -23,8 +23,9 @@ namespace SLWorldParams
 	/** Dürre, 0 bis 1. Gras wird zuerst gelb, feuchte Stellen und Bäume halten länger durch. */
 	inline constexpr const TCHAR* Drought = TEXT("Drought");
 
-	/** Füllung der Pfützen, 0 bis 1. Schreibt mit den nächsten fünf USLWetnessSubsystem. */
-	inline constexpr const TCHAR* PuddleFill = TEXT("PuddleFill");
+	/** Nässe und Füllung der Pfützen: im Schatten, bei Sonne nur vormittags, nur mittags, nur nachmittags. Schreibt mit den nächsten sechs USLWetnessSubsystem. */
+	inline constexpr const TCHAR* WetBySun = TEXT("WetBySun");
+	inline constexpr const TCHAR* FillBySun = TEXT("FillBySun");
 
 	/** Tropfenringe im Wasser, 0 = kein Regen, 1 = starker Regen. */
 	inline constexpr const TCHAR* RainRings = TEXT("RainRings");
@@ -32,10 +33,11 @@ namespace SLWorldParams
 	/** Diesen Anteil der Nässe drückt ein Reifen zur Seite. */
 	inline constexpr const TCHAR* TireClear = TEXT("TireClear01");
 
-	/** Lage der drei Karten rund um die Kamera: Mitte (cm, XY), Uhr (nur Reifen) und Kantenlänge (cm). */
+	/** Lage der vier Karten rund um die Kamera: Mitte (cm, XY), Uhr (nur Reifen) und Kantenlänge (cm). */
 	inline constexpr const TCHAR* RoofMap = TEXT("RoofMap");
 	inline constexpr const TCHAR* PuddleMap = TEXT("PuddleMap");
 	inline constexpr const TCHAR* TireMap = TEXT("TireMap");
+	inline constexpr const TCHAR* PrintMap = TEXT("PrintMap");
 
 	/** Uhrzeit, 0 bis 24. */
 	inline constexpr const TCHAR* TimeOfDayHour = TEXT("TimeOfDayHour");
@@ -48,6 +50,10 @@ namespace SLWorldParams
 
 	/** Spuren im Gras: Mitte des Quadrats (cm, XY), Uhr und Kantenlänge (cm). Schreibt USLFoliageInteractionSubsystem. */
 	inline constexpr const TCHAR* GrassTracks = TEXT("GrassTracks");
+
+	/** Sechs Körper, denen Zweige ausweichen: Ort und Halbmesser. Dazu ein Stamm, der gerade wackelt: Fuß und Ausschlag, je XY. */
+	inline constexpr const TCHAR* Pushes[] = { TEXT("Push0"), TEXT("Push1"), TEXT("Push2"), TEXT("Push3"), TEXT("Push4"), TEXT("Push5") };
+	inline constexpr const TCHAR* Shake = TEXT("Shake");
 }
 
 /** Parameter der Mastermaterialien, je Instanz einstellbar. */
@@ -104,12 +110,16 @@ namespace SLMaterialParams
 	inline constexpr const TCHAR* UseTracks = TEXT("UseTracks");
 	inline constexpr const TCHAR* TrackMap = TEXT("TrackMap");
 
-	// Nässe. Die drei Karten schreibt USLWetnessSubsystem, die Tropfenringe laufen als Daumenkino.
+	// Nässe und Spuren. Die vier Karten schreibt USLWetnessSubsystem, die Tropfenringe laufen als Daumenkino.
 	/** 1 = Boden, auf dem Pfützen stehen können. */
 	inline constexpr const TCHAR* PuddleShare01 = TEXT("PuddleShare01");
 	inline constexpr const TCHAR* RoofTexture = TEXT("RoofTexture");
 	inline constexpr const TCHAR* PuddleTexture = TEXT("PuddleTexture");
 	inline constexpr const TCHAR* TireTexture = TEXT("TireTexture");
+	inline constexpr const TCHAR* PrintTexture = TEXT("PrintTexture");
+
+	/** 1 = Boden, auf dem man Abdrücke, Matsch und Gummi sieht. Sonst läge auf jedem Tisch, was darunter auf dem Boden ist. */
+	inline constexpr const TCHAR* PrintShare01 = TEXT("PrintShare01");
 	inline constexpr const TCHAR* RainRipple = TEXT("RainRipple");
 
 	// Autolack (M_CarPaint)

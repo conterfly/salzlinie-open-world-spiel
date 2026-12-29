@@ -80,8 +80,11 @@ private:
 	bool IsFar() const;
 
 	void UpdateSurfaces(const FSLVehicleReadout& Readout);
+
+	/** Meldet die Spur der Räder an ISLGroundTracks. */
+	void LeaveTracks(const FSLVehicleReadout& Readout);
 	void UpdateSleep(const FSLVehicleReadout& Readout, float DeltaTime);
-	void SendOrders();
+	void SendOrders(const FSLVehicleReadout& Readout);
 
 	/** Kräfte und Reibkreis je Rad, wenn sl.Vehicle.Debug an ist. */
 	void DrawWheels(const FSLVehicleReadout& Readout) const;
@@ -104,6 +107,12 @@ private:
 
 	/** Material unter jedem Rad bei der letzten Abfrage. Wechselt es, wird sofort neu gefragt. */
 	TArray<TWeakObjectPtr<UPhysicalMaterial>, TInlineAllocator<4>> SurfaceMaterials;
+
+	/** Bis hierhin ist die Spur jedes Rades schon gemeldet. Leer, solange es in der Luft ist. */
+	TArray<TOptional<FVector>, TInlineAllocator<4>> TrackEnds;
+
+	/** Weg jedes Rades bis dahin, für das Profil in der Spur. */
+	TArray<double, TInlineAllocator<4>> RolledCm;
 
 	/** Zählt durch, welches Rad als nächstes nach seinem Untergrund fragt. */
 	int32 SurfaceTurn = 0;

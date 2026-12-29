@@ -1,13 +1,17 @@
-// Höchster fester Punkt über jeder Stelle rund um die Kamera. Was tiefer liegt, bleibt bei Regen trocken.
+// Der Himmel über jeder Stelle rund um die Kamera: Dächer, unter denen es trocken bleibt, und Schatten, in denen es länger nass ist.
 
 #pragma once
 
 #include "CoreMinimal.h"
+#include "SLSunExposure.h"
 #include "SLWanderMap.h"
 
 class UWorld;
 
-/** 64 x 64 m in Zellen von 50 cm. Das Material rechnet genauso, siehe SLMaterialCode::Shelter. */
+/**
+ * 64 x 64 m in Zellen von 50 cm. Rot ist die Höhe des höchsten festen Punkts, Grün, Blau und Alpha sagen, ob dort vormittags,
+ * mittags und nachmittags die Sonne ankommt. Das Material rechnet genauso, siehe SLMaterialCode::Wetness.
+ */
 class SLRENDER_API FSLRoofMap
 {
 public:
@@ -37,16 +41,27 @@ public:
 	/** Zellen, die noch zu messen sind. */
 	int32 GetOpenCount() const { return Open.Num(); }
 
+	/** Sonne auf einer Fläche mit dieser Neigung, samt Schatten von Häusern und Felsen. Außerhalb des Quadrats zählt nur die Neigung. */
+	FSLSunExposure GetExposure(const FVector& Place, const FVector& Normal) const;
+
 	/** 1 = ganz unter Dach, 0 = im Regen, am Rand auf 50 cm weich. Außerhalb des Quadrats 0. */
 	double GetShelter01(const FVector& Place, const FVector& Normal) const;
 
-	TSLWanderMap<float>& GetMap() { return Map; }
-	const TSLWanderMap<float>& GetMap() const { return Map; }
+	TSLWanderMap<FLinearColor>& GetMap() { return Map; }
+	const TSLWanderMap<FLinearColor>& GetMap() const { return Map; }
 
 private:
 	void AddOpen(const FIntRect& Cells);
 
-	TSLWanderMap<float> Map;
+	/** Misst die Sonne für vier Zellen auf einmal, Schatten sind groß genug dafür. */
+	void TraceSun(const UWorld& World, const FIntPoint& Cell, const FVector& Top);
+
+	/** Mischt die vier nächsten Zellen. GetValue liest eine Zelle. */
+	double Blend(const FVector2D& Place, TFunctionRef<double(const FLinearColor&)> GetValue) const;
+
+	bool IsInside(const FVector2D& Place) const;
+
+	TSLWanderMap<FLinearColor> Map;
 	TArray<FIntPoint> Open;
 
 	/** Höhe der Kamera. Die Strahlen beginnen weit darüber. */

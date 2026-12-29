@@ -14,6 +14,14 @@ ASLPuddleMaskActor::ASLPuddleMaskActor()
 	Mask = CreateDefaultSubobject<USLPuddleMask>(TEXT("Mask"));
 }
 
+#if WITH_EDITOR
+void ASLPuddleMaskActor::GetStreamingBounds(FBox& OutRuntimeBounds, FBox& OutEditorBounds) const
+{
+	OutRuntimeBounds = FBox::BuildAABB(GetActorLocation(), FVector(USLPuddleMask::SizeCm / 2.0));
+	OutEditorBounds = OutRuntimeBounds;
+}
+#endif
+
 void ASLPuddleMaskActor::BeginPlay()
 {
 	Super::BeginPlay();

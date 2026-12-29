@@ -3,9 +3,9 @@
 #include "Components/StaticMeshComponent.h"
 #include "Engine/CollisionProfile.h"
 #include "Engine/StaticMesh.h"
-#include "SLBushComponent.h"
 #include "SLFoliageInteractionSubsystem.h"
 #include "SLLog.h"
+#include "SLTreeComponent.h"
 #include "SLVegetationDef.h"
 #include "SLVegetationSettings.h"
 
@@ -17,7 +17,7 @@ ASLTree::ASLTree()
 	Trunk->SetCollisionProfileName(UCollisionProfile::BlockAll_ProfileName);
 	SetRootComponent(Trunk);
 
-	ThinTrunk = CreateDefaultSubobject<USLBushComponent>(TEXT("ThinTrunk"));
+	ThinTrunk = CreateDefaultSubobject<USLTreeComponent>(TEXT("ThinTrunk"));
 	ThinTrunk->SetMobility(EComponentMobility::Static);
 	ThinTrunk->SetupAttachment(Trunk);
 
