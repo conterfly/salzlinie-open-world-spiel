@@ -53,6 +53,7 @@ Hast du schon Visual Studio 2022? Dann geht das auch: **Visual Studio Installer*
 4. Auf **Installieren**, den Ordner lassen, wie er ist, oder eine Festplatte mit mehr Platz wählen.
 5. **Wichtig, noch vor dem Start:** auf **Optionen** klicken.
    - **Engine Source** (Engine-Quellcode): **Haken an**. Ohne ihn geht nichts.
+   - **MetaHuman Creator Core Data**: **Haken an**. Das brauchst du für die Menschen.
    - Starter Content, Templates, Android, iOS, Linux und die anderen Plattformen: Haken aus, das spart viel Platz.
 6. **Übernehmen**, dann **Installieren**.
 
